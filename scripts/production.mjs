@@ -21,4 +21,5 @@ const room = spawn(process.execPath, ["--import", "tsx", "apps/server/src/index.
 room.once("exit", code => { files.close(); process.exitCode = code ?? 1; });
 files.on("error", () => room.kill());
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => room.kill());
-files.listen(5173, "0.0.0.0");
+files.listen(Number(process.env.STATIC_PORT ?? 5173), "0.0.0.0");
+

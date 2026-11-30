@@ -1,4 +1,4 @@
-﻿import { chromium } from "@playwright/test";
+import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
 const [milestone, address = "http://localhost:5173"] = process.argv.slice(2);
@@ -19,6 +19,7 @@ try {
       page.on("pageerror", error => errors.push(error.message));
       await page.goto(address, { waitUntil: "networkidle" });
       await page.locator("canvas:visible").first().waitFor({ state: "visible" });
+      await page.locator("#enter:enabled").waitFor();
       await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -34,3 +35,4 @@ try {
 } finally {
   await browser.close();
 }
+

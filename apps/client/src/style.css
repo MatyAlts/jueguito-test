@@ -2,9 +2,9 @@
 * { box-sizing: border-box; }
 body, main { margin: 0; width: 100vw; height: 100dvh; overflow: hidden; }
 canvas { display: block; height: 100%; width: 100%; }
-#welcome { position: absolute; top: 50%; left: 5vw; transform: translateY(-50%) rotate(-2deg); background: #fff3cb; padding: clamp(24px,3.5vw,58px); max-width: min(410px,90vw); border: 3px solid #204640; border-radius: 5px 23px 7px 18px; box-shadow: 9px 10px 0 #21483ddd; }
-h1 { margin: 0; font: 900 clamp(50px,6.2vw,98px)/.83 Georgia, serif; letter-spacing: -.07em; }
-h1 em { color: #b54b2f; }
+#welcome { position: absolute; top: 50%; left: 5vw; transform: translateY(-50%) rotate(-2deg); background: #fff3cb; padding: clamp(24px,3vw,40px); max-width: min(410px,90vw); border: 3px solid #204640; border-radius: 5px 23px 7px 18px; box-shadow: 9px 10px 0 #21483ddd; }
+h1 { margin: 0; font: 900 clamp(49px,5.2vw,74px)/.83 Georgia, serif; letter-spacing: -.07em; }
+h1 em { white-space: nowrap; color: #b54b2f; }
 p { line-height: 1.5; font-size: 18px; margin: 22px 0; }
 button { background: #21483d; color: white; padding: 14px 22px; font-family: inherit; font-weight: 750; font-size: 17px; border-radius: 8px; border: none; cursor: pointer; }
 button:focus-visible { outline: 4px solid #bf592e; outline-offset: 4px; }
@@ -19,3 +19,4 @@ button span { margin-left: 18px; }
   #walk { display: none; }
   #welcome { left: 50%; transform: translate(-50%,-50%) rotate(-2deg); width: 86vw; }
 }
+
