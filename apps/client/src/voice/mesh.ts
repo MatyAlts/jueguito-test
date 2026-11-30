@@ -1,4 +1,5 @@
-﻿import type {Room} from "@colyseus/sdk";
+﻿import {defaultLayout} from "../mapped-layer";
+import type {Room} from "@colyseus/sdk";
 import type {IceServer,Signal,VoiceTransport} from "../../../../packages/shared/src/media";
 import type {ActorState,Snapshot} from "../../../../packages/shared/src/protocol";
 import {voicePath} from "./acoustics";
@@ -39,7 +40,7 @@ export class MeshVoice implements VoiceTransport {
   private generation=0;
   readonly stats:{input:number;mouth:number;peers:Record<string,PeerMeter>}={input:0,mouth:0,peers:{}};
 
-  constructor(private readonly room:Room,private readonly warning:(text:string)=>void) {
+  constructor(private readonly room:Room,private readonly warning:(text:string)=>void,private readonly layout=defaultLayout) {
     room.onMessage<{peers:string[];iceServers:IceServer[]}>("voice-peers",message=>{
       if(!this.enabled||this.suspended)return;
       this.ice=message.iceServers;
@@ -152,7 +153,7 @@ export class MeshVoice implements VoiceTransport {
     for(const [id,peer] of this.peers){
       const other=state.actors.find(p=>p.id===id);if(!other)continue;
       const charge=(who:string)=>state.props.find(p=>p.holder===who && (p.item as string)==="walkie")?.battery??0;
-      const incoming=voicePath(state,other,local,charge(id)),outgoing=voicePath(state,local,other,charge(local.id));
+      const incoming=voicePath(state,other,local,charge(id),this.layout()),outgoing=voicePath(state,local,other,charge(local.id),this.layout());
       const track=outgoing.audible&&!this.muted?this.stream?.getAudioTracks()[0]??null:null;
       if(peer.sender&&peer.sendTrack!==track){
         peer.sendTrack=track;

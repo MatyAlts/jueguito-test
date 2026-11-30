@@ -44,7 +44,8 @@ export function createDistrictPanel(){
   function save(){try{localStorage.setItem(key,JSON.stringify(book));}catch{/* An in-memory note remains available. */}renderBook();}
   function note(clue:Pick<Clue,"id"|"mystery"|"label"|"hint">){
     followed={id:clue.id,mystery:clue.mystery};
-    if(book.notes.some(n=>n.id===clue.id&&n.hint===clue.hint))return;
+    const previous=book.notes.find(n=>n.id===clue.id);
+    if(previous){if(previous.hint!==clue.hint){previous.hint=clue.hint;save();}return;}
     book.notes.push({id:clue.id,mystery:clue.mystery,label:clue.label,hint:clue.hint});save();
   }
   function line(message:Bulletin){
@@ -56,6 +57,7 @@ export function createDistrictPanel(){
   function update(state:DistrictState|undefined,self:string,round?:number,actor?:Pick<ActorState,"position"|"yaw">){
     shell.hidden=!state;if(!state)return;
     if(round!==lastRound){lastRound=round;followed=undefined;bearing.hidden=true;feedKey="";feed.replaceChildren();}
+    if(followed && state.discoveries[self]?.includes(followed.mystery)){followed=undefined;bearing.hidden=true;}
     if(actor&&followed){
       const steps=state.clues.filter(c=>c.mystery===followed!.mystery);
       const index=steps.findIndex(c=>c.id===followed!.id),next=index>=0?steps[index+1]:undefined;
@@ -84,5 +86,6 @@ export function createDistrictPanel(){
   }
   renderBook();return {note,update};
 }
+
 
 

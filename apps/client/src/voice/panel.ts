@@ -1,3 +1,4 @@
+import {defaultLayout} from "../mapped-layer";
 import type {Room} from "@colyseus/sdk";
 import type {ActorState,Snapshot} from "../../../../packages/shared/src/protocol";
 import {MeshVoice} from "./mesh";
@@ -16,8 +17,8 @@ export class VoicePanel {
   private readonly start=el<HTMLButtonElement>("voice-start");
   private readonly stop=el<HTMLButtonElement>("voice-stop");
   private readonly meter=el<HTMLMeterElement>("voice-meter");
-  constructor(room:Room,private readonly debug:boolean){
-    this.mesh=new MeshVoice(room,text=>{this.status.textContent=text;});
+  constructor(room:Room,private readonly debug:boolean,layout=defaultLayout){
+    this.mesh=new MeshVoice(room,text=>{this.status.textContent=text;},layout);
     const config={signal:this.abort.signal};
     el("voice").hidden=false;
     el("voice-options").addEventListener("click",()=>{

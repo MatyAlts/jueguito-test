@@ -1,3 +1,4 @@
+import {defaultLayout,placeLayer} from "./mapped-layer";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { HouseState } from "../../../packages/shared/src/protocol";
@@ -24,7 +25,7 @@ function makeSign() {
   }};
 }
 
-export function createSiteChoices(scene:T.Scene) {
+export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
   const plots=Array.from({length:4},(_,team)=>{
     const root=new T.Group(), pos=plotPosition(team);
     root.position.set(pos.x,.3,pos.z);scene.add(root);
@@ -43,6 +44,7 @@ export function createSiteChoices(scene:T.Scene) {
   }
   return (houses:HouseState[],localTeam:number)=>{
     for(const [team,plot] of plots.entries()) {
+      placeLayer(plot.root,layout().plot(team),.3);
       const h=houses.find(house=>house.team===team) as MatchHouse|undefined;
       const options=h && team===localTeam ? siteOptions(h) : [];
       plot.signs.forEach((s,i)=>s.write(options[i]?.label??""));

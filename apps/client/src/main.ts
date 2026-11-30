@@ -1,4 +1,9 @@
 ﻿/// <reference types="vite/client" />
+import {builtinMaps} from "../../../packages/shared/src/maps";
+import {validateMap} from "../../../packages/shared/src/map-validation";
+import {NeighborhoodLayout} from "../../../packages/shared/src/layout";
+import type {BarrioMap} from "../../../packages/shared/src/workshop";
+import {createEditor} from "./workshop/editor";
 import { neighborhoodItems } from "../../../packages/shared/src/content/props";
 
 import * as T from "three";
@@ -38,14 +43,18 @@ const context=element("context"), info=element("room-info"), pauseMenu=element("
 function boot() {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
-  const scene=createNeighborhood(), population=createPopulation(scene);
+  let activeLayout=new NeighborhoodLayout(builtinMaps[0]);
+  const scene=createNeighborhood(activeLayout);
+  let staticMeshes=scene.children.filter(n=>n instanceof T.Mesh),mapKey=JSON.stringify(builtinMaps[0]);
+  const population=createPopulation(scene);
+  const layout=()=>activeLayout;
   const social=createSocialCues(scene),district=createDistrictScene(scene),phone=createDistrictPanel();
   let selfieUntil=0;
-  const drawPlots=createPlots(scene);
-  const shop=createStore(scene);
-  const weather=createLighting(scene), inspect=createInspection(scene);
+  const drawPlots=createPlots(scene,layout);
+  const shop=createStore(scene,layout);
+  const weather=createLighting(scene,layout), inspect=createInspection(scene,layout);
   const drawGuest=createGuest(scene);
-  const drawChoices=createSiteChoices(scene);
+  const drawChoices=createSiteChoices(scene,layout);
   drawPlots([],BASE_COMPLETE,-1); drawChoices([],-1);
   const camera=new T.PerspectiveCamera(54,1,.08,170);
   scene.add(camera);
@@ -62,7 +71,7 @@ function boot() {
   let voice:VoicePanel|undefined, nextFaceAt=0, facePayload=quantizeFace({gazeX:0,gazeY:0,brow:0,mouth:0,emotion:0});
   let connected=false;
   let previous=performance.now(), budget=0, feedbackEnd=0;
-  const matchView=createMatchView((kind,data)=>room?.send(kind,data));
+  const matchView=createMatchView((kind,data)=>room?.send(kind,data),layout);
   function feedback(message:string) {
     context.textContent=message; feedbackEnd=performance.now()+650;
   }
@@ -110,13 +119,51 @@ function boot() {
       controls.clear(); controls.enabled=false; if(document.pointerLockElement) document.exitPointerLock();
       hud.hidden=true;pauseMenu.hidden=true;
     },()=>{controls.enabled=true;hud.hidden=false;});
-    info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8";
+    info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8"+(activeLayout.map?" · "+activeLayout.map.name:"");
+  }
+  const backendPort=import.meta.env.VITE_SERVER_PORT??"2567";
+  const api=location.protocol==="https:"?location.origin:"http://"+location.hostname+":"+backendPort;
+  let chosen: BarrioMap|undefined,chosenCode="";
+  async function applyMap(map:BarrioMap){
+    const key=JSON.stringify(map);
+    if(key===mapKey && prediction)return;
+    const newPrediction=await LocalPrediction.create(map);
+    if(mapKey!==key){
+      activeLayout=new NeighborhoodLayout(map);
+      const heading=pauseMenu.querySelector('h2');if(heading)heading.textContent=map.name;
+      canvas.setAttribute('aria-label','Vista de '+map.name);
+      const base=createNeighborhood(activeLayout);
+      for(const mesh of staticMeshes){
+        mesh.removeFromParent();mesh.geometry.dispose();
+        for(const material of (Array.isArray(mesh.material)?mesh.material:[mesh.material])){
+          if("map" in material && material.map instanceof T.Texture)material.map.dispose();
+          material.dispose();
+        }
+      }
+      staticMeshes=base.children.filter(n=>n instanceof T.Mesh);
+      scene.add(...staticMeshes);mapKey=key;
+    }
+    prediction?.dispose();prediction=newPrediction;pending.length=0;predicted=undefined;
+  }
+  const editor=createEditor(api,(map,code)=>{
+    chosen=map;chosenCode=code;
+    try{sessionStorage.setItem("vecinos.plano-prueba",JSON.stringify({map,code}));element("return-editor").hidden=false;}catch{/* The room remains playable without browser storage. */}
+    const url=new URL(location.href);url.searchParams.delete("sala");if(code)url.searchParams.set("mapa",code);else url.searchParams.delete("mapa");
+    history.replaceState(null,"",url);button.click();
+  });
+  element("return-editor").onclick=()=>{
+    const url=new URL(location.href);url.searchParams.delete("sala");url.searchParams.delete("mapa");url.searchParams.set("municipio","1");location.assign(url);
+  };
+  const resumed=new URL(location.href);
+  if(resumed.searchParams.has("municipio")){
+    try{const previous=JSON.parse(sessionStorage.getItem("vecinos.plano-prueba")??"null");if(previous)editor.resume(previous.map,previous.code??"");}catch{/* An expired draft can be reopened from a file. */}
+    resumed.searchParams.delete("municipio");history.replaceState(null,"",resumed);
   }
   button.onclick=async()=>{
     social.unlock();district.unlock();
     button.disabled=true; status.textContent="Abriendo la tranquera…";
     try {
-      prediction ??= await LocalPrediction.create();
+      await applyMap(chosen??builtinMaps[0]);
       const ws=location.protocol==="https:"?"wss:":"ws:";
       const port=import.meta.env.VITE_SERVER_PORT ?? "2567";
       const endpoint=location.protocol==="https:" ? "wss://"+location.host+"/salas" : ws+"//"+location.hostname+":"+port;
@@ -124,10 +171,12 @@ function boot() {
       const query=new URL(location.href);
       const code=query.searchParams.get("sala");
       const options={ protocol:PROTOCOL_VERSION, character:casting.value,outfit:casting.outfit, name:element<HTMLInputElement>("nickname").value.trim() };
-      room=code ? await client.joinById(code.toUpperCase(),options) : await client.joinOrCreate("barrio",options);
+      room=code ? await client.joinById(code.toUpperCase(),options) : chosen ? await client.create("barrio",{...options,...(chosenCode?{mapCode:chosenCode}:{map:chosen})}) : await client.joinOrCreate("barrio",options);
       query.searchParams.set("sala",room.roomId); history.replaceState(null,"",query);
       element("invite-code").textContent="Invitá a tu pareja con el código "+room.roomId+".";
-      voice=new VoicePanel(room,debugNetwork);
+      voice=new VoicePanel(room,debugNetwork,layout);
+      room.onMessage<BarrioMap>("map",data=>{void applyMap(validateMap(data)).catch(()=>feedback("No pudimos abrir el plano de esta sala."));});
+      room.send("map-request",{});
       room.onMessage<Snapshot>("snapshot",receive);
       room.onMessage<Clue>("clue-note",clue=>phone.note(clue));
       room.onMessage<SocialEvent>("social",event=>{
@@ -181,7 +230,7 @@ function boot() {
       population.update(state,own,selfie,now/1000);
       if(debugNetwork) Object.assign(window,{vecinosNetwork:{
         selfId:actor.id,rendered:{x:view.x,y:view.y,z:view.z},players:Object.fromEntries(state.actors.map(a=>[a.id,{...a.position}])),
-        tick:latest.tick,acknowledged:actor.acknowledged,faces:Object.fromEntries(state.actors.map(a=>[a.id,{...a.face}])),
+        mapName:activeLayout.map?.name,tick:latest.tick,acknowledged:actor.acknowledged,faces:Object.fromEntries(state.actors.map(a=>[a.id,{...a.face}])),
       }});
       const down=actor.downUntil>latest.tick;
       if (selfie) {
@@ -208,7 +257,11 @@ function boot() {
     casting.frame(!welcome.hidden,now);
     renderer.render(scene,camera);
   });
-  button.disabled=false; status.textContent="";
+  const sharedCode=new URL(location.href).searchParams.get("mapa");
+  if(sharedCode){
+    editor.openCode(sharedCode).then(map=>{chosen=map;chosenCode=sharedCode;status.textContent="Barrio: "+map.name;button.disabled=false;})
+      .catch(error=>{status.textContent=error instanceof Error?error.message:"No encontramos ese barrio.";});
+  }else{button.disabled=false;status.textContent="";}
 }
 try {
   if (matchMedia("(pointer: coarse) and (max-width: 850px)").matches) {
@@ -217,6 +270,7 @@ try {
 } catch {
   status.textContent="El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
 }
+
 
 
 

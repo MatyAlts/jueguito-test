@@ -1,4 +1,5 @@
-﻿import { createEndpoint, createRouter, defineRoom, defineServer } from "@colyseus/core";
+import {galleryRoutes} from "./gallery.js";
+import { createEndpoint, createRouter, defineRoom, defineServer } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { PROTOCOL_VERSION } from "../../../packages/shared/src/protocol.js";
 import { NeighborhoodRoom } from "./room.js";
@@ -13,6 +14,7 @@ const server = defineServer({
   transport: new WebSocketTransport({ maxPayload: 8192, perMessageDeflate: { threshold: 256, zlibDeflateOptions: { level: 3 } } }),
   rooms: { barrio: defineRoom(NeighborhoodRoom) },
   routes: createRouter({
+    ...galleryRoutes,
     health: createEndpoint("/health", { method: "GET" }, async (ctx) =>
       ctx.json({ status: "ok", protocol: PROTOCOL_VERSION })
     ),

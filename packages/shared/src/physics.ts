@@ -1,6 +1,8 @@
-﻿import { createPhysicsFixtures,type PropBody } from "./physics-fixtures.js";
+﻿import { builtinMaps } from "./maps.js";
+import { createPhysicsFixtures,type PropBody } from "./physics-fixtures.js";
 import { neighborhoodItems } from "./content/props.js";
-import { supplyDock } from "./content/docks.js";
+import { NeighborhoodLayout } from "./layout.js";
+import type { BarrioMap } from "./workshop.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { InputIntent, PropState, Vec3 } from "./protocol.js";
 
@@ -30,21 +32,21 @@ export class NeighborhoodPhysics {
   private readonly objects = new Map<string, PropBody>();
   tick = 0;
 
-  static async create() {
+  static async create(map?:BarrioMap) {
     await initialized;
-    return new NeighborhoodPhysics();
+    return new NeighborhoodPhysics(new NeighborhoodLayout(map??builtinMaps[0]));
   }
 
-  private constructor() {
+  private constructor(readonly layout:NeighborhoodLayout) {
     this.world.timestep = 1 / ticksPerSecond;
-    createPhysicsFixtures(this.world,this.objects);
+    createPhysicsFixtures(this.world,this.objects,this.layout);
   }
 
   syncConstruction(houses: readonly {team:number;built:number}[]) {
     for (const {team,built} of houses) {
       if (this.builtStages.get(team) === built) continue;
       this.builtStages.set(team,built);
-      const x = team%2 ? 15 : -15, z = team<2 ? -14 : 14;
+      const plot=this.layout.plot(team),x=0,z=0;
       const segments = [
         [4,x,1.78,z-2.44,8,2.7,.18], [5,x-3.95,1.78,z,.18,2.7,5],
         [6,x+3.95,1.78,z,.18,2.7,5], [12,x,1.5,z+2.5,1.48,2.14,.16],
@@ -52,7 +54,8 @@ export class NeighborhoodPhysics {
       for (const [at,cx,cy,cz,w,h,d] of segments) {
         const key = team+"-"+at, collider = this.walls.get(key);
         if (built >= at && !collider) {
-          this.walls.set(key,this.world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(cx,cy,cz)));
+          const s=this.layout.solid(plot,{x:cx,y:cy,z:cz,width:w,height:h,depth:d});
+          this.walls.set(key,this.world.createCollider(RAPIER.ColliderDesc.cuboid(s.width/2,s.height/2,s.depth/2).setTranslation(s.x,s.y,s.z)));
         } else if (built < at && collider) {
           this.world.removeCollider(collider,true);
           this.walls.delete(key);
@@ -64,7 +67,7 @@ export class NeighborhoodPhysics {
   stockMaterials() {
     for (let team = 0; team < 4; team++) for (let slot = 0; slot < 2; slot++) {
       const id = `material-${team}-${slot}`;
-      const depot = supplyDock(team,slot);
+      const depot = this.layout.dock(team,slot);
       const previous = this.objects.get(id);
       if (previous) {
         previous.material = "cemento";
@@ -104,7 +107,7 @@ export class NeighborhoodPhysics {
       if(!id.startsWith("material-"+from+"-") || p.holder || !p.depot) continue;
       const pos=p.body.translation();
       if(Math.hypot(pos.x-p.depot.x,pos.z-p.depot.z)>2.5) continue;
-      this.resetProp(p,supplyDock(to,1));
+      this.resetProp(p,this.layout.dock(to,1));
       return id;
     }
   }
@@ -149,7 +152,7 @@ export class NeighborhoodPhysics {
   deliver(id: string): boolean {
     for (const prop of this.objects.values()) {
       if (prop.holder !== id || prop.item || prop.kind !== "brick") continue;
-      this.resetProp(prop, prop.depot ?? { x: 0, y: .4, z: 6.5 });
+      this.resetProp(prop, prop.depot ?? this.layout.shopPoint({ x: 0, y: .4, z: 6.5 }));
       return true;
     }
     return false;
@@ -372,5 +375,7 @@ export class NeighborhoodPhysics {
 
   dispose() { this.events.free(); this.world.free(); }
 }
+
+
 
 

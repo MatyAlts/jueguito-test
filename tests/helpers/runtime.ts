@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+﻿import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -31,7 +31,7 @@ export async function startGame(speed = 1) {
   const start = (args:string[], cwd:string) => {
     const processHandle = spawn(process.execPath,args,{
       cwd, windowsHide:true,
-      env:{...process.env,VECINOS_TEST_CACHE:cache,NODE_ENV:"test",VECINOS_TEST_SPEED:String(speed),VITE_SERVER_PORT:String(backend),PORT:String(backend)},
+      env:{...process.env,VECINOS_GALLERY_DIR:path.join(cache,"gallery"),VECINOS_TEST_CACHE:path.join(cache,"vite"),NODE_ENV:"test",VECINOS_TEST_SPEED:String(speed),VITE_SERVER_PORT:String(backend),PORT:String(backend)},
       stdio:["ignore","pipe","pipe"],
     });
     children.push(processHandle);
@@ -70,6 +70,8 @@ export function launchBrowser(extraArgs:string[] = []) {
   ].find((file):file is string=>Boolean(file && existsSync(file)));
   return chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--disable-renderer-backgrounding", ...extraArgs]});
 }
+
+
 
 
 

@@ -103,3 +103,14 @@ Próximo paso: integrar rutinas, eventos, pistas y el cuaderno con acciones en e
 Se agregó un galpón con techo de chapa y tres pilas de palés. La geometría visible y los colisionadores usan las mismas medidas. Una prueba de Rapier subió desde la calle hasta 2,49 m. Una segunda prueba lo hizo en navegador con WASD y espacio, y leyó la posición confirmada por el servidor al llegar arriba (x 27,98; y 2,49; z 2,71). Los bajos y la medianera siguen siendo transitables. La última repetición G6 previa al nuevo sistema de eventos dio 200/200 casas mínimas y victorias 56/42/59/43.
 
 M5 verificado. El mazo contiene 320 líneas originales con ocho contextos y no repite una línea durante la ronda. En Chromium se observaron los 15 eventos; el teléfono entregó el sabotaje anunciado y el cuaderno persistió al cambiar de sala. Se abrieron ambas capturas. G4: ocho clientes, ocho votos y cero errores de consola. G5: 16.269 B/s en el enlace con mayor tráfico. G6 con el barrio activo: 200/200 casas mínimas, victorias 50/52/55/43 en 324,40 s. Seis pruebas de distrito comprueban también rutinas, persecución, testigos, interacción y las soluciones de los cinco misterios. El revisor independiente reprobó inicialmente la discrepancia HUD-servidor y luego confirmó su corrección tras unificar la selección. Cero blocker y major abiertos. Observó un minor de orientación del cuaderno.
+
+## M6 en curso
+
+Formato versión 2, migración de los seis puntos históricos, validador de alcance y galería HTTP del propio servidor. Se verificaron los dos mapas en disco con el validador y cuatro entradas inválidas fueron rechazadas por el endpoint real. Falta completar el recorrido de publicación y juego desde el editor y el retest independiente.
+
+M6: G9 completó publicación, búsqueda, voto, reporte, reimportación y partida en dos contextos de navegador. En el mapa editado la entrada quedó en (-5,24) y una pared en z=18 detuvo al jugador a z=18,722. El disparador se mostró al acercarse. En otro recorrido se colocó un banco en La Rotonda y un farol en Pasaje del Ombú; los dos archivos distribuidos son los JSON exportados por el editor después de esas ediciones. A los 120 segundos de simulación física en el segundo barrio, las cuatro casas tuvieron 14/23/14/17 aportes. Se abrieron las dos capturas. La revisión adicional descubrió una respuesta de publicación que volvía a asociar un borrador editado a una publicación anterior. Corregido con versión del documento y número de solicitud. Pendiente retest del revisor.
+M6 cerrado. Retest en Chromium: una edición durante la publicación conservó el nuevo borrador y Probar abrió la versión correcta. El punto del segundo compañero a x=46 ahora se rechaza antes de indexar la grilla. Cuatro pruebas de reglas de mapas pasaron. Cero blocker o major abiertos.
+
+## M7 en curso
+
+Faltan la repetición, tapa descargable, audio, tutorial, accesibilidad y moderación, medir render/memoria tras diez revanchas y cerrar en clon limpio.

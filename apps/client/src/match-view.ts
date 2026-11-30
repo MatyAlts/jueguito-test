@@ -1,7 +1,8 @@
+import {defaultLayout} from "./mapped-layer";
 ﻿import { BASE_COMPLETE, building, nextBaseStage } from "../../../packages/shared/src/content/building";
 import type { Assessment, MatchHouse } from "../../../packages/shared/src/match";
 import type { ActorState, PropState, Snapshot } from "../../../packages/shared/src/protocol";
-import { houseNames, plotPosition } from "./plots";
+import { houseNames } from "./plots";
 
 const labels: Record<keyof Assessment,string> = {
   construction:"Obra", rooms:"Ambientes", furniture:"Muebles", style:"Combinación", expansions:"Ampliaciones",
@@ -25,7 +26,7 @@ function clock(seconds:number) {
 }
 function ui<E extends HTMLElement>(id:string) {return document.getElementById(id) as E;}
 
-export function createMatchView(send:(kind:string,data:object)=>void) {
+export function createMatchView(send:(kind:string,data:object)=>void,layout=defaultLayout) {
   const team=ui<HTMLSelectElement>("team");
   houseNames.forEach((name,i)=>{
     const option=document.createElement("option");option.value=String(i);option.textContent=name;team.append(option);
@@ -94,8 +95,8 @@ export function createMatchView(send:(kind:string,data:object)=>void) {
     if (!match || match.phase==="lobby" || match.phase==="appraisal") return "";
     const house=match.houses.find(h=>h.team===local.team);
     if (!house) return "";
-    const point=plotPosition(local.team);
-    const distance=Math.hypot(local.position.x-point.x,local.position.z-point.z-4);
+    const point=layout().site(local.team);
+    const distance=Math.hypot(local.position.x-point.x,local.position.z-point.z);
     if(carried?.item) return carried.partner?"Carga compartida · Avancen juntos":"Clic para soltar · Con tu pareja pesa menos";
     if (carried?.kind==="brick") return distance<=2.5?"Clic para encajar el material":"Llevá el material al cartel "+houseNames[local.team]+" · "+Math.ceil(distance)+" m";
     if(!carried && distance<=2.5 && house.built>=BASE_COMPLETE) {

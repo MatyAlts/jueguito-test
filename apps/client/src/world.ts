@@ -1,3 +1,5 @@
+import {NeighborhoodLayout} from "../../../packages/shared/src/layout";
+import {catalogueScenery,transformFixture} from "./workshop/scenery";
 ﻿import { supplyDock } from "../../../packages/shared/src/content/docks";
 import {addYardRoute} from "./yard-route";
 import {addStreetDetails} from "./district/scenery";
@@ -5,7 +7,7 @@ import { batchNeighborhood } from "./batch-neighborhood";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-export function createNeighborhood() {
+export function createNeighborhood(layout=new NeighborhoodLayout()) {
   const scene = new T.Scene();
   scene.background = new T.Color(0xc1e0db);
   scene.fog = new T.FogExp2(0xc1e0db, 0.009);
@@ -47,6 +49,7 @@ export function createNeighborhood() {
   disk(12,.3,0xb6a095,0,.01,0);
   disk(8,.44,0xe1c9a0,0,.06,0);
   disk(7.3,.48,0x98b36f,0,.1,0);
+  const shopStart=scene.children.length;
   block(11,.12,7.5,0xd4c5a7,0,.08,-1.25);
   block(11,3.75,.22,0xdfad67,0,1.95,-5);
   for (const side of [-1,1]) {
@@ -62,6 +65,7 @@ export function createNeighborhood() {
   }
   sign("Súper Tito",6.7,1.12,0,4.13,2.78);
   sign("ABIERTO",1.15,.32,1.88,2.12,2.72);
+  transformFixture(scene.children.slice(shopStart),layout.shop);
   for (const side of [-1,1]) {
     for (let i=0;i<6;i++) {
       block(.48,.03,2,0xf3dfb8,side*(10+i*.82),.09,0);
@@ -80,13 +84,20 @@ export function createNeighborhood() {
   }
   for (let i=0;i<4;i++) {
     const x = i%2 ? 15 : -15, z = i<2 ? -14 : 14;
+    const plotStart=scene.children.length;
     block(15,.35,13,0xdac198,x,.1,z);
+    transformFixture(scene.children.slice(plotStart),layout.plot(i),x,z);
+    const dockStart=scene.children.length;
     const {x:depotX,z:depotZ}=supplyDock(i);
     block(3.8,.1,2.1,0xa4815c,depotX+(i%2?.65:-.65),.02,depotZ);
     block(.12,1.8,.12,0x856545,depotX-.95,.9,depotZ-.9);
     sign("Corralón",2.05,.54,depotX-.95,1.97,depotZ-.82);
+    const dock=layout.map?.pieces.find(p=>p.kind==="depot"&&p.team===i);
+    if(dock)transformFixture(scene.children.slice(dockStart),dock,depotX,depotZ);
+    const fenceStart=scene.children.length;
     for(let p=0;p<6;p++) block(.23,1,.24,0xf1d8a2,x-6+p*2,.7,z-5.6);
     block(10.4,.16,.2,0xeed5a0,x-1,.83,z-5.6);
+    transformFixture(scene.children.slice(fenceStart),layout.plot(i),x,z);
   }
   for(let i=0;i<32;i++) {
     const angle = i*2.4, r = 25+(i%7)*2;
@@ -95,7 +106,8 @@ export function createNeighborhood() {
     const crown = prop(new T.IcosahedronGeometry(2+i%3*.25,0),i%2 ? 0x739857 : 0x608f6b,x,3.65,z);
     crown.scale.y=1.25;
   }
-  addYardRoute(scene);addStreetDetails(scene);
+  addYardRoute(scene);addStreetDetails(scene,layout);
+  for(const piece of layout.map?.pieces??[])catalogueScenery(scene,piece);
   batchNeighborhood(scene);
   return scene;
 }

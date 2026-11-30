@@ -1,4 +1,8 @@
-﻿import { NeighborhoodDistrict } from "./district.js";
+﻿import { builtinMaps } from "../../../packages/shared/src/maps.js";
+import { validateMap } from "../../../packages/shared/src/map-validation.js";
+import type { BarrioMap } from "../../../packages/shared/src/workshop.js";
+import { getPublishedMap } from "./gallery.js";
+import { NeighborhoodDistrict } from "./district.js";
 import { SocialSignals } from "./social.js";
 import {characters,characterIndex} from "../../../packages/shared/src/content/characters.js";
 import { quantizeFace } from "../../../packages/shared/src/media.js";
@@ -32,6 +36,8 @@ function testSpeed() {
 export class NeighborhoodRoom extends Room {
   maxClients = 8;
   maxMessagesPerSecond = 60;
+  private map:BarrioMap=builtinMaps[0];
+  private readonly lastMapSend=new Map<string,number>();
   private readonly actors = new Map<string, ActorState>();
   private readonly social=new SocialSignals();
   private readonly reserved = new Set<string>();
@@ -50,14 +56,24 @@ export class NeighborhoodRoom extends Room {
   private bots = new ConstructionBots();
   private hostId?: string;
 
-  async onCreate(): Promise<void> {
+  async onCreate(options:{map?:unknown;mapCode?:unknown}={}): Promise<void> {
+    if(options.map!==undefined && options.mapCode!==undefined)throw new ServerError(4002,"Elegí un solo origen para el barrio.");
+    if(options.mapCode!==undefined){
+      if(typeof options.mapCode!=="string" || !/^[A-Z0-9]{4,12}$/i.test(options.mapCode)) throw new ServerError(4002,"Código de barrio inválido.");
+      this.map=validateMap(await getPublishedMap(options.mapCode.toUpperCase()));
+    }else if(options.map!==undefined){this.map=validateMap(options.map);}
+    if(options.mapCode!==undefined || options.map!==undefined)await this.setPrivate(true);
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     this.roomId = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");
-    this.physics = await NeighborhoodPhysics.create();
+    this.physics = await NeighborhoodPhysics.create(this.map);
+    this.onMessage("map-request",(client,raw)=>{
+      if(!fields(raw,[]) || this.physics.tick-(this.lastMapSend.get(client.sessionId)??-30)<30)return;
+      this.lastMapSend.set(client.sessionId,this.physics.tick);client.send("map",this.map);
+    });
     this.onMessage("social",(client,raw:unknown)=>{
       const actor=this.actors.get(client.sessionId), pose=this.physics.actor(client.sessionId);
       if(!actor||!pose)return;
-      const event=this.social.create(raw,actor,pose.position,this.physics.props(),this.physics.tick,this.match?.state);
+      const event=this.social.create(raw,actor,pose.position,this.physics.props(),this.physics.tick,this.match?.state,this.physics.layout);
       if(event)this.broadcast("social",event);
     });
     this.onMessage("voice-join",(client,v)=>{if(fields(v,[])) this.voice.join(client.sessionId);});
@@ -116,13 +132,13 @@ export class NeighborhoodRoom extends Room {
 
   private startRound() {
     const seed=randomInt(0x7fffffff);
-    this.match=new MatchEngine(seed,this.short,(this.match?.state.round??0)+1);
+    this.match=new MatchEngine(seed,this.short,(this.match?.state.round??0)+1,this.physics.layout);
     this.rematchVotes.clear();
     this.votingDeadline = 0;
     this.bots=new ConstructionBots(seed);
     this.shop=new NeighborhoodShop(this.match,this.physics,seed,process.env.VECINOS_TIMBA!=="off");
     this.district?.dispose();
-    this.district=new NeighborhoodDistrict(this.match,this.physics,seed,this.shop);
+    this.district=new NeighborhoodDistrict(this.match,this.physics,seed,this.shop,(id,text)=>this.clients.find(c=>c.sessionId===id)?.send("notice",text));
     for (const actor of [...this.actors.values()]) this.physics.removeActor(actor.id);
     this.fillBots();
     this.physics.stockMaterials();
@@ -133,7 +149,7 @@ export class NeighborhoodRoom extends Room {
   }
 
   private spawn(team:number,index:number) {
-    return {x:[0,3,-3,6][team],y:0,z:8+index*3};
+    return this.physics.layout.spawn(team,index);
   }
   private members(team:number) {
     return [...this.actors.values()].filter(actor=>actor.team===team);
@@ -197,6 +213,7 @@ export class NeighborhoodRoom extends Room {
     this.social.forget(client.sessionId);
     this.voice.leave(client.sessionId);
     this.lastFace.delete(client.sessionId);
+    this.lastMapSend.delete(client.sessionId);
     this.rematchVotes.delete(client.sessionId);
     this.reserved.delete(client.sessionId);
     this.remove(client.sessionId);
@@ -212,6 +229,8 @@ export class NeighborhoodRoom extends Room {
       match:this.match?.state,shop:this.shop?.state,district:this.district?.state,actors,props:this.physics.props()};
   }
 }
+
+
 
 
 

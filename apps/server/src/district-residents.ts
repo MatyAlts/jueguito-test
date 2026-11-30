@@ -4,7 +4,7 @@ import type {NeighborhoodPhysics} from "../../../packages/shared/src/physics.js"
 import type {MatchEngine} from "../../../packages/shared/src/match.js";
 import type {NeighborhoodShop} from "./shop.js";
 import { distance } from "./district-mysteries.js";
-import { supplyDock } from "../../../packages/shared/src/content/docks.js";
+
 import type { DistrictEventId } from "../../../packages/shared/src/content/district-events.js";
 
 const routes={
@@ -98,7 +98,7 @@ export class DistrictResidents {
           }
         }
       }
-      if(r.id==="rulo" && this.truckTeam!==undefined){goal=supplyDock(this.truckTeam);action="desvió la entrega";}
+      if(r.id==="rulo" && this.truckTeam!==undefined){goal=this.physics.layout.dock(this.truckTeam);action="desvió la entrega";}
       if((r.id==="inspector" && this.heat>=3 || r.id==="patrol") && wanted){
         goal=wanted;speed=r.id==="patrol"?3.5:2.4;action="sigue la última denuncia";
         if(distance(goal,r.position)<2 && now>=this.nextFine){
@@ -152,6 +152,7 @@ export class DistrictResidents {
     return id==="rulo"?"¡Anotado! El próximo paquete va para tu corralón.":this.offenderName?"Porota se acuerda: fue "+this.offenderName+" quien pasó por la última denuncia.":"Porota te guarda lugar en la próxima asamblea.";
   }
 }
+
 
 
 

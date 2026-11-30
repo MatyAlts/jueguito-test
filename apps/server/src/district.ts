@@ -1,4 +1,5 @@
-﻿import { districtTarget } from "../../../packages/shared/src/district-target.js";
+﻿import { CommunityActions } from "./community-actions.js";
+import { districtTarget } from "../../../packages/shared/src/district-target.js";
 import type { ActorState,InputIntent,Vec3 } from "../../../packages/shared/src/protocol.js";
 import type { DistrictState,Bulletin } from "../../../packages/shared/src/district.js";
 import { districtEvents,eventInterval,type DistrictEventId } from "../../../packages/shared/src/content/district-events.js";
@@ -16,6 +17,7 @@ export class NeighborhoodDistrict {
   readonly state:DistrictState;
   readonly mysteries:DistrictMysteries;
   readonly residents:DistrictResidents;
+  private readonly community:CommunityActions;
   private readonly rng:{seed:number};
   private readonly dialogue:DialogueDeck;
   private readonly deck:typeof districtEvents[number][]=[];
@@ -33,11 +35,12 @@ export class NeighborhoodDistrict {
   private elapsed=0;
   private power:boolean[]=[];
   private readonly deferredPower=new Set<number>();
-  constructor(private match:MatchEngine,private physics:NeighborhoodPhysics,seed:number,private shop?:NeighborhoodShop) {
+  constructor(private match:MatchEngine,private physics:NeighborhoodPhysics,seed:number,private shop?:NeighborhoodShop,notify:(id:string,text:string)=>void=()=>{}) {
     this.rng={seed};this.dialogue=new DialogueDeck(seed);
     this.mysteries=new DistrictMysteries(match,physics,seed);
     this.residents=new DistrictResidents(match,physics,(a,t,s)=>this.say(a,t,s));
-    this.state={heat:0,residents:this.residents.list,clues:this.mysteries.clues,feed:[],event:null,discoveries:this.mysteries.discoveries};
+    this.community=new CommunityActions(physics.layout.map,match,physics,this.mysteries.discoveries,text=>this.say("Municipio",text),notify);
+    this.state={community:this.community.targets,heat:0,residents:this.residents.list,clues:this.mysteries.clues,feed:[],event:null,discoveries:this.mysteries.discoveries};
   }
   private say(author:string,text:string,style:Bulletin["style"]="chat"){
     this.state.feed.push({seq:++this.seq,at:this.elapsed,author,text,style});
@@ -108,6 +111,7 @@ export class NeighborhoodDistrict {
     }
     if(this.elapsed>=this.nextMovement){
       const event=this.state.event?.id as DistrictEventId|undefined;
+      this.community.approach(actors);
       this.mysteries.step(this.ages,actors);
       this.residents.witness(actors,this.shop);
       this.residents.step(this.ages,actors,event);
@@ -140,10 +144,10 @@ export class NeighborhoodDistrict {
     if(input.action!=="grab")return;
     const house=this.match.state.houses[actor.team];
     if(event==="rain" && held?.material==="cemento" && !this.credits.has(actor.id)){
-      const dest={x:actor.team%2?15:-15,y:0,z:actor.team<2?-10:18};
+      const dest=this.physics.layout.site(actor.team);
       if(distance(p,dest)<3){this.physics.drop(actor.id);this.credits.add(actor.id);return "¡Se mojó la mezcla! Levantala y arrimala bajo techo.";}
     }
-    if(event==="sale" && this.shop?.state.cargo[actor.id] && !this.credits.has(actor.id) && distance(p,{x:2.25,y:0,z:1.65})<1.6){
+    if(event==="sale" && this.shop?.state.cargo[actor.id] && !this.credits.has(actor.id) && distance(p,this.physics.layout.shopPoint({x:2.25,y:0,z:1.65}))<1.6){
       if(this.shop.interact(actor,"grab")){
         if(this.shop.state.cargo[actor.id]?.paid){house.money+=3;this.credits.add(actor.id);return "Tito te devolvió tres pesos por la oferta.";}
         return "Tito anotó tu paso por la caja.";
@@ -152,6 +156,11 @@ export class NeighborhoodDistrict {
     const target=districtTarget({yaw:actor.yaw,position:p},this.state,this.match.state.phase,Boolean(held || this.shop?.state.cargo[actor.id]));
     if(target?.kind==="clue"){
       const clue=target.clue;
+      if(clue.id.startsWith("map:")){
+        const msg=this.community.inspect(actor,clue,actors);
+        note?.({id:clue.id,mystery:clue.mystery,label:clue.label,hint:msg});
+        return msg;
+      }
       if(clue.id==="phone-0" && !this.forecasts.has(actor.id))this.forecasts.set(actor.id,SABOTAGES[seededChoice(this.rng,SABOTAGES.length)].id);
       let msg=this.mysteries.inspect(actor,clue.id,actors,n=>{
         if(n.id==="phone-0")n.hint+=" La voz anunció «"+SABOTAGES.find(s=>s.id===this.forecasts.get(actor.id))!.name+"».";
@@ -171,6 +180,7 @@ export class NeighborhoodDistrict {
     if(target?.kind==="resident")return this.residents.visit(actor,target.resident.id,event,this.shop);
   }
 }
+
 
 
 

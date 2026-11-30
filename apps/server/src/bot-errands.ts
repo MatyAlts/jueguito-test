@@ -15,7 +15,7 @@ export class BotErrands {
   plan(actor:ActorState,match:MatchEngine,shop:NeighborhoodShop,carrying:boolean):ErrandGoal|undefined {
     if(carrying) return;
     const t=match.state.elapsed;
-    const plot=(team:number)=>({x:team%2?15:-15,y:0,z:team<2?-10:18});
+    const plot=(team:number)=>shop.layout.site(team);
     let trip=this.trips.get(actor.id);
     const cargo=shop.state.cargo[actor.id];
     const overBudget = cargo && !cargo.paid && shopPrice(cargo.sku,actor.team,match.state.houses)>match.state.houses[actor.team].money;
@@ -48,7 +48,7 @@ export class BotErrands {
       return {key:"install-"+trip.target,destination:plot(trip.target),inside:false,interact:true};
     }
     const station=stations.find(s=>cargo?s.kind==="cash":s.sku===trip.sku)!;
-    return {key:station.id,destination:{x:station.x,y:0,z:station.z},inside:true,interact:true};
+    return {key:station.id,destination:shop.layout.shopPoint({x:station.x,y:0,z:station.z}),inside:true,interact:true};
   }
 
   use(actor:ActorState,shop:NeighborhoodShop) {
@@ -73,4 +73,5 @@ export function errandRoute(from:Vec3,end:Vec3,inside:boolean):Vec3[] {
   const outside=[{x:alley,y:0,z:inShop?3.8:from.z},{x:alley,y:0,z:end.z},end];
   return inShop?[threshold,entrance,...outside]:outside;
 }
+
 

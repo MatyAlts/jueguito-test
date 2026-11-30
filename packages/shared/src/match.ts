@@ -1,4 +1,5 @@
-﻿import type { HouseState, MatchState } from "./protocol";
+﻿import { NeighborhoodLayout } from "./layout.js";
+import type { HouseState, MatchState, Vec3 } from "./protocol";
 import { additions, BASE_COMPLETE, building as b, combinations, furnishings, nextBaseStage, rooms, styles } from "./content/building";
 
 export { BASE_COMPLETE };
@@ -63,8 +64,10 @@ export class MatchEngine {
   readonly #scale: number;
   readonly #tieOrder: number[];
   #guestDeparted = 0;
+  #guestPath:Vec3[]=[];
+  #legLengths:number[]=[];
 
-  constructor(seed: number, short: boolean, round: number) {
+  constructor(seed: number, short: boolean, round: number,private layout=new NeighborhoodLayout()) {
     const duration = short ? b.shortSeconds : b.standardSeconds;
     this.#scale = duration / b.standardSeconds;
     this.#tieOrder = shuffledTeams(seed ^ Math.imul(round, 2654435761));
@@ -129,7 +132,12 @@ export class MatchEngine {
       || s.elapsed < b.earliestBell * this.#scale || s.elapsed + b.partySeconds * this.#scale > s.duration) return false;
     s.party = { team, ends: s.elapsed + b.partySeconds * this.#scale };
     this.#guestDeparted = s.elapsed;
-    s.guest = {team,position:{x:0,y:0,z:3.5},yaw:0,inside:false};
+    const start=this.layout.shopPoint({x:0,y:0,z:3.5}),outside=this.layout.site(team),plot=this.layout.plot(team);
+    const road=this.layout.custom?this.layout.route(start,outside,s.houses):[
+      {x:Math.sign(plot.x)*7,y:0,z:start.z},{x:Math.sign(plot.x)*7,y:0,z:outside.z},outside];
+    this.#guestPath=[start,...road,this.layout.piecePoint(plot,{x:0,y:0,z:.7})];
+    this.#legLengths=this.#guestPath.slice(1).map((p,i)=>Math.hypot(p.x-this.#guestPath[i].x,p.z-this.#guestPath[i].z));
+    s.guest = {team,position:start,yaw:0,inside:false};
     h.guests=0;
     s.headline = `¡Fiesta en la parcela ${team + 1}! Ya sale el primer invitado.`;
     return true;
@@ -143,20 +151,18 @@ export class MatchEngine {
     if (party) {
       const h = s.houses[party.team];
       const guest=s.guest!;
-      const x=party.team%2 ? 15 : -15, z=party.team<2 ? -14 : 14;
-      const path=[[0,3.5],[Math.sign(x)*7,3.5],[Math.sign(x)*7,z+4],[x,z+4],[x,z+.7]];
-      const lengths=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[1]-path[i][1]));
-      const total=lengths.reduce((a,b)=>a+b,0);
+      const path=this.#guestPath,lengths=this.#legLengths,total=lengths.reduce((a,b)=>a+b,0);
       let remaining=total*Math.min(1,(until-this.#guestDeparted)/(b.guestTravelSeconds*this.#scale));
-      if(!h.door && !guest.inside) remaining=Math.min(remaining,total-lengths[3]);
+      if(!h.door && !guest.inside) remaining=Math.min(remaining,total-lengths[lengths.length-1]);
       for(let i=0;i<lengths.length;i++) {
         if(remaining>lengths[i] && i<lengths.length-1){remaining-=lengths[i];continue;}
-        const t=Math.min(1,remaining/lengths[i]), dx=path[i+1][0]-path[i][0],dz=path[i+1][1]-path[i][1];
-        guest.position={x:path[i][0]+dx*t,y:0,z:path[i][1]+dz*t};
+        const t=Math.min(1,remaining/Math.max(.00001,lengths[i])),dx=path[i+1].x-path[i].x,dz=path[i+1].z-path[i].z;
+        guest.position={x:path[i].x+dx*t,y:0,z:path[i].z+dz*t};
         guest.yaw=Math.atan2(-dx,-dz);
         break;
       }
-      const inside=Math.abs(guest.position.x-x)<3.8 && Math.abs(guest.position.z-z)<2.3;
+      const local=this.layout.localPoint(this.layout.plot(party.team),guest.position);
+      const inside=Math.abs(local.x)<3.8 && Math.abs(local.z)<2.3;
       if(inside && !guest.inside) h.guests++;
       guest.inside=inside;
       if (until >= party.ends) {
@@ -186,5 +192,6 @@ export class MatchEngine {
     s.headline = `Ganó la parcela ${winner + 1} con ${s.houses[winner].score} puntos. ¡Firmá acá que se enfría el mate!`;
   }
 }
+
 
 

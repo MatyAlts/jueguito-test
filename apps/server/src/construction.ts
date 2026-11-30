@@ -1,7 +1,7 @@
 ﻿import { BotErrands, errandRoute } from "./bot-errands.js";
 import type { NeighborhoodShop } from "./shop.js";
 import { building, BASE_COMPLETE } from "../../../packages/shared/src/content/building.js";
-import { supplyDock } from "../../../packages/shared/src/content/docks.js";
+
 import { choiceAtSite } from "../../../packages/shared/src/content/sites.js";
 import { nextBaseStage } from "../../../packages/shared/src/content/building.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
@@ -21,14 +21,17 @@ export function applyAction(actor: ActorState, input: InputIntent, physics: Neig
   }
   const pose = physics.actor(actor.id);
   if (match && pose && pose.downUntil <= physics.tick && input.action === "grab" && match.state.phase !== "appraisal") {
-    const location = site(actor.team);
-    const near = [-2,0,2].some(offset=>Math.hypot(pose.position.x-location.x-offset, pose.position.z-location.z)<2.5);
+    const location = physics.layout.site(actor.team);
+    const near = [-2,0,2].some(offset=>{
+      const target=physics.layout.site(actor.team,offset);
+      return Math.hypot(pose.position.x-target.x,pose.position.z-target.z)<2.5;
+    });
     if (near && Math.abs(pose.position.y-location.y)<2) {
       const held = physics.held(actor.id);
       if (held) {
         const requested = requestedMaterial(match.state.houses[actor.team].built);
         if (held.material !== requested) return "Acá hace falta " + requested + ". Acercalo desde el corralón.";
-        if (!match.contribute(actor.team,choiceAtSite(match.state.houses[actor.team],pose.position))) return "Ya completaste las mejoras que podés pagar.";
+        if (!match.contribute(actor.team,choiceAtSite(match.state.houses[actor.team],pose.position,physics.layout.plot(actor.team)))) return "Ya completaste las mejoras que podés pagar.";
         physics.deliver(actor.id);
         physics.setIntent(actor.id, {...input,action:"none"});
         return;
@@ -124,19 +127,19 @@ export class ConstructionBots {
       const target = owns || ring || errand ? undefined : this.pick(props, actor.team, pose.position, claimed, requested);
       if (target) claimed.add(target.id);
       if (!owns && !target && !ring && !errand) continue;
-      const depot = supplyDock(actor.team);
-      const work = site(actor.team);
-      if (!ring) work.x += (person.style-1)*2;
+      const depot = physics.layout.dock(actor.team);
+      const work = physics.layout.site(actor.team,ring?0:(person.style-1)*2);
       const destination = errand ? errand.destination : wrong ? depot : owns || ring ? work : target!.position;
       const key = errand ? errand.key : wrong ? "devolver" : ring ? "campana" : owns ? "obra" : target!.id;
       let route = this.routes.get(actor.id);
-      if (route?.goal !== key) {
-        route = { goal:key, via:errand ? errandRoute(pose.position,destination,errand.inside) : routeTo(pose.position,destination,actor.team%2 ? 1 : -1) };
+      if (route?.goal !== key || (physics.layout.custom && physics.tick % 90 === 0)) {
+        route = { goal:key, via:physics.layout.custom ? physics.layout.route(pose.position,destination,match.state.houses) : errand ? errandRoute(pose.position,destination,errand.inside) : routeTo(pose.position,destination,actor.team%2 ? 1 : -1) };
         this.routes.set(actor.id, route);
       }
       // A rival can kick a parcel away after a bot has started its trip.
       route.via[route.via.length-1] = destination;
-      while (route.via.length>1 && Math.hypot(route.via[0].x-pose.position.x,route.via[0].z-pose.position.z)<.65) {
+      const waypointTolerance=physics.layout.custom ? .3 : .65;
+      while (route.via.length>1 && Math.hypot(route.via[0].x-pose.position.x,route.via[0].z-pose.position.z)<waypointTolerance) {
         route.via.shift();
       }
       const next = route.via[0];
@@ -175,6 +178,7 @@ export class ConstructionBots {
     return choices.sort((a,b)=>distance(a)-distance(b))[0];
   }
 }
+
 
 
 

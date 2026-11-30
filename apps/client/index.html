@@ -16,8 +16,10 @@
       <label for="nickname">Tu nombre</label>
       <input id="nickname" maxlength="24" value="Walter" autocomplete="nickname">
       <button id="enter" disabled>Entrá al barrio <span aria-hidden="true">→</span></button>
+      <button id="municipio">Modo Municipio</button>
       <p id="status" role="status">Preparando la rotonda…</p>
     </section>
+    <section id="municipio-editor" hidden aria-label="Editor de barrios"></section>
     <aside id="walk" hidden><progress id="charge" aria-label="Fuerza del lanzamiento" max="1" value="0" hidden></progress><strong id="context">La rotonda</strong><span id="controls">WASD para caminar · Espacio para saltar · Q: caras · Q + clic: avisos · E: mirada · E + clic: bizco</span></aside>
     <div id="wheel" aria-label="Rueda de expresiones" hidden><b>Mové el mouse</b></div>
     <div id="room-info" hidden></div>
@@ -48,7 +50,7 @@
     <aside id="shop-notice" hidden role="status"></aside>
     <aside id="match-hud" hidden><strong id="clock"></strong><span id="house"></span><span id="objective"></span><span id="party"></span></aside>
     <section id="appraisal" hidden aria-label="Resultados de la tasación"><h2>Tasación municipal</h2><p id="headline"></p><ol id="scores"></ol><button id="rematch">Pedir revancha</button><p id="rematch-status" role="status"></p></section>
-    <section id="pause" hidden><h2>La rotonda</h2><p id="invite-code"></p><button id="resume">Volver al barrio</button><button id="invite">Copiar invitación</button><p id="invite-status" role="status"></p></section>
+    <section id="pause" hidden><h2>El barrio</h2><p id="invite-code"></p><button id="resume">Volver al barrio</button><button id="return-editor" hidden>Volver al Municipio</button><button id="invite">Copiar invitación</button><p id="invite-status" role="status"></p></section>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>

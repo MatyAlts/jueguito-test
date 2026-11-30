@@ -1,3 +1,4 @@
+import {defaultLayout} from "./mapped-layer";
 ﻿import * as T from "three";
 import type { HouseState, Phase } from "../../../packages/shared/src/protocol";
 import { plotPosition } from "./plots";
@@ -10,7 +11,7 @@ const weather = {
   appraisal:[0xbdd7d7,0xffe5b8,2,1.85,.011],
 } as const;
 
-export function createLighting(scene:T.Scene) {
+export function createLighting(scene:T.Scene,layout=defaultLayout) {
   const sun=scene.children.find((light):light is T.DirectionalLight=>light instanceof T.DirectionalLight)!;
   const sky=scene.children.find((light):light is T.HemisphereLight=>light instanceof T.HemisphereLight)!;
   const fog=scene.fog as T.FogExp2, background=scene.background as T.Color;
@@ -35,6 +36,7 @@ export function createLighting(scene:T.Scene) {
     sky.intensity=T.MathUtils.lerp(sky.intensity,rain?fill*.7:fill,t);
     const night=phase==="night"||blackout;
     bulbs.forEach((bulb,i)=>{
+      bulb.position.copy(i===4?layout().shopPoint({x:0,y:3.8,z:2.15}):layout().piecePoint(layout().plot(i),{x:0,y:2,z:3.15}));
       const powered=i===4||houses.find(h=>h.team===i)?.power;
       bulb.intensity=T.MathUtils.lerp(bulb.intensity,night&&!blackout&&powered?15:0,t);
     });

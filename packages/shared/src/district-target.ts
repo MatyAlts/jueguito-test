@@ -17,6 +17,8 @@ export function districtTarget(actor:Pick<ActorState,"position"|"yaw">,district:
     best=target;nearest=d;
   }
   for(const clue of district.clues)consider({kind:"clue",clue},clue.position);
+  for(const clue of district.community??[])consider({kind:"clue",clue},clue.position);
   for(const resident of district.residents)consider({kind:"resident",resident},resident.position);
   return best;
 }
+

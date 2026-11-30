@@ -18,7 +18,9 @@ export class DistrictMysteries {
   constructor(private match:MatchEngine,private physics:NeighborhoodPhysics,seed:number) {
     const rng={seed};
     for(const def of mysteries) for(const [i,step] of def.steps.entries()){
-      this.clues.push({id:def.id+"-"+i,mystery:def.id,label:step.label,position:spot(step.locations[seededChoice(rng,step.locations.length)]),hint:step.hint,solved:false});
+      const original=spot(step.locations[seededChoice(rng,step.locations.length)]);
+      const position=def.id==="tito-light"?physics.layout.shopPoint(original):original;
+      this.clues.push({id:def.id+"-"+i,mystery:def.id,label:step.label,position,hint:step.hint,solved:false});
     }
   }
   step(dt:number,actors:ActorState[]) {
@@ -70,4 +72,5 @@ export class DistrictMysteries {
     return "¡Resolvieron "+def.title+"! $"+def.reward+" para la casa.";
   }
 }
+
 

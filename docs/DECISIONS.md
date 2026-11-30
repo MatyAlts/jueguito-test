@@ -13,3 +13,6 @@
 
 - Para ocho jugadores, cada navegador establece enlaces WebRTC de audio con los demás participantes que activaron la voz. Cada emisor conecta su pista según alcance, obstáculos y objetos de voz. El servidor de salas transporta señalización. Una migración a SFU debe conservar el contrato VoiceTransport y volver a medir atenuación y reconexión con G8.
 - El modelo facial y WebAssembly se sirven desde el mismo origen y se cargan recién después del consentimiento. Descartamos la inferencia remota para mantener los fotogramas en el equipo. Se puede reemplazar el detector conservando la interfaz de expresiones cuantizadas y la prueba de apagado de la cámara.
+
+- Cada sala conserva su diseño municipal y usa la misma transformación de piezas en reglas, físicas y escena. El servidor devuelve el mapa validado al entrar. Mandarlo en cada snapshot multiplicaría el tráfico con los mismos datos. Para cambiar la representación, conservar la prueba G9 de aparición, aviso y colisión en un mapa editado.
+- La galería guarda un archivo por código y deriva su miniatura de las piezas validadas. El alta hace visible el archivo completo de una vez y las actualizaciones se serializan por código. Se puede reemplazar el almacenamiento detrás del proveedor conservando los endpoints.

@@ -1,9 +1,9 @@
 ﻿import * as T from "three";
 import type {ActorState, Trouble} from "../../../packages/shared/src/protocol";
 import { createAvatar } from "./avatar";
-import { troublePoint } from "../../../packages/shared/src/content/shop";
+import {defaultLayout} from "./mapped-layer";
 
-export function createTroubleEffects(scene:T.Scene, product:(sku:string)=>T.Mesh){
+export function createTroubleEffects(scene:T.Scene, product:(sku:string)=>T.Mesh,layout=defaultLayout){
   const tint=new T.MeshStandardMaterial({color:0xe059bd,roughness:.8});
   const bugMaterial=new T.MeshBasicMaterial({color:0x342820});
   const paint=new T.CircleGeometry(1,12),bug=new T.SphereGeometry(.039,5,4);
@@ -41,7 +41,7 @@ export function createTroubleEffects(scene:T.Scene, product:(sku:string)=>T.Mesh
       const key=issue.target+":"+issue.id;live.add(key);
       let e=active.get(key);
       if(!e){e=add(issue);active.set(key,e);}
-      const position=issue.position??troublePoint(issue.id,issue.target);
+      const position=issue.position??layout().trouble(issue.id,issue.target);
       e.root.position.set(position.x,position.y+.24,position.z);
       e.item.position.y=.06+.09*Math.abs(Math.sin(now*.007));
       e.item.rotation.y=issue.yaw??Math.sin(now*.002)*.3;

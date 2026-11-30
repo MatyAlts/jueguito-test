@@ -1,11 +1,11 @@
 ﻿import { SabotageSystem } from "../../../packages/shared/src/sabotage.js";
 import { SABOTAGES, DEFENSES, type SabotageId } from "../../../packages/shared/src/content/sabotages.js";
-import { TOOLS,BETS,maxBetsPerRound,stake,troublePoint,nearestStation,shopPrice } from "../../../packages/shared/src/content/shop.js";
+import { TOOLS,BETS,maxBetsPerRound,stake,shopPrice } from "../../../packages/shared/src/content/shop.js";
 import { BASE_COMPLETE,nextBaseStage } from "../../../packages/shared/src/content/building.js";
 import type { ActorState, ShopState, Trouble, Vec3 } from "../../../packages/shared/src/protocol.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import type { MatchEngine } from "../../../packages/shared/src/match.js";
-import { site } from "./construction.js";
+
 
 export class NeighborhoodShop {
   readonly sabotage:SabotageSystem;
@@ -27,6 +27,7 @@ export class NeighborhoodShop {
     this.sabotage=new SabotageSystem(match,{effect:(id,target,source,active)=>this.effect(id,target,source,active)});
     this.state={cargo:{},troubles:[],notices:[],defenses:this.sabotage.state.defenses,tools:[[],[],[],[]],gambling,debts:[0,0,0,0]};
   }
+  get layout(){return this.physics.layout;}
   private say(message:string) {
     this.state.notices.push(message);
     if(this.state.notices.length>8) this.state.notices.shift();
@@ -39,7 +40,7 @@ export class NeighborhoodShop {
     const item=SABOTAGES.find(s=>s.id===id)!;
     this.say(active?"Parcela "+(target+1)+" · "+item.warning:"Parcela "+(target+1)+" · Volvió la calma.");
     const key=id+"-"+target;
-    if(id==="pizza" || id==="barricade") this.physics.barrier(key,site(target),active,id==="pizza"?.55:1.05);
+    if(id==="pizza" || id==="barricade") this.physics.barrier(key,this.layout.site(target),active,id==="pizza"?.55:1.05);
     if(!active) {
       if(id==="theft" && this.diverted.has(target)){
         this.physics.returnMaterial(this.diverted.get(target)!);this.diverted.delete(target);
@@ -50,7 +51,7 @@ export class NeighborhoodShop {
       }
       return;
     }
-    const point=site(target);
+    const point=this.layout.site(target);
     if(id==="theft"){const stock=this.physics.divertMaterial(target,source);if(stock)this.diverted.set(target,stock);}
     if(id==="bang") this.physics.burst(point,7,15);
     if(id==="tool"){const lost=this.state.tools[target].pop();if(lost)this.hiddenTools.set(target,lost);}
@@ -66,7 +67,7 @@ export class NeighborhoodShop {
   observe(actor:ActorState) {this.owners.set(actor.id,actor.team);this.names.set(actor.id,actor.name);}
   private teamAt(p:Vec3) {
     return this.match.state.houses.find(h=>{
-      const a=site(h.team);
+      const a=this.layout.site(h.team);
       return Math.hypot(p.x-a.x,p.z-a.z)<3.4 && Math.abs(p.y)<2;
     })?.team;
   }
@@ -98,7 +99,7 @@ export class NeighborhoodShop {
       if(!cargo) return false;
       delete this.state.cargo[actor.id];this.say(actor.name+" dejó un paquete para devolución.");return true;
     }
-    const station=nearestStation(pose.position,actor.yaw);
+    const station=this.layout.station(pose.position,actor.yaw);
     if(station){
       if(station.kind==="bet"){this.gamble(actor,station.sku);return true;}
       if(station.kind==="cash"){
@@ -175,12 +176,12 @@ export class NeighborhoodShop {
       return true;
     }
     const trouble=this.sabotage.state.troubles.filter(t=>t.target===target).map(t=>{
-      const pt=t.position??troublePoint(t.id,target);
+      const pt=t.position??this.layout.trouble(t.id,target);
       return {t,d:Math.hypot(pt.x-pose.position.x,pt.z-pose.position.z)};
     }).filter(v=>v.d<1.75).sort((a,b)=>a.d-b.d)[0]?.t;
     if(target===actor.team && trouble){
       const key="letter-"+target+":"+actor.id;
-      const box=troublePoint("letter",target);
+      const box=this.layout.trouble("letter",target);
       if(trouble.id==="letter" && this.sabotage.isActive("letter",target)
         && pose.position.z>=box.z-.6 && !this.triggered.has(key)){
         this.triggered.add(key);this.physics.stumble(actor.id,32);
@@ -194,12 +195,12 @@ export class NeighborhoodShop {
     for(const t of this.sabotage.state.troubles) {
       for(const helper of [...t.helpers]) {
         const p=this.physics.actor(helper)?.position;
-        const spot=t.position??troublePoint(t.id,t.target);
+        const spot=t.position??this.layout.trouble(t.id,t.target);
         if(!p || Math.hypot(spot.x-p.x,spot.z-p.z)>2) this.sabotage.stopRepair(helper);
       }
       if(!this.sabotage.isActive(t.id,t.target)) continue;
-      const front=site(t.target);
-      const point=t.position??=troublePoint(t.id,t.target);
+      const front=this.layout.site(t.target);
+      const point=t.position??=this.layout.trouble(t.id,t.target);
       if(t.id==="goose"){
         let prey:Vec3|undefined,nearest=11;
         for(const [id,team] of this.owners){
@@ -237,7 +238,8 @@ export class NeighborhoodShop {
       if(cargo.paid) continue;
       const p=this.physics.actor(id)?.position,team=this.owners.get(id);
       if(!p || team===undefined) continue;
-      if(p.z<3 && Math.abs(p.x)<5.7){this.outsideSince.delete(id);continue;}
+      const local=this.layout.localShop(p);
+      if(local.z<3 && Math.abs(local.x)<5.7){this.outsideSince.delete(id);continue;}
       const time=(this.outsideSince.get(id)??0)+dt;
       if(time<1){this.outsideSince.set(id,time);continue;}
       this.outsideSince.delete(id);cargo.paid=true;
@@ -247,6 +249,7 @@ export class NeighborhoodShop {
     }
   }
 }
+
 
 
 

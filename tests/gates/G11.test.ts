@@ -26,10 +26,21 @@ it("counts distinct authored content and checks every mystery has discoverable s
     for(const step of mystery.steps)expect(step.locations.length).toBeGreaterThan(0);
   }
 });
-it("ships two playable neighborhoods in the workshop format",async()=>{
+it("ships distinct, playable neighborhoods that pass the same validator as the editor and server",async()=>{
   const {readdir,readFile}=await import("node:fs/promises");
+  const {validateMap}=await import("../../packages/shared/src/map-validation");
+  const {builtinMaps}=await import("../../packages/shared/src/maps");
   const directory="packages/shared/maps";
-  const maps=(await readdir(directory)).filter(name=>name.endsWith(".barrio.json"));
-  expect(maps.length).toBeGreaterThanOrEqual(2);
-  for(const name of maps)expect(JSON.parse(await readFile(directory+"/"+name,"utf8")).schemaVersion).toBeGreaterThan(0);
+  const files=(await readdir(directory)).filter(name=>name.endsWith(".barrio.json"));
+  expect(files).toEqual(expect.arrayContaining(["rotonda.barrio.json","pasaje.barrio.json"]));
+  expect(files.length).toBeGreaterThanOrEqual(2);
+  const maps=await Promise.all(files.map(async name=>validateMap(JSON.parse(await readFile(directory+"/"+name,"utf8")))));
+  expect(new Set(maps.map(map=>map.name)).size).toBe(maps.length);
+  expect(new Set(maps.map(map=>JSON.stringify(map.pieces))).size).toBe(maps.length);
+  for(const map of maps) {
+    expect(Object.values(builtinMaps).some(builtin=>JSON.stringify(validateMap(builtin))===JSON.stringify(map))).toBe(true);
+    expect(map.schemaVersion).toBe(2);
+    expect(new Set(map.pieces.filter(p=>p.kind==="plot").map(p=>p.team)).size).toBe(4);
+  }
+  console.log("Barrios jugables",maps.map(map=>({nombre:map.name,piezas:map.pieces.length,disparadores:map.triggers.length})));
 });

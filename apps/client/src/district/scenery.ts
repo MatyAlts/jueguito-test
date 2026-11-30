@@ -1,6 +1,8 @@
-﻿import * as T from "three";
+﻿import type {NeighborhoodLayout} from "../../../../packages/shared/src/layout";
+import {transformFixture} from "../workshop/scenery";
+import * as T from "three";
 
-export function addStreetDetails(scene:T.Scene){
+export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
   const palette={wood:0x936844,tile:0xb86950,cream:0xf7ddad,green:0x407b64,blue:0x638f9a,brick:0xcf805a,metal:0x76867c};
   const materials=new Map<number,T.MeshStandardMaterial>();
   function piece(geo:T.BufferGeometry,c:number,x:number,y:number,z:number){
@@ -41,6 +43,7 @@ export function addStreetDetails(scene:T.Scene){
   poster("OBRA SUSPENDIDA",3.5,.61,-26,2.82,-17.8,"#945441");
   // The four clotheslines use the colors of the corresponding houses.
   for(let team=0;team<4;team++){
+    const start=scene.children.length;
     const x=team%2?15:-15,z=team<2?-14:14,line=z-5.3;
     for(const side of [-1,1])cylinder(.075,2.5,palette.wood,x+side*2.6,1.35,line);
     box(5.2,.025,.025,0x595951,x,2.49,line);
@@ -62,6 +65,7 @@ export function addStreetDetails(scene:T.Scene){
     for(const side of [-1,1])box(.09,2.2,.1,0x847261,x+5.1+side*.6,1.3,z-4.1);
     cylinder(.76,1.08,0x728e96,x+5.1,2.8,z-4.1);
     cylinder(.80,.12,0x596e79,x+5.1,3.4,z-4.1);
+    transformFixture(scene.children.slice(start),layout.plot(team),x,z);
   }
   for(let i=0;i<4;i++){
     const z=-31+i*17,x=-6.4;
@@ -70,6 +74,7 @@ export function addStreetDetails(scene:T.Scene){
     if(i<3)for(const dx of [-.7,.7])box(.025,.025,17,0x475451,x+dx,6.14,z+8.5);
   }
   poster("HOY NO SE BALDEA",2.5,.45,-5,1.6,17.45,"#986442");
+  const postersStart=scene.children.length;
   poster("OFERTA DE AYER",2,.39,-3.5,2.5,-4.80,"#a4523e");
   poster("FIADO CON TESTIGO",2,.39,2.6,2.4,-4.80,"#415e55");
   for(const side of [-1,1]){
@@ -87,6 +92,7 @@ export function addStreetDetails(scene:T.Scene){
     const sprig=piece(new T.IcosahedronGeometry(.21,0),0x6e9556,-3+j*.7,.52,-5.43);sprig.scale.y=1.35;
   }
   poster("DEPÓSITO",2.3,.57,0,2.6,-5.13,"#4d766c").rotation.y=Math.PI;
+  transformFixture(scene.children.slice(postersStart),layout.shop);
   const pennants=[0xeca15f,0x87aba4,0xe6ca75,0xd67c70];
   for(let i=0;i<13;i++){
     const x=-6+i*.96,y=4.8-Math.sin(i/12*Math.PI)*.54;

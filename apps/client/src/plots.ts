@@ -1,3 +1,4 @@
+import {defaultLayout,placeLayer} from "./mapped-layer";
 ﻿import * as T from "three";
 import type { HouseState } from "../../../packages/shared/src/protocol";
 
@@ -8,7 +9,7 @@ export function plotPosition(team:number) {
   return { x: team % 2 ? 15 : -15, z: team < 2 ? -14 : 14 };
 }
 
-export function createPlots(scene:T.Scene) {
+export function createPlots(scene:T.Scene,layout=defaultLayout) {
   const plots = colors.map((color,team) => {
     const root=new T.Group();
     const {x,z}=plotPosition(team);
@@ -64,7 +65,7 @@ export function createPlots(scene:T.Scene) {
     }
     const outlineMaterial=new T.MeshBasicMaterial({color:0xffea82,wireframe:true,transparent:true,opacity:.6});
     const socket=new T.Mesh(parts[0].geometry,outlineMaterial);socket.visible=false;root.add(socket);
-    return {parts,ghost,sign,bell,facades,socket};
+    return {root,parts,ghost,sign,bell,facades,socket};
   });
   return (houses:HouseState[], target:number, team:number, holding=false, position?:{x:number;z:number}) => {
     for (const [index,plot] of plots.entries()) {
@@ -73,9 +74,10 @@ export function createPlots(scene:T.Scene) {
       const count=Math.min(plot.parts.length,Math.ceil(ratio*plot.parts.length));
       plot.parts.forEach((part,i)=>{part.visible=i<count;});
       plot.facades.forEach((facade,i)=>{facade.visible=Boolean(own && own.built>=6 && own.style===i);});
-      const point=plotPosition(index);
+      placeLayer(plot.root,layout().plot(index),.3);
+      const point=layout().site(index);
       plot.socket.visible=Boolean(holding && index===team && count<plot.parts.length && position &&
-        Math.hypot(position.x-point.x,position.z-point.z-4)<5);
+        Math.hypot(position.x-point.x,position.z-point.z)<5);
       if(plot.socket.visible) {
         const next=plot.parts[count];
         plot.socket.geometry=next.geometry;plot.socket.position.copy(next.position);
