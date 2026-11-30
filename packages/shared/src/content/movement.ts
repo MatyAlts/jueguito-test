@@ -1,8 +1,10 @@
-﻿export const movement = {
+import {yardRoute} from "./yard-route.js";
+export const movement = {
   walk: 5, sprint: 8, jump: 6, gravity: -18, capsuleHalfSegment: 0.5, radius: 0.35,
 } as const;
 
 export const neighborhoodSolids = [
+  ...yardRoute,
   { x: 0, y: -0.5, z: 0, width: 90, height: 1, depth: 90 },
   { x:0,y:2,z:-5,width:11,height:4,depth:.2 },
   ...[-1,1].flatMap(sign=>[

@@ -1,4 +1,5 @@
-﻿import { NeighborhoodShop } from "../../apps/server/src/shop";
+﻿import { NeighborhoodDistrict } from "../../apps/server/src/district";
+import { NeighborhoodShop } from "../../apps/server/src/shop";
 import { NeighborhoodPhysics } from "../../packages/shared/src/physics";
 import { MatchEngine } from "../../packages/shared/src/match";
 import type { ActorState } from "../../packages/shared/src/protocol";
@@ -12,6 +13,7 @@ export async function simulateNeighborhood(seed:number, short=false,
   const world=await NeighborhoodPhysics.create();
   const bots=new ConstructionBots(seed);
   const shop=new NeighborhoodShop(engine,world,seed);
+  const district=new NeighborhoodDistrict(engine,world,seed,shop);
   const actors:ActorState[]=Array.from({length:8},(_,i)=>{
     const team=i%4;
     return {id:"bot-"+i,name:"Vecino "+i,team,bot:true,acknowledged:0,downUntil:0,
@@ -23,12 +25,13 @@ export async function simulateNeighborhood(seed:number, short=false,
     for(const a of actors) world.addActor(a.id,a.position);
     const maxSteps=engine.state.duration*30+2;
     for(let i=0;i<maxSteps && engine.state.phase!=="appraisal";i++) {
-      advanceNeighborhood(actors,world,engine,bots,1/30,shop);
+      advanceNeighborhood(actors,world,engine,bots,1/30,shop,district);
       observe?.(shop,world,engine);
     }
     return engine.state;
   } finally {world.dispose();}
 }
+
 
 
 

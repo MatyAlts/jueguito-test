@@ -18,6 +18,9 @@ import { createInspection } from "./inspection";
 import { createPlots } from "./plots";
 import type {SocialEvent} from "../../../packages/shared/src/social";
 import { createSocialCues } from "./social-cues";
+import {createDistrictScene} from "./district/scene";
+import {createDistrictPanel} from "./district/phone";
+import type {Clue} from "../../../packages/shared/src/district";
 import { Controls } from "./controls";
 import { createStore } from "./store";
 import { createPopulation, propNames } from "./population";
@@ -36,7 +39,7 @@ function boot() {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
   const scene=createNeighborhood(), population=createPopulation(scene);
-  const social=createSocialCues(scene);
+  const social=createSocialCues(scene),district=createDistrictScene(scene),phone=createDistrictPanel();
   let selfieUntil=0;
   const drawPlots=createPlots(scene);
   const shop=createStore(scene);
@@ -89,6 +92,7 @@ function boot() {
     const local=snapshot.actors.find(actor=>actor.id===room?.sessionId);
     if (!local || !prediction) return;
     const first=!latest;
+    phone.update(snapshot.district,local.id,snapshot.match?.round,{position:local.position,yaw:controls.yaw});
     latest=snapshot; buffer.push(snapshot,performance.now());
     while (pending.length && pending[0].sequence<=local.acknowledged) pending.shift();
     prediction.syncConstruction(snapshot.match?.houses??[]);
@@ -100,7 +104,7 @@ function boot() {
     if (first) { controls.yaw=local.yaw; view.copy(predicted); }
     drawPlots(snapshot.match?.houses??[],BASE_COMPLETE,local.team,snapshot.props.some(p=>p.holder===local.id && p.material),local.position);
     if(snapshot.phase==="appraisal" && room && snapshot.match)casting.reward(room.roomId+"-"+snapshot.match.round);
-    drawGuest(snapshot.match);
+    drawGuest(snapshot.district ? undefined : snapshot.match);
     drawChoices(snapshot.match?.houses??[],local.team);
     matchView.update(snapshot,local,()=>{
       controls.clear(); controls.enabled=false; if(document.pointerLockElement) document.exitPointerLock();
@@ -109,7 +113,7 @@ function boot() {
     info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8";
   }
   button.onclick=async()=>{
-    social.unlock();
+    social.unlock();district.unlock();
     button.disabled=true; status.textContent="Abriendo la tranquera…";
     try {
       prediction ??= await LocalPrediction.create();
@@ -125,6 +129,7 @@ function boot() {
       element("invite-code").textContent="Invitá a tu pareja con el código "+room.roomId+".";
       voice=new VoicePanel(room,debugNetwork);
       room.onMessage<Snapshot>("snapshot",receive);
+      room.onMessage<Clue>("clue-note",clue=>phone.note(clue));
       room.onMessage<SocialEvent>("social",event=>{
         social.receive(event);population.signal(event);
         if(event.actorId===room?.sessionId && ["gesture","cry","laugh"].includes(event.kind))selfieUntil=performance.now()+1200;
@@ -134,7 +139,7 @@ function boot() {
       room.onDrop(()=>{voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
       room.onReconnect(()=>{voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
       room.onLeave(()=>{
-        voice?.dispose();faceCamera.dispose();connected=false;
+        voice?.dispose();faceCamera.dispose();phone.update(undefined,"");connected=false;
         controls.clear(); controls.enabled=false;
         for(const id of ["lobby","match-hud","appraisal"]) element(id).hidden=true;
         hud.hidden=true; info.hidden=true; pauseMenu.hidden=true; welcome.hidden=false;
@@ -153,7 +158,7 @@ function boot() {
     camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
   }
   window.addEventListener("resize",resize); resize();
-  window.addEventListener("pagehide",()=>{ social.dispose();voice?.dispose();faceCamera.dispose(); if(room) void room.leave(); });
+  window.addEventListener("pagehide",()=>{ social.dispose();district.dispose();voice?.dispose();faceCamera.dispose(); if(room) void room.leave(); });
   renderer.setAnimationLoop(now=>{
     const dt=Math.min(.1,(now-previous)/1000); previous=now;
     const actor=latest?.actors.find(item=>item.id===room?.sessionId);
@@ -186,9 +191,9 @@ function boot() {
         camera.position.set(view.x,view.y+(down?.67:1.62),view.z);
         camera.rotation.set(controls.pitch,controls.yaw,down?.37:0);
       }
-      const shopHint=shop(latest,own,now,dt);
+      const districtHint=district.frame(latest,own,now,dt),shopHint=shop(latest,own,now,dt);
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
-      weather(latest.phase,latest.match?.houses??[],camera,dt);
+      weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id);
       const charge=element<HTMLProgressElement>("charge");
       charge.hidden=!controls.charging || !latest.props.some(prop=>prop.holder===own.id || prop.partner===own.id);
       if (controls.charging) charge.value=Math.min(1,(now-controls.chargedAt)/1000);
@@ -196,7 +201,7 @@ function boot() {
         const carried=latest.props.find(prop=>prop.holder===own.id);
         const nearby=population.closest(own,latest.props);
         const goal=matchView.objective(latest,own,carried);
-        context.textContent=down?"¡Qué porrazo! Ya te levantás.":shopHint?shopHint:goal?goal:carried?"Tenés "+(carried.material??(carried.item?neighborhoodItems[carried.item].name:propNames[carried.kind]))+" · Mantené clic derecho y soltá para revolear":
+        context.textContent=down?"¡Qué porrazo! Ya te levantás.":districtHint?districtHint:shopHint?shopHint:goal?goal:carried?"Tenés "+(carried.material??(carried.item?neighborhoodItems[carried.item].name:propNames[carried.kind]))+" · Mantené clic derecho y soltá para revolear":
           nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??(nearby.prop.item?neighborhoodItems[nearby.prop.item].name:propNames[nearby.prop.kind])):"Acercate a los materiales de la rotonda";
       }
     }
@@ -212,6 +217,8 @@ try {
 } catch {
   status.textContent="El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
 }
+
+
 
 
 

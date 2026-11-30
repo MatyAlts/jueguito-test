@@ -1,9 +1,10 @@
-import { neighborhoodItems,type NeighborhoodItem } from "./content/props.js";
+﻿import { createPhysicsFixtures,type PropBody } from "./physics-fixtures.js";
+import { neighborhoodItems } from "./content/props.js";
 import { supplyDock } from "./content/docks.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { InputIntent, PropState, Vec3 } from "./protocol.js";
 
-import { movement, neighborhoodSolids } from "./content/movement.js";
+import { movement } from "./content/movement.js";
 
 const initialized = RAPIER.init();
 const height = movement.radius + movement.capsuleHalfSegment;
@@ -20,19 +21,6 @@ interface ActorBody {
   lastInput: number;
   chargeStarted: number | null;
 }
-interface PropBody {
-  item?: NeighborhoodItem;
-  partner?:string;
-  battery?:number;
-  body: RAPIER.RigidBody;
-  kind: PropState["kind"];
-  holder: string | null;
-  thrownBy: string | null;
-  activeUntil: number;
-  material?: string;
-  depot?: Vec3;
-}
-
 export class NeighborhoodPhysics {
   private readonly world = new RAPIER.World({ x: 0, y: movement.gravity, z: 0 });
   private readonly builtStages = new Map<number,number>();
@@ -49,33 +37,7 @@ export class NeighborhoodPhysics {
 
   private constructor() {
     this.world.timestep = 1 / ticksPerSecond;
-    const wall = (x: number, y: number, z: number, w: number, h: number, d: number) =>
-      this.world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z));
-    for (const s of neighborhoodSolids) wall(s.x,s.y,s.z,s.width,s.height,s.depth);
-    for (const x of [-15,15]) for (const z of [-14,14]) wall(x-1,.5,z-5.6,10.4,1,.24);
-    for (let i=0;i<32;i++) {
-      const angle=i*2.4, r=25+(i%7)*2;
-      this.world.createCollider(RAPIER.ColliderDesc.cylinder(1.6,0.32)
-        .setTranslation(Math.sin(angle)*r,1.6,Math.cos(angle)*r));
-    }
-    for(const [id,item] of Object.entries(neighborhoodItems)){
-      const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(item.x,item.h/2+.02,item.z).setCcdEnabled(true));
-      this.world.createCollider(RAPIER.ColliderDesc.cuboid(item.w/2,item.h/2,item.d/2)
-        .setMass(item.heavy?12:7).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),body);
-      this.objects.set(id,{item:id as NeighborhoodItem,battery:id==="walkie"?1:undefined,kind:"brick",body,holder:null,thrownBy:null,activeUntil:0});
-    }
-    const kinds = ["brick","bucket","ball"] as const;
-    for (let i=0;i<8;i++) {
-      const kind=kinds[i%kinds.length], x=[0,3,-3,6][i%4], z=i<4?6.5:12.5;
-      const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(x,0.4,z).setCcdEnabled(true));
-      const collider=kind==="brick"?RAPIER.ColliderDesc.cuboid(.34,.16,.2):
-        kind==="bucket"?RAPIER.ColliderDesc.cylinder(.25,.24):RAPIER.ColliderDesc.ball(.29);
-      this.world.createCollider(collider.setMass(1.5).setRestitution(kind==="ball"?.65:.15)
-        .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),body);
-      this.objects.set(kind+"-"+i,{body,kind,holder:null,thrownBy:null,activeUntil:0});
-    }
+    createPhysicsFixtures(this.world,this.objects);
   }
 
   syncConstruction(houses: readonly {team:number;built:number}[]) {
@@ -145,6 +107,34 @@ export class NeighborhoodPhysics {
       this.resetProp(p,supplyDock(to,1));
       return id;
     }
+  }
+  delivery(team:number, material:string, at:Vec3) {
+    const id="delivery-"+team, previous=this.objects.get(id);
+    if(previous?.holder) return;
+    if(previous){
+      previous.depot={...at};previous.material=material;this.resetProp(previous,at);return;
+    }
+    const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(at.x,at.y+.4,at.z).setCcdEnabled(true));
+    this.world.createCollider(RAPIER.ColliderDesc.cuboid(.38,.23,.28).setMass(2.5),body);
+    this.objects.set(id,{body,kind:"brick",holder:null,thrownBy:null,activeUntil:0,depot:{...at},material});
+  }
+  drop(id:string) {return this.release(id,false);}
+  snatch(actor:string) {
+    const item=[...this.objects].find(([,p])=>p.holder===actor && !p.partner && !p.item);
+    if(!item)return;
+    const [id,prop]=item;
+    if(!this.release(actor,false))return;
+    prop.holder="npc-chorizo";
+    prop.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);
+    prop.body.collider(0).setSensor(true);
+    return id;
+  }
+  dogCarry(id:string,position:Vec3,release:boolean) {
+    const p=this.objects.get(id);
+    if(p?.holder!=="npc-chorizo")return;
+    const mouth={...position,y:.42};
+    if(release)this.resetProp(p,mouth);
+    else p.body.setNextKinematicTranslation(mouth);
   }
   returnMaterial(id:string) {
     const p=this.objects.get(id);
@@ -382,16 +372,5 @@ export class NeighborhoodPhysics {
 
   dispose() { this.events.free(); this.world.free(); }
 }
-
-
-
-
-
-
-
-
-
-
-
 
 

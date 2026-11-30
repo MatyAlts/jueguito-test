@@ -113,7 +113,7 @@ export class ConstructionBots {
       const requested = requestedMaterial(match.state.houses[actor.team].built);
       const wrong = owns && (owns.material ?? (owns.kind === "brick" ? "ladrillos" : "")) !== requested;
       const bellTime = !match.state.party && match.state.houses[actor.team].built >= BASE_COMPLETE
-        && elapsed >= (building.earliestBell + person.considersBell) * match.state.duration / building.standardSeconds;
+        && elapsed >= (building.nightAt + person.considersBell) * match.state.duration / building.standardSeconds;
       const errand = shop && this.errands.plan(actor,match,shop,!!owns);
       const ring = bellTime && !errand;
       if (ring && owns) {
@@ -175,6 +175,7 @@ export class ConstructionBots {
     return choices.sort((a,b)=>distance(a)-distance(b))[0];
   }
 }
+
 
 
 

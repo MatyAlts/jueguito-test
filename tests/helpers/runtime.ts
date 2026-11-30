@@ -1,4 +1,4 @@
-﻿import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -58,7 +58,7 @@ export async function startGame(speed = 1) {
       }
       throw Error("Service did not start: "+url+" "+logs.join(""));
     }));
-    return {origin, api, ws:api.replace("http:","ws:"), stop};
+    return {origin, api, ws:api.replace("http:","ws:"), logs, stop};
   } catch(error) { stop(); throw error; }
 }
 

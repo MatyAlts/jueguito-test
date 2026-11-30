@@ -1,4 +1,6 @@
 ﻿import { supplyDock } from "../../../packages/shared/src/content/docks";
+import {addYardRoute} from "./yard-route";
+import {addStreetDetails} from "./district/scenery";
 import { batchNeighborhood } from "./batch-neighborhood";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -93,6 +95,7 @@ export function createNeighborhood() {
     const crown = prop(new T.IcosahedronGeometry(2+i%3*.25,0),i%2 ? 0x739857 : 0x608f6b,x,3.65,z);
     crown.scale.y=1.25;
   }
+  addYardRoute(scene);addStreetDetails(scene);
   batchNeighborhood(scene);
   return scene;
 }

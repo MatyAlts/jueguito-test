@@ -24,18 +24,19 @@ export function createLighting(scene:T.Scene) {
     bulbs.push(bulb);scene.add(bulb);
   }
   const tone=new T.Color(), direction=new T.Vector3();
-  return (phase:Phase, houses:HouseState[],camera:T.PerspectiveCamera,dt:number)=>{
-    const [horizon,light,key,fill,density]=weather[phase];
+  return (phase:Phase, houses:HouseState[],camera:T.PerspectiveCamera,dt:number,event?:string)=>{
+    const blackout=event==="blackout",rain=event==="rain";
+    const [horizon,light,key,fill,density]=weather[blackout?"night":phase];
     const t=1-Math.exp(-dt*2);
-    background.lerp(tone.setHex(horizon),t);fog.color.copy(background);
-    fog.density=T.MathUtils.lerp(fog.density,density,t);
+    background.lerp(tone.setHex(rain?0x8facae:horizon),t);fog.color.copy(background);
+    fog.density=T.MathUtils.lerp(fog.density,rain?.025:density,t);
     sun.color.lerp(tone.setHex(light),t);
     sun.intensity=T.MathUtils.lerp(sun.intensity,key,t);
-    sky.intensity=T.MathUtils.lerp(sky.intensity,fill,t);
-    const night=phase==="night";
+    sky.intensity=T.MathUtils.lerp(sky.intensity,rain?fill*.7:fill,t);
+    const night=phase==="night"||blackout;
     bulbs.forEach((bulb,i)=>{
       const powered=i===4||houses.find(h=>h.team===i)?.power;
-      bulb.intensity=T.MathUtils.lerp(bulb.intensity,night&&powered?15:0,t);
+      bulb.intensity=T.MathUtils.lerp(bulb.intensity,night&&!blackout&&powered?15:0,t);
     });
     flashlight.intensity=T.MathUtils.lerp(flashlight.intensity,night?25:0,t);
     flashlight.position.copy(camera.position);

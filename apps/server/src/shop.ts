@@ -2,7 +2,7 @@
 import { SABOTAGES, DEFENSES, type SabotageId } from "../../../packages/shared/src/content/sabotages.js";
 import { TOOLS,BETS,maxBetsPerRound,stake,troublePoint,nearestStation,shopPrice } from "../../../packages/shared/src/content/shop.js";
 import { BASE_COMPLETE,nextBaseStage } from "../../../packages/shared/src/content/building.js";
-import type { ActorState, ShopState, Vec3 } from "../../../packages/shared/src/protocol.js";
+import type { ActorState, ShopState, Trouble, Vec3 } from "../../../packages/shared/src/protocol.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import type { MatchEngine } from "../../../packages/shared/src/match.js";
 import { site } from "./construction.js";
@@ -13,6 +13,8 @@ export class NeighborhoodShop {
   private readonly creditOffer=new Set<string>();
   private readonly bets=[0,0,0,0];
   private readonly predictions=new Map<number,number>();
+  private readonly placements=new WeakMap<Trouble,{id:string;name:string;position:Vec3}>();
+  placement(t:Trouble) {return this.placements.get(t);}
   private readonly names=new Map<string,string>();
   private readonly owners=new Map<string,number>();
   private readonly outsideSince=new Map<string,number>();
@@ -155,6 +157,7 @@ export class NeighborhoodShop {
         used=this.sabotage.install(s.id,actor.team,target,true);
         const incident=this.sabotage.state.troubles.find(t=>t.id===s.id && t.target===target);
         if(used && incident){
+          this.placements.set(incident,{id:actor.id,name:actor.name,position:{...pose.position}});
           const witness=[...this.names].find(([id])=>{
             if(id===actor.id)return false;
             const p=this.physics.actor(id)?.position;
@@ -167,7 +170,7 @@ export class NeighborhoodShop {
       if(TOOLS.some(t=>t.id===cargo.sku) && target===actor.team){
         this.state.tools[target].push(cargo.sku);used=true;
       }
-      if(used){delete this.state.cargo[actor.id];this.say(actor.name+" dejó un paquete en la parcela "+(target+1)+".");}
+      if(used){delete this.state.cargo[actor.id];this.say(s ? "Apareció un paquete en la parcela "+(target+1)+"." : actor.name+" dejó un paquete en la parcela "+(target+1)+".");}
       else this.say("Acá no se puede usar ahora. Conservás el paquete.");
       return true;
     }
@@ -244,6 +247,7 @@ export class NeighborhoodShop {
     }
   }
 }
+
 
 
 

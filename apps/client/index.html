@@ -37,6 +37,14 @@
       <div id="voice-players"></div><button id="voice-stop" hidden>Apagar micrófono</button>
     </div><span id="voice-state" role="status"></span></section>
     <aside id="social-feed" aria-label="Avisos vecinales" aria-live="polite" hidden></aside>
+    <section id="district-phone" hidden aria-label="Celular del barrio">
+      <span id="district-event" hidden></span><span id="district-heat"></span>
+      <button id="phone-toggle" aria-expanded="false" aria-controls="phone-body">Vecinos Unidos 🏡</button>
+      <p id="district-bearing" hidden></p><div id="phone-preview"></div><div id="phone-body" hidden>
+        <nav><button id="phone-chat" aria-pressed="true">Chat</button><button id="phone-journal" aria-pressed="false">Cuaderno del Barrio</button></nav>
+        <div id="district-feed"></div><div id="district-journal" hidden></div>
+      </div>
+    </section>
     <aside id="shop-notice" hidden role="status"></aside>
     <aside id="match-hud" hidden><strong id="clock"></strong><span id="house"></span><span id="objective"></span><span id="party"></span></aside>
     <section id="appraisal" hidden aria-label="Resultados de la tasación"><h2>Tasación municipal</h2><p id="headline"></p><ol id="scores"></ol><button id="rematch">Pedir revancha</button><p id="rematch-status" role="status"></p></section>
@@ -45,6 +53,8 @@
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
+
+
 
 
 

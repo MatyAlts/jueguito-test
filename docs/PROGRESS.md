@@ -97,3 +97,9 @@ M4 cerrado. Con los dos micrófonos denegados, dos clientes compartieron el ping
 ## M5 en curso
 
 Próximo paso: integrar rutinas, eventos, pistas y el cuaderno con acciones en el mundo y probar su alcance en partidas.
+
+### Verificación parcial de M5
+
+Se agregó un galpón con techo de chapa y tres pilas de palés. La geometría visible y los colisionadores usan las mismas medidas. Una prueba de Rapier subió desde la calle hasta 2,49 m. Una segunda prueba lo hizo en navegador con WASD y espacio, y leyó la posición confirmada por el servidor al llegar arriba (x 27,98; y 2,49; z 2,71). Los bajos y la medianera siguen siendo transitables. La última repetición G6 previa al nuevo sistema de eventos dio 200/200 casas mínimas y victorias 56/42/59/43.
+
+M5 verificado. El mazo contiene 320 líneas originales con ocho contextos y no repite una línea durante la ronda. En Chromium se observaron los 15 eventos; el teléfono entregó el sabotaje anunciado y el cuaderno persistió al cambiar de sala. Se abrieron ambas capturas. G4: ocho clientes, ocho votos y cero errores de consola. G5: 16.269 B/s en el enlace con mayor tráfico. G6 con el barrio activo: 200/200 casas mínimas, victorias 50/52/55/43 en 324,40 s. Seis pruebas de distrito comprueban también rutinas, persecución, testigos, interacción y las soluciones de los cinco misterios. El revisor independiente reprobó inicialmente la discrepancia HUD-servidor y luego confirmó su corrección tras unificar la selección. Cero blocker y major abiertos. Observó un minor de orientación del cuaderno.

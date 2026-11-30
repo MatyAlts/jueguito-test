@@ -72,3 +72,18 @@ button span { margin-left: 18px; }
 #welcome select{width:100%;margin:0 0 10px;border:2px solid #79917a;border-radius:6px;background:#fffbed;padding:7px;font:inherit}
 #social-feed { position:absolute; top:48px; left:50%; transform:translateX(-50%); width:max-content; max-width:42vw; color:#fff3ce; pointer-events:none; text-align:center; }
 #social-feed div { background:#24463df2; border:1px solid #a7ba8e; border-radius:10px; padding:6px 12px; font-size:14px; margin:4px auto; }
+#district-phone { position:absolute; bottom:16px; right:16px; width:min(285px,29vw); max-height:68vh; overflow:auto; padding:8px 10px; border:2px solid #284b40; border-radius:12px; background:#fbefcbf5; color:#193d33; }
+#district-phone button { padding:5px 8px; font-size:13px; }
+#phone-toggle { display:block; width:100%; margin-top:4px; text-align:left; }
+#district-event,#district-heat { display:inline-block; font-size:12px; font-weight:700; }
+#district-event:not([hidden]) { padding-right:6px; border-right:1px solid #a5aa85; margin-right:6px; }
+#district-event[hidden] { display:none; }
+#phone-preview { margin-top:4px; font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#phone-body nav { display:flex; gap:4px; margin:6px 0; }
+#phone-body nav button[aria-pressed=true] { background:#8f513e; }
+#district-feed,#district-journal { max-height:34vh; overflow:auto; font-size:13px; }
+#district-feed article,#district-journal article { border-bottom:1px solid #c2bd9d; padding:6px 1px; }
+#district-feed strong,#district-feed span,#district-journal strong { display:block; }
+#district-journal p { margin:2px 0; font-size:13px; }
+#district-feed article[data-style=audio] span { color:#376446; }
+#district-bearing { margin:5px 0; font-size:13px; font-weight:700; color:#304f44; }

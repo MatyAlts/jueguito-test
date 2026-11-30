@@ -1,4 +1,5 @@
-﻿import { SocialSignals } from "./social.js";
+﻿import { NeighborhoodDistrict } from "./district.js";
+import { SocialSignals } from "./social.js";
 import {characters,characterIndex} from "../../../packages/shared/src/content/characters.js";
 import { quantizeFace } from "../../../packages/shared/src/media.js";
 import { VoiceSignaling,iceConfiguration } from "./voice.js";
@@ -42,6 +43,7 @@ export class NeighborhoodRoom extends Room {
   },iceConfiguration(process.env));
   private readonly lastFace=new Map<string,number>();
   private shop?: NeighborhoodShop;
+  private district?: NeighborhoodDistrict;
   private short = false;
   private votingDeadline = 0;
   private readonly rematchVotes = new Set<string>();
@@ -69,6 +71,11 @@ export class NeighborhoodRoom extends Room {
       if(this.physics.tick-(this.lastFace.get(actor.id)??-2)>=2) {
         actor.face=quantizeFace(value.face);
         this.lastFace.set(actor.id,this.physics.tick);
+      }
+      const interaction=this.district?.interact(actor,value,[...this.actors.values()],note=>client.send("clue-note",note));
+      if(interaction){
+        this.physics.setIntent(actor.id,{...value,action:"none"});
+        client.send("notice",interaction);return;
       }
       const notice=applyAction(actor,value,this.physics,this.match,this.shop);
       if (notice) client.send("notice",notice);
@@ -98,7 +105,7 @@ export class NeighborhoodRoom extends Room {
       while (accrued >= 1000/30) {
         if (this.match && this.match.state.phase!=="appraisal") {
           const actors=[...this.actors.values()];
-          advanceNeighborhood(actors,this.physics,this.match,this.bots,this.clockSpeed/30,this.shop);
+          advanceNeighborhood(actors,this.physics,this.match,this.bots,this.clockSpeed/30,this.shop,this.district);
         } else this.physics.step();
         if (this.votingDeadline && this.physics.tick >= this.votingDeadline) this.startRound();
         accrued -= 1000/30;
@@ -114,6 +121,8 @@ export class NeighborhoodRoom extends Room {
     this.votingDeadline = 0;
     this.bots=new ConstructionBots(seed);
     this.shop=new NeighborhoodShop(this.match,this.physics,seed,process.env.VECINOS_TIMBA!=="off");
+    this.district?.dispose();
+    this.district=new NeighborhoodDistrict(this.match,this.physics,seed,this.shop);
     for (const actor of [...this.actors.values()]) this.physics.removeActor(actor.id);
     this.fillBots();
     this.physics.stockMaterials();
@@ -195,14 +204,16 @@ export class NeighborhoodRoom extends Room {
     if(this.match) this.fillBots();
   }
 
-  onDispose() { this.physics?.dispose(); }
+  onDispose() { this.district?.dispose();this.physics?.dispose(); }
 
   private snapshot():Snapshot {
     const actors=Array.from(this.actors.values(),actor=>({...actor,...this.physics.actor(actor.id)}));
     return {tick:this.physics.tick,hostId:this.hostId,phase:this.match?.state.phase??"lobby",
-      match:this.match?.state,shop:this.shop?.state,actors,props:this.physics.props()};
+      match:this.match?.state,shop:this.shop?.state,district:this.district?.state,actors,props:this.physics.props()};
   }
 }
+
+
 
 
 

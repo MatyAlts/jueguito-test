@@ -1,4 +1,4 @@
-﻿export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 1;
 export type Phase = "lobby" | "morning" | "afternoon" | "night" | "appraisal";
 export interface Vec3 { x: number; y: number; z: number }
 export interface Face { cross?:number; brow?:number; gazeX: number; gazeY: number; mouth: number; emotion: number }
@@ -48,6 +48,7 @@ export interface ShopState {
   defenses:string[][]; tools:string[][]; gambling:boolean; debts:number[];
 }
 export interface Snapshot {
+  district?:import("./district").DistrictState;
   shop?:ShopState;
   hostId?:string;
   match?: MatchState;
