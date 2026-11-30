@@ -8,9 +8,10 @@ if(b.op==='join'){const code=String(b.code||crypto.randomBytes(3).toString('hex'
 else{const u=sessions.get(b.id);if(!u)throw Error('Sesión vencida');u.time=Date.now();let s=rooms.get(u.code),p=s.players[b.id];G.tick(s);
 if(b.op==='leave')leave(b.id);
 else if(b.op==='signal'){let other=sessions.get(b.to);if(other?.code===u.code&&other.signals.length<200)other.signals.push({from:b.id,data:b.data})}
-else{if(b.pos&&b.pos.every(Number.isFinite)){[p.x,p.z,p.yaw,p.pitch]=b.pos;p.x=Math.max(-30,Math.min(30,p.x));p.z=Math.max(-30,Math.min(30,p.z))}
-if(b.op==='restart'&&s.result){let fresh=G.room(s.map);for(const [key,v] of Object.entries(s.players))G.join(fresh,key,v.name);rooms.set(u.code,s=fresh)}
-out={msg:b.action?G.action(s,b.id,b.action,b.k):'',s,signals:u.signals.splice(0)}}}
-res.setHeader('Content-Type','application/json');res.end(JSON.stringify(out));return}
+else{const current=b.round===s.round;if(current&&!s.result&&Array.isArray(b.pos)&&b.pos.length===4&&b.pos.every(Number.isFinite)){[p.x,p.z,p.yaw,p.pitch]=b.pos;p.x=Math.max(-30,Math.min(30,p.x));p.z=Math.max(-30,Math.min(30,p.z))}
+if(current&&b.op==='restart'&&s.result){let fresh=G.room(s.map);fresh.round=s.round+1;for(const [key,v] of Object.entries(s.players)){G.join(fresh,key,v.name);let [x,z]=s.map.plots[v.t];Object.assign(fresh.players[key],{t:v.t,x,z:z+4})}rooms.set(u.code,s=fresh)}
+out={msg:current&&b.action?G.action(s,b.id,b.action,b.k):'',s,signals:u.signals.splice(0)}}}
+out.now=Date.now();res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.end(JSON.stringify(out));return}
 let file={'/':'index.html','/three.min.js':'three.min.js','/game.js':'game.js','/client.js':'client.js'}[req.url];if(!file){res.writeHead(404).end();return}res.setHeader('Content-Type',file.endsWith('js')?'application/javascript':'text/html; charset=utf-8');fs.createReadStream(path.join(__dirname,file)).pipe(res)
 }catch(e){res.writeHead(400);res.end(JSON.stringify({error:e.message}))}}).listen(process.env.PORT||4173,'0.0.0.0',()=>console.log('Vecinos en Obra · http://localhost:'+(process.env.PORT||4173)));
+
