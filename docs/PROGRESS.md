@@ -32,3 +32,15 @@ M0 cerrado. Revisión independiente de seguimiento: major y minor cerrados; el e
 ## M1 en curso
 
 Conectar dos clientes, compartir movimiento, cara y objetos con autoridad de sala; medir impactos, recuperación y juego en navegador.
+
+## Prueba integrada M1
+
+Dos navegadores en una sala con un tercer cliente observador. scripts/play-m1.mjs comprobó el agarre y lanzamiento de un objeto, el desplazamiento, el salto y la mirada en snapshots del servidor. Ambas capturas en modo selfie se abrieron y se verificó el cartel de nombre. La suite de avatar en Chrome midió 99,93 % de coincidencia del texto desde ambos lados y un desplazamiento de 51,74 píxeles de pupilas al variar la mirada. El observador no alteró la pose local. Las pruebas de física cubren pared, salto, disputa de agarre e impacto con recuperación. Las dos pruebas de interpolación pasaron.
+
+La revisión independiente encontró un major en la selección de gesto con Q y un minor de descubribilidad de E. Falta volver a probar las correcciones antes de cerrar M1. Para reproducir las pruebas integradas en esta máquina, el npm temporal está en %TEMP%/vecinos-runtime; se probó el cliente en 5175 contra el servidor en 2568 para evitar interferir con el clon M0.
+
+M1 cerrado. Segunda revisión independiente con dos clientes: cero blocker y cero major abiertos. El revisor eligió tres gestos con Q y el mouse, verificó la indicación de E y comprobó cinco pruebas de física, incluido giro y alcance cargado superior a 1,8 veces el tiro corto. Permanecen dos minor: la barra se muestra con manos vacías y un toque que cae entre dos ticks puede tener más alcance que una carga breve. El build pasó. Las 30 pruebas de reglas y de render de avatar pasaron. La diversión durante cinco minutos queda para dos personas.
+
+## M2 en curso
+
+El siguiente criterio es terminar una partida y pedir revancha en la interfaz normal con bots. Primero integrar el modelo de obra, el reloj de fases, la inauguración y la tasación en la sala.

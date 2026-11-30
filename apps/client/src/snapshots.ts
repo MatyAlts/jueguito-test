@@ -1,0 +1,57 @@
+import type { ActorState, Face, PropState, Snapshot, Vec3 } from "../../../packages/shared/src/protocol";
+
+type Timed = { time: number; state: Snapshot };
+
+function mix(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+function vector(a: Vec3, b: Vec3, t: number): Vec3 {
+  return { x: mix(a.x,b.x,t), y: mix(a.y,b.y,t), z: mix(a.z,b.z,t) };
+}
+
+function face(a: Face, b: Face, t: number): Face {
+  return { gazeX: mix(a.gazeX,b.gazeX,t), gazeY: mix(a.gazeY,b.gazeY,t),
+    mouth: mix(a.mouth,b.mouth,t), emotion: t < .5 ? a.emotion : b.emotion };
+}
+
+function orientation(a: PropState["rotation"], b: PropState["rotation"], t: number) {
+  const sign = a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w < 0 ? -1 : 1;
+  const x=mix(a.x,b.x*sign,t), y=mix(a.y,b.y*sign,t);
+  const z=mix(a.z,b.z*sign,t), w=mix(a.w,b.w*sign,t);
+  const length=Math.hypot(x,y,z,w) || 1;
+  return {x:x/length,y:y/length,z:z/length,w:w/length};
+}
+
+export class SnapshotBuffer {
+  private readonly entries: Timed[] = [];
+
+  push(state: Snapshot, time: number) {
+    if (state.tick <= (this.entries.at(-1)?.state.tick ?? -1)) return;
+    this.entries.push({state,time});
+    if (this.entries.length > 20) this.entries.shift();
+  }
+
+  sample(now: number): Snapshot | undefined {
+    const target = now - 100;
+    const next = this.entries.findIndex(entry => entry.time >= target);
+    if (next < 0) return this.entries.at(-1)?.state;
+    if (!next) return this.entries[0].state;
+    const a = this.entries[next-1], b = this.entries[next];
+    const t = (target-a.time)/(b.time-a.time);
+    return { ...b.state,
+      actors: b.state.actors.map((actor): ActorState => {
+        const prev = a.state.actors.find(item => item.id === actor.id);
+        if (!prev) return actor;
+        const delta = actor.yaw-prev.yaw;
+        return { ...actor, position: vector(prev.position,actor.position,t), face: face(prev.face,actor.face,t),
+          yaw: prev.yaw + Math.atan2(Math.sin(delta),Math.cos(delta))*t };
+      }),
+      props: b.state.props.map((prop): PropState => {
+        const prev = a.state.props.find(item => item.id === prop.id);
+        return prev ? { ...prop, rotation:orientation(prev.rotation,prop.rotation,t), position: vector(prev.position,prop.position,t) } : prop;
+      }),
+    };
+  }
+}
+

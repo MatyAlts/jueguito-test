@@ -1,0 +1,104 @@
+﻿import type { Face, InputIntent } from "../../../packages/shared/src/protocol";
+
+const limit = (value: number, min: number, max: number) => Math.max(min, Math.min(value,max));
+const expressions = ["Sorpresa", "Miedo", "Asco", "Bronca", "Mareo", "Orgullo"];
+export class Controls {
+  private cursorX = 0;
+  private cursorY = 0;
+  private readonly wheel = document.getElementById("wheel")!;
+  private readonly choices: HTMLElement[] = [];
+  private chosen = 0;
+
+  private showChoice() {
+    this.choices.forEach((choice,i) => choice.classList.toggle("selected",i === this.chosen));
+    this.face.emotion = this.chosen + 1;
+    this.face.mouth = [.85,.55,.25,.35,.68,.12][this.chosen];
+  }
+  readonly keys = new Set<string>();
+  readonly face: Face = { gazeX:0,gazeY:0,mouth:0,emotion:0 };
+  yaw = 0;
+  pitch = 0;
+  enabled = false;
+  charging = false;
+  chargedAt = 0;
+  private action: InputIntent["action"] = "none";
+  private jump = false;
+  private sequence = 0;
+
+  constructor(canvas: HTMLCanvasElement, feedback: (message: string) => void, pause: () => void) {
+    expressions.forEach((name,i) => {
+      const choice = document.createElement("span");
+      choice.textContent = name;
+      const angle = i * Math.PI / 3 - Math.PI / 2;
+      choice.style.left = (50 + Math.cos(angle)*37) + "%";
+      choice.style.top = (50 + Math.sin(angle)*38) + "%";
+      this.wheel.append(choice); this.choices.push(choice);
+    });
+    window.addEventListener("keydown", event => {
+      if (!this.enabled || event.repeat) return;
+      if (event.code === "Escape") { pause(); return; }
+      this.keys.add(event.code);
+      if (event.code === "Space") { event.preventDefault(); this.jump = true; }
+      if (event.code === "KeyQ") {
+        this.cursorX=0; this.cursorY=0; this.wheel.hidden=false;
+        this.showChoice(); feedback(expressions[this.chosen]);
+      }
+    });
+    window.addEventListener("keyup",event => {
+      this.keys.delete(event.code);
+      if (event.code === "KeyQ") { this.wheel.hidden=true; }
+    });
+    window.addEventListener("blur",() => this.clear());
+    window.addEventListener("mousemove",event => {
+      if (!this.enabled) return;
+      if (this.keys.has("KeyQ")) {
+        this.cursorX=limit(this.cursorX+event.movementX,-80,80);
+        this.cursorY=limit(this.cursorY+event.movementY,-80,80);
+        if (Math.hypot(this.cursorX,this.cursorY)>9) {
+          this.chosen=(Math.round((Math.atan2(this.cursorY,this.cursorX)+Math.PI/2)/(Math.PI/3))+6)%6;
+          this.showChoice(); feedback(expressions[this.chosen]);
+        }
+      } else if (this.keys.has("KeyE")) {
+        this.face.gazeX=limit(this.face.gazeX+event.movementX*.014,-1,1);
+        this.face.gazeY=limit(this.face.gazeY-event.movementY*.014,-1,1);
+      } else {
+        this.yaw-=event.movementX*.002;
+        this.pitch=limit(this.pitch-event.movementY*.002,-1.22,1.22);
+        this.face.gazeX=limit(event.movementX*.04,-1,1);
+        this.face.gazeY=this.pitch/1.22;
+      }
+    });
+    canvas.addEventListener("contextmenu",event => event.preventDefault());
+    canvas.addEventListener("mousedown",event => {
+      if (!this.enabled) return;
+      if (!document.pointerLockElement) canvas.requestPointerLock?.()?.catch(() => {});
+      if (event.button === 0) { this.action="grab"; feedback("¡Ahí va la mano!"); }
+      if (event.button === 2) { this.charging=true; this.chargedAt=performance.now(); feedback("Soltá para revolear"); }
+    });
+    window.addEventListener("mouseup",event => {
+      if (!this.enabled || event.button !== 2 || !this.charging) return;
+      this.charging=false; this.action="throw"; feedback("¡Atajate!");
+    });
+  }
+
+  clear() {
+    this.wheel.hidden=true;
+    this.keys.clear(); this.charging=false; this.action="none"; this.jump=false;
+    this.face.mouth=0; this.face.emotion=0;
+  }
+
+  next(): InputIntent {
+    const horizontal=Number(this.keys.has("KeyD"))-Number(this.keys.has("KeyA"));
+    const vertical=Number(this.keys.has("KeyW"))-Number(this.keys.has("KeyS"));
+    const norm=Math.max(1,Math.hypot(horizontal,vertical));
+    const intent: InputIntent = {
+      sequence:++this.sequence, forward:vertical/norm, strafe:horizontal/norm, yaw:this.yaw,
+      sprint:this.keys.has("ShiftLeft") || this.keys.has("ShiftRight"),
+      jump:this.jump, action:this.action === "none" && this.charging ? "charge" : this.action, face:{...this.face},
+    };
+    this.jump=false; this.action="none";
+    return intent;
+  }
+}
+
+

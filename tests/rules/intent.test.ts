@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { isInputIntent, type InputIntent } from "../../packages/shared/src/protocol";
 
 const walk: InputIntent = {
@@ -8,7 +8,7 @@ const walk: InputIntent = {
 
 describe("input intent authority boundary", () => {
   it("accepts each supported action", () => {
-    for (const action of ["none", "grab", "throw"]) {
+    for (const action of ["none", "grab", "charge", "throw"]) {
       expect(isInputIntent({ ...walk, action })).toBe(true);
     }
   });
@@ -32,3 +32,4 @@ describe("input intent authority boundary", () => {
     }
   });
 });
+

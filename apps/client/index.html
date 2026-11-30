@@ -11,11 +11,19 @@
     <section id="welcome">
       <h1>Vecinos<br><em>en Obra</em></h1>
       <p>Construí tu casa. Arruiná la del resto. Negá todo.</p>
+      <label for="nickname">Tu nombre</label>
+      <input id="nickname" maxlength="24" value="Walter" autocomplete="nickname">
       <button id="enter" disabled>Entrá al barrio <span aria-hidden="true">→</span></button>
       <p id="status" role="status">Preparando la rotonda…</p>
     </section>
-    <aside id="walk" hidden><strong>La rotonda</strong><span>WASD para caminar · Mouse para mirar · Esc para salir</span></aside>
+    <aside id="walk" hidden><progress id="charge" aria-label="Fuerza del lanzamiento" max="1" value="0" hidden></progress><strong id="context">La rotonda</strong><span id="controls">WASD para caminar · Espacio para saltar · Q para hacer caras · E para mover los ojos</span></aside>
+    <div id="wheel" aria-label="Rueda de expresiones" hidden><b>Mové el mouse</b></div>
+    <div id="room-info" hidden></div>
+    <section id="pause" hidden><h2>La rotonda</h2><p id="invite-code"></p><button id="resume">Volver al barrio</button><button id="invite">Copiar invitación</button><p id="invite-status" role="status"></p></section>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
+
+
+

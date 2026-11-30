@@ -9,7 +9,7 @@ export interface InputIntent {
   yaw: number;
   sprint: boolean;
   jump: boolean;
-  action: "none" | "grab" | "throw";
+  action: "none" | "grab" | "charge" | "throw";
   face: Face;
 }
 export interface ActorState {
@@ -21,8 +21,12 @@ export interface ActorState {
   yaw: number;
   face: Face;
   acknowledged: number;
+  downUntil: number;
 }
+export interface Rotation extends Vec3 { w: number }
+export interface PropState { rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }
 export interface Snapshot {
+  props: PropState[];
   tick: number;
   phase: Phase;
   actors: ActorState[];
@@ -46,5 +50,7 @@ export function isInputIntent(value: unknown): value is InputIntent {
     && inRange(value.forward, -1, 1) && inRange(value.strafe, -1, 1)
     && typeof value.yaw === "number" && Number.isFinite(value.yaw)
     && typeof value.sprint === "boolean" && typeof value.jump === "boolean"
-    && (value.action === "none" || value.action === "grab" || value.action === "throw");
+    && (value.action === "none" || value.action === "grab" || value.action === "charge" || value.action === "throw");
 }
+
+

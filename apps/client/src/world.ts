@@ -51,7 +51,24 @@ export function createNeighborhood() {
     const stripe = block(.82,.18,1.35,i%2 ? 0xf8e5bb : 0xd56b45,-3.69+i*.82,3.25,1.87);
     stripe.rotation.x=.22;
   }
-  sign("Súper Tito",6.6,1.4,0,4.67,1.7);
+    sign("Súper Tito",6.6,1.2,0,4.65,1.84);
+  sign("ABIERTO",1.28,.34,0,2.15,1.65);
+  for (const side of [-1,1]) {
+    for (let i=0;i<6;i++) {
+      block(.48,.03,2,0xf3dfb8,side*(10+i*.82),.09,0);
+      block(2,.03,.48,0xf3dfb8,0,.10,side*(10+i*.82));
+    }
+    for (const z of [-17,17]) {
+      const x = side * 4.6;
+      disk(.14,3.7,0x52645c,x,1.82,z);
+      const lamp = prop(new T.SphereGeometry(.34,8,6),0xffeab7,x,3.75,z);
+      lamp.scale.y = .8;
+      disk(.41,.14,0x47645d,x,4.02,z);
+      block(2.2,.18,.65,0xa56c42,x+side*1.8,.65,z);
+      block(2.2,.52,.14,0xca9060,x+side*1.8,1.06,z+.37);
+      for (const offset of [-.8,.8]) block(.15,.62,.5,0x5d7465,x+side*1.8+offset,.3,z);
+    }
+  }
   const teams = [0xde765a,0x709dad,0xdda84e,0x9d83a2];
   for (let i=0;i<4;i++) {
     const x = i%2 ? 15 : -15, z = i<2 ? -14 : 14;
@@ -73,3 +90,4 @@ export function createNeighborhood() {
   }
   return scene;
 }
+

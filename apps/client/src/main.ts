@@ -1,96 +1,151 @@
-﻿import * as T from "three";
+﻿/// <reference types="vite/client" />
+import * as T from "three";
+import { Client, type Room } from "@colyseus/sdk";
+import { PROTOCOL_VERSION, type InputIntent, type Snapshot, type Vec3 } from "../../../packages/shared/src/protocol";
+import { Controls } from "./controls";
+import { createPopulation, propNames } from "./population";
+import { LocalPrediction } from "./prediction";
+import { SnapshotBuffer } from "./snapshots";
 import { createNeighborhood } from "./world";
 import "./style.css";
 
-const canvas = document.querySelector<HTMLCanvasElement>("#world")!;
-const button = document.querySelector<HTMLButtonElement>("#enter")!;
-const status = document.querySelector<HTMLElement>("#status")!;
-const welcome = document.querySelector<HTMLElement>("#welcome")!;
-const hint = document.querySelector<HTMLElement>("#walk")!;
+function element<E extends HTMLElement>(id:string) { return document.getElementById(id) as E; }
+const canvas=element<HTMLCanvasElement>("world");
+const button=element<HTMLButtonElement>("enter");
+const status=element("status"), welcome=element("welcome"), hud=element("walk");
+const context=element("context"), info=element("room-info"), pauseMenu=element("pause");
 
 function boot() {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-  const scene = createNeighborhood();
-  const camera = new T.PerspectiveCamera(54,1,.08,170);
-  camera.rotation.order = "YXZ";
-  const keys = new Set<string>();
-  let walking = false;
-  let yaw = 0;
-  let pitch = 0;
-  let previous = performance.now();
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+  const scene=createNeighborhood(), population=createPopulation(scene);
+  const camera=new T.PerspectiveCamera(54,1,.08,170);
+  camera.rotation.order="YXZ";
+  camera.position.set(23,18,35); camera.lookAt(-4,.7,2);
+  const buffer=new SnapshotBuffer();
+  const view=new T.Vector3();
+  const pending:InputIntent[]=[];
+  let room: Room | undefined, prediction: LocalPrediction | undefined;
+  let latest:Snapshot | undefined, predicted:Vec3 | undefined;
+  let previous=performance.now(), budget=0, feedbackEnd=0;
+  function feedback(message:string) {
+    context.textContent=message; feedbackEnd=performance.now()+650;
+  }
+  function pause() {
+    if (!room) return;
+    controls.enabled=false; controls.clear();
+    if (document.pointerLockElement) document.exitPointerLock();
+    pauseMenu.hidden=false; hud.hidden=true;
+    element("resume").focus();
+  }
+  const controls=new Controls(canvas,feedback,pause);
+  function resume() {
+    if (!room) return;
+    controls.enabled=true; pauseMenu.hidden=true; hud.hidden=false;
+    canvas.requestPointerLock?.()?.catch(()=>{});
+  }
+  element("resume").onclick=resume;
+  document.addEventListener("pointerlockchange",()=>{
+    if (!document.pointerLockElement && controls.enabled) pause();
+  });
+  element("invite").onclick=async()=>{
+    const field=element("invite-status");
+    try { await navigator.clipboard.writeText(location.href); field.textContent="¡Invitación copiada!"; }
+    catch { field.textContent=location.href; }
+  };
+  function receive(snapshot:Snapshot) {
+    const local=snapshot.actors.find(actor=>actor.id===room?.sessionId);
+    if (!local || !prediction) return;
+    const first=!latest;
+    latest=snapshot; buffer.push(snapshot,performance.now());
+    while (pending.length && pending[0].sequence<=local.acknowledged) pending.shift();
+    prediction.reset(local.position,local.velocity.y);
+    predicted=local.position;
+    if (local.downUntil<=snapshot.tick) {
+      for (const input of pending) predicted=prediction.step(input,1/30);
+    }
+    if (first) { controls.yaw=local.yaw; view.copy(predicted); }
+    info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8";
+  }
+  button.onclick=async()=>{
+    button.disabled=true; status.textContent="Abriendo la tranquera…";
+    try {
+      prediction ??= await LocalPrediction.create();
+      const ws=location.protocol==="https:"?"wss:":"ws:";
+      const port=import.meta.env.VITE_SERVER_PORT ?? "2567";
+      const client=new Client(ws+"//"+location.hostname+":"+port);
+      const query=new URL(location.href);
+      const code=query.searchParams.get("sala");
+      const options={ protocol:PROTOCOL_VERSION, name:element<HTMLInputElement>("nickname").value.trim() };
+      room=code ? await client.joinById(code.toUpperCase(),options) : await client.joinOrCreate("barrio",options);
+      query.searchParams.set("sala",room.roomId); history.replaceState(null,"",query);
+      element("invite-code").textContent="Invitá a tu pareja con el código "+room.roomId+".";
+      room.onMessage<Snapshot>("snapshot",receive);
+      room.onDrop(()=>feedback("Se cortó la conexión. Volviendo al barrio…"));
+      room.onReconnect(()=>feedback("¡Volviste!"));
+      room.onLeave(()=>{
+        controls.clear(); controls.enabled=false;
+        hud.hidden=true; info.hidden=true; pauseMenu.hidden=true; welcome.hidden=false;
+        status.textContent="Se cerró la sala. Actualizá para volver a entrar.";
+        if(document.pointerLockElement) document.exitPointerLock();
+      });
+      welcome.hidden=true; info.hidden=false;
+      resume();
+    } catch {
+      status.textContent="No pudimos entrar. Revisá el código, la conexión y si queda lugar.";
+      button.disabled=false;
+    }
+  };
   function resize() {
     renderer.setSize(window.innerWidth,window.innerHeight,false);
-    camera.aspect = window.innerWidth/window.innerHeight;
-    camera.updateProjectionMatrix();
+    camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
   }
-  function menu() {
-    walking = false;
-    keys.clear();
-    welcome.hidden = false;
-    hint.hidden = true;
-    camera.position.set(23,18,35);
-    camera.lookAt(-4,.7,2);
-    button.focus({preventScroll:true});
-  }
-  function enter() {
-    walking = true;
-    welcome.hidden = true;
-    hint.hidden = false;
-    yaw = 0; pitch = 0;
-    camera.position.set(0,1.8,11);
-    camera.rotation.set(0,0,0);
-    const lock = canvas.requestPointerLock?.();
-    lock?.catch(() => {});
-  }
-  button.addEventListener("click",enter);
-  window.addEventListener("keydown",e => {
-    if (!walking) return;
-    if (e.code === "Escape") {
-      if (document.pointerLockElement) document.exitPointerLock();
-      menu();
-      return;
-    }
-    keys.add(e.code);
-  });
-  window.addEventListener("keyup",e => keys.delete(e.code));
-  window.addEventListener("blur",() => keys.clear());
-  document.addEventListener("pointerlockchange",() => {
-    if (!document.pointerLockElement && walking) menu();
-  });
-  window.addEventListener("mousemove", e => {
-    if (!walking) return;
-    yaw -= e.movementX*.002;
-    pitch = T.MathUtils.clamp(pitch-e.movementY*.002,-1.35,1.35);
-    camera.rotation.set(pitch,yaw,0);
-  });
-  const heading = new T.Vector3();
-  const up = new T.Vector3(0,1,0);
-  renderer.setAnimationLoop(now => {
-    const dt = Math.min((now-previous)/1000,.06);
-    previous = now;
-    if (walking) {
-      heading.set(Number(keys.has("KeyD"))-Number(keys.has("KeyA")),0,
-        Number(keys.has("KeyS"))-Number(keys.has("KeyW"))).normalize().applyAxisAngle(up,yaw);
-      camera.position.addScaledVector(heading,dt*5);
-      camera.position.x = T.MathUtils.clamp(camera.position.x,-42,42);
-      camera.position.z = T.MathUtils.clamp(camera.position.z,-42,42);
+  window.addEventListener("resize",resize); resize();
+  window.addEventListener("pagehide",()=>{ if(room) void room.leave(); });
+  renderer.setAnimationLoop(now=>{
+    const dt=Math.min(.1,(now-previous)/1000); previous=now;
+    const actor=latest?.actors.find(item=>item.id===room?.sessionId);
+    if (room && latest && actor && predicted && prediction) {
+      budget+=dt;
+      while(budget>=1/30) {
+        budget-=1/30;
+        const input=controls.next(); room.send("input",input); pending.push(input);
+        if (pending.length>90) pending.shift();
+        if (actor.downUntil<=latest.tick) predicted=prediction.step(input,1/30);
+      }
+      const state=buffer.sample(now)!;
+      view.lerp(predicted,1-Math.exp(-dt*22));
+      const own={...actor,position:view,yaw:controls.yaw,face:controls.face};
+      const selfie=controls.keys.has("KeyQ");
+      population.update(state,own,selfie,now/1000);
+      const down=actor.downUntil>latest.tick;
+      if (selfie) {
+        camera.position.set(view.x-Math.sin(controls.yaw)*2.4,view.y+1.8,view.z-Math.cos(controls.yaw)*2.4);
+        camera.lookAt(view.x,view.y+1.42,view.z);
+      } else {
+        camera.position.set(view.x,view.y+(down?.67:1.62),view.z);
+        camera.rotation.set(controls.pitch,controls.yaw,down?.37:0);
+      }
+      const charge=element<HTMLProgressElement>("charge");
+      charge.hidden=!controls.charging;
+      if (controls.charging) charge.value=Math.min(1,(now-controls.chargedAt)/1000);
+      if (now>feedbackEnd) {
+        const carried=latest.props.find(prop=>prop.holder===own.id);
+        const nearby=population.closest(own,latest.props);
+        context.textContent=down?"¡Qué porrazo! Ya te levantás.":carried?"Tenés "+propNames[carried.kind]+" · Mantené clic derecho y soltá para revolear":
+          nearby && nearby.distance<1.7?"Clic para agarrar "+propNames[nearby.prop.kind]:"Acercate a los materiales de la rotonda";
+      }
     }
     renderer.render(scene,camera);
   });
-  window.addEventListener("resize",resize);
-  resize();
-  button.disabled = false;
-  status.textContent = "";
-  menu();
+  button.disabled=false; status.textContent="";
 }
 try {
   if (matchMedia("(pointer: coarse) and (max-width: 850px)").matches) {
-    status.textContent = "Para jugar necesitás una computadora con teclado y mouse.";
-  } else {
-    boot();
-  }
+    status.textContent="Para jugar necesitás una computadora con teclado y mouse.";
+  } else boot();
 } catch {
-  status.textContent = "El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
+  status.textContent="El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
 }
+
 
