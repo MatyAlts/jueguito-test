@@ -8,3 +8,5 @@
 - La sala negocia compresión WebSocket. La primera medición de tráfico sin compresión superó 96 KB/s. La negociación se controla en apps/server/src/index.ts y G5 mide el tráfico que realmente pasa por TCP.
 - La prueba de ciclo usa un multiplicador de reloj exclusivo de NODE_ENV=test. Construcción, elecciones, votos y tasación siguen el mismo código de una sala normal. Las simulaciones de balance usan tiempo fijo de 1/30 s sin aceleración de reglas.
 - La votación de revancha concede dos segundos para que el resto se sume al llegar a la mayoría. Si votan todos comienza inmediatamente. Se puede cambiar el plazo manteniendo el reinicio atómico de la sala.
+- Las simulaciones G6 recorren compra, traslado, colocación, construcción y física a 30 Hz con el mismo paso de servidor. La semilla controla elecciones de los bots. Se descartó asignar ganadores por sorteo para cumplir el rango. El desempate aleatorio interviene únicamente entre casas de igual tasación.
+- La timba se desactiva con VECINOS_TIMBA=off. El servidor decide resultados y pagos. En apuestas sobre la primera casa, el pago depende de la obra efectivamente completada.

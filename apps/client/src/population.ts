@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+﻿import { furnishItem } from "./furniture";
+import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { ActorState, PropState, Snapshot } from "../../../packages/shared/src/protocol";
 import { createAvatar } from "./avatar";
@@ -47,12 +48,13 @@ export function createPopulation(scene: T.Scene) {
       let mesh = loose.get(prop.id);
       if (!mesh) {
         mesh = new T.Mesh(shapes[prop.kind],materials[prop.kind]);
+        if(prop.item) furnishItem(mesh,prop.item);
         scene.add(mesh); loose.set(prop.id,mesh);
       }
       if(prop.material) mesh.material=parcels[prop.material.toLowerCase()]??materials.brick;
       mesh.position.copy(prop.position);
       mesh.quaternion.copy(prop.rotation);
-      if (prop.holder === local.id) {
+      if (prop.holder === local.id && !prop.item) {
         mesh.position.set(local.position.x-Math.sin(local.yaw)*.85+.3*Math.cos(local.yaw),
           local.position.y+1.1, local.position.z-Math.cos(local.yaw)*.85-.3*Math.sin(local.yaw));
       }
@@ -60,7 +62,7 @@ export function createPopulation(scene: T.Scene) {
   }
   function closest(local: ActorState, props: PropState[]) {
     const hand = { x:local.position.x-1.1*Math.sin(local.yaw), y:local.position.y+1.17, z:local.position.z-1.1*Math.cos(local.yaw) };
-    return props.filter(prop => !prop.holder).map(prop => ({
+    return props.filter(prop => !prop.holder || (prop.item && !prop.partner && prop.holder!==local.id)).map(prop => ({
       prop, distance: Math.hypot(prop.position.x-hand.x,prop.position.y-hand.y,prop.position.z-hand.z)
     })).sort((a,b) => a.distance-b.distance)[0];
   }
@@ -73,6 +75,7 @@ export function createPopulation(scene: T.Scene) {
   }
   return { update, closest, dispose };
 }
+
 
 
 

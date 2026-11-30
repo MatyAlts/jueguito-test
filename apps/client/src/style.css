@@ -52,3 +52,8 @@ button span { margin-left: 18px; }
 #scores dt { font-weight:750; margin-top:5px; }
 #scores dd { margin:0; }
 #scores li:first-child strong { color:#19634a; }
+#shop-notice { position:absolute; left:16px; top:62px; max-width:min(380px,45vw); padding:8px 12px; border-radius:8px; background:#f8d89b; color:#3d382b; font-size:14px; }
+#shop-notice { max-height: min(33vh,230px); overflow:auto; padding:0; }
+#shop-notice div { padding:6px 10px; }
+#shop-notice div+div { border-top:1px solid #c2a677; }
+#shop-notice .danger-fuse { position:sticky; top:0; color:#fff7e5; background:#9c3524; font-weight:750; }

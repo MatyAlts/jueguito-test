@@ -1,4 +1,6 @@
 ﻿/// <reference types="vite/client" />
+import { neighborhoodItems } from "../../../packages/shared/src/content/props";
+
 import * as T from "three";
 import { Client, type Room } from "@colyseus/sdk";
 import { PROTOCOL_VERSION, type InputIntent, type Snapshot, type Vec3 } from "../../../packages/shared/src/protocol";
@@ -10,6 +12,7 @@ import { createLighting } from "./lighting";
 import { createInspection } from "./inspection";
 import { createPlots } from "./plots";
 import { Controls } from "./controls";
+import { createStore } from "./store";
 import { createPopulation, propNames } from "./population";
 import { LocalPrediction } from "./prediction";
 import { SnapshotBuffer } from "./snapshots";
@@ -27,6 +30,7 @@ function boot() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
   const scene=createNeighborhood(), population=createPopulation(scene);
   const drawPlots=createPlots(scene);
+  const shop=createStore(scene);
   const weather=createLighting(scene), inspect=createInspection(scene);
   const drawGuest=createGuest(scene);
   const drawChoices=createSiteChoices(scene);
@@ -157,6 +161,7 @@ function boot() {
         camera.position.set(view.x,view.y+(down?.67:1.62),view.z);
         camera.rotation.set(controls.pitch,controls.yaw,down?.37:0);
       }
+      const shopHint=shop(latest,own,now,dt);
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
       weather(latest.phase,latest.match?.houses??[],camera,dt);
       const charge=element<HTMLProgressElement>("charge");
@@ -166,8 +171,8 @@ function boot() {
         const carried=latest.props.find(prop=>prop.holder===own.id);
         const nearby=population.closest(own,latest.props);
         const goal=matchView.objective(latest,own,carried);
-        context.textContent=down?"¡Qué porrazo! Ya te levantás.":goal?goal:carried?"Tenés "+(carried.material??propNames[carried.kind])+" · Mantené clic derecho y soltá para revolear":
-          nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??propNames[nearby.prop.kind]):"Acercate a los materiales de la rotonda";
+        context.textContent=down?"¡Qué porrazo! Ya te levantás.":shopHint?shopHint:goal?goal:carried?"Tenés "+(carried.material??(carried.item?neighborhoodItems[carried.item].name:propNames[carried.kind]))+" · Mantené clic derecho y soltá para revolear":
+          nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??(nearby.prop.item?neighborhoodItems[nearby.prop.item].name:propNames[nearby.prop.kind])):"Acercate a los materiales de la rotonda";
       }
     }
     renderer.render(scene,camera);
@@ -181,6 +186,9 @@ try {
 } catch {
   status.textContent="El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
 }
+
+
+
 
 
 

@@ -96,6 +96,7 @@ export function createMatchView(send:(kind:string,data:object)=>void) {
     if (!house) return "";
     const point=plotPosition(local.team);
     const distance=Math.hypot(local.position.x-point.x,local.position.z-point.z-4);
+    if(carried?.item) return carried.partner?"Carga compartida · Avancen juntos":"Clic para soltar · Con tu pareja pesa menos";
     if (carried?.kind==="brick") return distance<=2.5?"Clic para encajar el material":"Llevá el material al cartel "+houseNames[local.team]+" · "+Math.ceil(distance)+" m";
     if(!carried && distance<=2.5 && house.built>=BASE_COMPLETE) {
       const unlock=building.earliestBell*match.duration/building.standardSeconds;
@@ -105,5 +106,6 @@ export function createMatchView(send:(kind:string,data:object)=>void) {
   }
   return {update,objective};
 }
+
 
 

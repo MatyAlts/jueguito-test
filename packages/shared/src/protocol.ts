@@ -25,7 +25,7 @@ export interface ActorState {
   downUntil: number;
 }
 export interface Rotation extends Vec3 { w: number }
-export interface PropState { material?:string; rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }
+export interface PropState { item?:import("./content/props").NeighborhoodItem; partner?:string; material?:string; rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }
 export interface HouseState {
   team:number; money:number; built:number; power:boolean; water:boolean; door:boolean; guests:number;
   score:number; damage:number; fines:number; secrets:number; style:number; rooms:string[];
@@ -36,7 +36,17 @@ export interface MatchState {
   phase:Phase; elapsed:number; duration:number; houses:HouseState[]; winner:number|null;
   party:{team:number; ends:number}|null; round:number; headline:string;
 }
+export interface Trouble {
+  position?:Vec3; yaw?:number; sourceName?:string; witnessName?:string;
+  id:string; target:number; source:number; warnedAt:number; activeAt:number; ends:number; repair:number;
+}
+export interface ShopState {
+  betResult?:{seq:number;id:string;team:number;won:boolean};
+  cargo:Record<string,{sku:string;paid:boolean}>; troubles:Trouble[]; notices:string[];
+  defenses:string[][]; tools:string[][]; gambling:boolean; debts:number[];
+}
 export interface Snapshot {
+  shop?:ShopState;
   hostId?:string;
   match?: MatchState;
   props: PropState[];
@@ -65,6 +75,11 @@ export function isInputIntent(value: unknown): value is InputIntent {
     && typeof value.sprint === "boolean" && typeof value.jump === "boolean"
     && (value.action === "none" || value.action === "grab" || value.action === "charge" || value.action === "throw");
 }
+
+
+
+
+
 
 
 

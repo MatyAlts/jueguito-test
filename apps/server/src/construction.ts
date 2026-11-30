@@ -1,4 +1,8 @@
-﻿import { choiceAtSite } from "../../../packages/shared/src/content/sites.js";
+﻿import { BotErrands, errandRoute } from "./bot-errands.js";
+import type { NeighborhoodShop } from "./shop.js";
+import { building, BASE_COMPLETE } from "../../../packages/shared/src/content/building.js";
+import { supplyDock } from "../../../packages/shared/src/content/docks.js";
+import { choiceAtSite } from "../../../packages/shared/src/content/sites.js";
 import { nextBaseStage } from "../../../packages/shared/src/content/building.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import type { ActorState, InputIntent, PropState, Vec3 } from "../../../packages/shared/src/protocol.js";
@@ -10,7 +14,11 @@ export function site(team: number) {
 
 export const requestedMaterial = (built:number) => nextBaseStage(built)?.material ?? "pintura";
 
-export function applyAction(actor: ActorState, input: InputIntent, physics: NeighborhoodPhysics, match?: MatchEngine) {
+export function applyAction(actor: ActorState, input: InputIntent, physics: NeighborhoodPhysics, match?: MatchEngine, shop?:NeighborhoodShop) {
+  if (shop && (input.action==="grab" || input.action==="throw") && shop.interact(actor,input.action)) {
+    physics.setIntent(actor.id,{...input,action:"none"});
+    return;
+  }
   const pose = physics.actor(actor.id);
   if (match && pose && pose.downUntil <= physics.tick && input.action === "grab" && match.state.phase !== "appraisal") {
     const location = site(actor.team);
@@ -50,28 +58,80 @@ function routeTo(from: Vec3, end: Vec3, side: number): Vec3[] {
   ].filter((p,i) => i !== 0 || Math.abs(p.x-from.x)>1);
 }
 
+interface Personality {
+  pace: number;
+  stop: number;
+  considersBell: number;
+  style: number;
+  distractedUntil: number;
+  nextDistraction: number;
+}
+
 export class ConstructionBots {
+  private readonly people = new Map<string, Personality>();
+  private readonly errands = new BotErrands(()=>this.random());
+  private sequence: number;
+  constructor(seed = 42) { this.sequence = seed >>> 0; }
+
+  private random() {
+    this.sequence = (this.sequence + 0x6d2b79f5) >>> 0;
+    let v = Math.imul(this.sequence ^ (this.sequence >>> 15), this.sequence | 1);
+    v ^= v + Math.imul(v ^ (v >>> 7), v | 61);
+    return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
+  }
+  private personality(id: string) {
+    let p = this.people.get(id);
+    if (!p) {
+      p = { pace: .84 + .16*this.random(), stop:.72 + .28*this.random(),
+        considersBell: this.random()*110, style:Math.floor(this.random()*3),
+        distractedUntil:0, nextDistraction:35 + this.random()*30 };
+      this.people.set(id,p);
+    }
+    return p;
+  }
   private readonly routes = new Map<string, Route>();
 
-  update(actors: ActorState[], physics: NeighborhoodPhysics, match: MatchEngine) {
+  update(actors: ActorState[], physics: NeighborhoodPhysics, match: MatchEngine, shop?:NeighborhoodShop) {
+    if (physics.tick % 3 !== 0) return;
     const props = physics.props();
     const claimed = new Set<string>();
     for (const actor of actors) {
       if (!actor.bot) continue;
       const pose = physics.actor(actor.id);
       if (!pose) continue;
+      const person = this.personality(actor.id);
+      const elapsed = match.state.elapsed;
+      if (elapsed >= person.nextDistraction) {
+        person.distractedUntil = elapsed + .6 + this.random()*2;
+        person.nextDistraction = elapsed + 18 + this.random()*36;
+      }
+      if (elapsed < person.distractedUntil) {
+        physics.setIntent(actor.id,{sequence:physics.tick,forward:0,strafe:0,yaw:actor.yaw,sprint:false,jump:false,action:"none",face:actor.face});
+        continue;
+      }
       const owns = props.find(p => p.holder === actor.id);
       const requested = requestedMaterial(match.state.houses[actor.team].built);
       const wrong = owns && (owns.material ?? (owns.kind === "brick" ? "ladrillos" : "")) !== requested;
-      const target = owns ? undefined : this.pick(props, actor.team, pose.position, claimed, requested);
+      const bellTime = !match.state.party && match.state.houses[actor.team].built >= BASE_COMPLETE
+        && elapsed >= (building.earliestBell + person.considersBell) * match.state.duration / building.standardSeconds;
+      const errand = shop && this.errands.plan(actor,match,shop,!!owns);
+      const ring = bellTime && !errand;
+      if (ring && owns) {
+        const toss:InputIntent={sequence:physics.tick,forward:0,strafe:0,yaw:actor.yaw,sprint:false,jump:false,action:"throw",face:actor.face};
+        applyAction(actor,toss,physics,match,shop);
+        continue;
+      }
+      const target = owns || ring || errand ? undefined : this.pick(props, actor.team, pose.position, claimed, requested);
       if (target) claimed.add(target.id);
-      if (!owns && !target) continue;
-      const depot = { x:actor.team%2 ? 9 : -9, y:0, z:actor.team<2 ? -6 : 6 };
-      const destination = wrong ? depot : owns ? site(actor.team) : target!.position;
-      const key = wrong ? "devolver" : owns ? "obra" : target!.id;
+      if (!owns && !target && !ring && !errand) continue;
+      const depot = supplyDock(actor.team);
+      const work = site(actor.team);
+      if (!ring) work.x += (person.style-1)*2;
+      const destination = errand ? errand.destination : wrong ? depot : owns || ring ? work : target!.position;
+      const key = errand ? errand.key : wrong ? "devolver" : ring ? "campana" : owns ? "obra" : target!.id;
       let route = this.routes.get(actor.id);
       if (route?.goal !== key) {
-        route = { goal:key, via:routeTo(pose.position,destination,actor.team%2 ? 1 : -1) };
+        route = { goal:key, via:errand ? errandRoute(pose.position,destination,errand.inside) : routeTo(pose.position,destination,actor.team%2 ? 1 : -1) };
         this.routes.set(actor.id, route);
       }
       // A rival can kick a parcel away after a bot has started its trip.
@@ -81,7 +141,7 @@ export class ConstructionBots {
       }
       const next = route.via[0];
       const dx = next.x-pose.position.x, dz = next.z-pose.position.z;
-      const close = route.via.length === 1 && Math.hypot(dx,dz)<(owns ? 1.6 : 1.3);
+      const close = route.via.length === 1 && Math.hypot(dx,dz)<(errand ? .78 : owns || ring ? person.stop : 1.25);
       const length = Math.max(.001,Math.hypot(dx,dz));
       const blocked = !close && actors.some(other=>{
         if (other.id === actor.id) return false;
@@ -92,13 +152,18 @@ export class ConstructionBots {
         return ahead > 0 && ahead < 1.6 && Math.abs(side) < .8;
       });
       const intent: InputIntent = {
-        sequence:physics.tick, forward:close ? 0 : 1, strafe:blocked ? 1 : 0,
+        sequence:physics.tick, forward:close ? 0 : person.pace, strafe:blocked ? 1 : 0,
         yaw:Math.atan2(-dx,-dz), sprint:false, jump:false, action:close ? "grab" : "none",
         face:{gazeX:0,gazeY:owns ? 0 : -.25,mouth:0,emotion:owns ? 2 : 0},
       };
       actor.yaw=intent.yaw;
       actor.face=intent.face;
-      applyAction(actor,intent,physics,match);
+      if (errand && close && shop) {
+        this.errands.use(actor,shop);
+        physics.setIntent(actor.id,{...intent,action:"none"});
+      } else {
+        applyAction(actor,intent,physics,match,shop);
+      }
     }
   }
 
@@ -110,6 +175,9 @@ export class ConstructionBots {
     return choices.sort((a,b)=>distance(a)-distance(b))[0];
   }
 }
+
+
+
 
 
 

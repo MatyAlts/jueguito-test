@@ -65,3 +65,19 @@ M2 cerrado. Revisión fresca final en Chrome: cero blocker, major y minor abiert
 ## M3 en curso
 
 Integrar sabotajes con aviso y contramedida, compras y timba física en Súper Tito, reglas de inmunidad y balance de 200 partidas.
+
+### Evidencia parcial M3
+
+Súper Tito tiene interior, góndolas, caja, libreta de fiado y cuatro juegos con límite de apuestas. En Chrome se compró una banana con descuento ($8 a $6), se pagó, se instaló en una parcela rival, la víctima recibió el aviso y reparó. La prueba de red verificó cargo, autor, testigo y desaparición del daño. Las capturas M3 en ambas resoluciones se abrieron.
+
+G6 completó las 200 semillas 0 a 199 con ocho bots físicos y 200 casas mínimas o más, victorias [45,54,50,51] en 169,07 s. Se está repitiendo tras unificar la entrada contextual de bots y humanos. G7 pasó 64 pruebas de sabotajes, cooperación, contramedidas e inmunidad. La prueba de carta ahora exige que pasar de largo sea seguro y que abrir el buzón cause impacto y permita reparación.
+
+Se corrigieron robo físico de materiales, persecución del ganso, mezcla mojada, pintura de fachada, visita del inspector, defensas visibles, horario nocturno de Dudosos y distinción entre abrir y trabar el buzón. Revisión M3 aún abierta sobre avisos simultáneos.
+
+M3: segunda medición G6 con el mismo recorrido contextual para bots y humanos. 200/200, victorias 51/52/60/37, exit 0 en 164,06 s. El recorrido cooperativo de viga pasó con transferencia al compañero si se retira el primer portador. Se conservaron las 64 pruebas G7 (incluido el impacto de la carta tras abrirla) y se comprobó que una apuesta de mañana no descuenta monedas. El build, lint y tipos pasaron.
+
+M3 cerrado. En retest independiente con dos incidentes simultáneos, Chrome mostró la mecha destacada y la térmica debajo, ambas dentro del panel a 1366x768. Se verificaron el horario, el buzón y la reparación del ganso. Cero blocker, major o minor abiertos de esa revisión.
+
+## M4 en curso
+
+Voz de proximidad, sincronización de boca, opciones de micrófono, expresiones y cámara opcional local. G8 requiere señal real de audio de prueba entre dos navegadores.

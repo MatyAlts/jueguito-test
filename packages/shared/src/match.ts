@@ -74,6 +74,11 @@ export class MatchEngine {
     };
   }
 
+  reassess(team:number) {
+    const h=this.state.houses[team];
+    if(h && this.state.phase!=="appraisal") assess(h);
+  }
+
   contribute(team: number, choice: Choice = {}): boolean {
     const h = this.state.houses[team];
     if (!h || this.state.phase === "appraisal") return false;
@@ -181,4 +186,5 @@ export class MatchEngine {
     s.headline = `Ganó la parcela ${winner + 1} con ${s.houses[winner].score} puntos. ¡Firmá acá que se enfría el mate!`;
   }
 }
+
 

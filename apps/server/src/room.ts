@@ -3,7 +3,9 @@ import { Room, ServerError, type Client } from "@colyseus/core";
 import { MatchEngine } from "../../../packages/shared/src/match.js";
 import { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import { PROTOCOL_VERSION, isInputIntent, type ActorState, type Snapshot } from "../../../packages/shared/src/protocol.js";
-import { applyAction, ConstructionBots, requestedMaterial } from "./construction.js";
+import { NeighborhoodShop } from "./shop.js";
+import { advanceNeighborhood } from "./simulation.js";
+import { applyAction, ConstructionBots } from "./construction.js";
 
 interface Admission { protocol?: unknown; name?: unknown }
 const botNames = ["Walter", "Marce", "Kevin", "La Tota", "Nico", "Ramón", "Yani", "Brian"];
@@ -30,6 +32,7 @@ export class NeighborhoodRoom extends Room {
   private readonly clockSpeed = testSpeed();
   private physics!: NeighborhoodPhysics;
   private match?: MatchEngine;
+  private shop?: NeighborhoodShop;
   private short = false;
   private votingDeadline = 0;
   private readonly rematchVotes = new Set<string>();
@@ -46,7 +49,7 @@ export class NeighborhoodRoom extends Room {
       actor.acknowledged = value.sequence;
       actor.yaw = Math.atan2(Math.sin(value.yaw), Math.cos(value.yaw));
       actor.face = {...value.face};
-      const notice = applyAction(actor,value,this.physics,this.match);
+      const notice=applyAction(actor,value,this.physics,this.match,this.shop);
       if (notice) client.send("notice",notice);
     });
     this.onMessage("start", (client,value:unknown) => {
@@ -73,12 +76,9 @@ export class NeighborhoodRoom extends Room {
       accrued += Math.min(delta, 250);
       while (accrued >= 1000/30) {
         if (this.match && this.match.state.phase!=="appraisal") {
-          this.physics.syncConstruction(this.match.state.houses);
-          for (const h of this.match.state.houses) this.physics.supply(h.team,requestedMaterial(h.built));
-          this.bots.update([...this.actors.values()],this.physics,this.match);
-          this.match.advance(this.clockSpeed/30);
-        }
-        this.physics.step();
+          const actors=[...this.actors.values()];
+          advanceNeighborhood(actors,this.physics,this.match,this.bots,this.clockSpeed/30,this.shop);
+        } else this.physics.step();
         if (this.votingDeadline && this.physics.tick >= this.votingDeadline) this.startRound();
         accrued -= 1000/30;
       }
@@ -87,10 +87,12 @@ export class NeighborhoodRoom extends Room {
   }
 
   private startRound() {
-    this.match=new MatchEngine(randomInt(0x7fffffff),this.short,(this.match?.state.round??0)+1);
+    const seed=randomInt(0x7fffffff);
+    this.match=new MatchEngine(seed,this.short,(this.match?.state.round??0)+1);
     this.rematchVotes.clear();
     this.votingDeadline = 0;
-    this.bots=new ConstructionBots();
+    this.bots=new ConstructionBots(seed);
+    this.shop=new NeighborhoodShop(this.match,this.physics,seed,process.env.VECINOS_TIMBA!=="off");
     for (const actor of [...this.actors.values()]) this.physics.removeActor(actor.id);
     this.fillBots();
     this.physics.stockMaterials();
@@ -172,9 +174,11 @@ export class NeighborhoodRoom extends Room {
   private snapshot():Snapshot {
     const actors=Array.from(this.actors.values(),actor=>({...actor,...this.physics.actor(actor.id)}));
     return {tick:this.physics.tick,hostId:this.hostId,phase:this.match?.state.phase??"lobby",
-      match:this.match?.state,actors,props:this.physics.props()};
+      match:this.match?.state,shop:this.shop?.state,actors,props:this.physics.props()};
   }
 }
+
+
 
 
 

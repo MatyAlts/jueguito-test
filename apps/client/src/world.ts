@@ -1,4 +1,5 @@
-﻿import { batchNeighborhood } from "./batch-neighborhood";
+﻿import { supplyDock } from "../../../packages/shared/src/content/docks";
+import { batchNeighborhood } from "./batch-neighborhood";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -44,16 +45,21 @@ export function createNeighborhood() {
   disk(12,.3,0xb6a095,0,.01,0);
   disk(8,.44,0xe1c9a0,0,.06,0);
   disk(7.3,.48,0x98b36f,0,.1,0);
-  block(8,3.8,5,0xe8b96d,0,2.2,-1);
-  block(8.6,.4,5.5,0x93593b,0,4.25,-1);
-  block(2,2.6,.13,0x297467,0,1.7,1.56);
-  for (const x of [-2.6,2.6]) block(2.2,1.6,.14,0x66aba0,x,2.05,1.56);
-  for (let i=0;i<10;i++) {
-    const stripe = block(.82,.18,1.35,i%2 ? 0xf8e5bb : 0xd56b45,-3.69+i*.82,3.25,1.87);
+  block(11,.12,7.5,0xd4c5a7,0,.08,-1.25);
+  block(11,3.75,.22,0xdfad67,0,1.95,-5);
+  for (const side of [-1,1]) {
+    block(.22,3.75,7.5,0xe2b875,side*5.5,1.95,-1.25);
+    block(4.23,3.75,.22,0xe9bc75,side*3.39,1.95,2.5);
+    block(2.7,1.45,.12,0x69a79c,side*3.39,2,2.67);
+    block(.1,2.8,.2,0x266656,side*1.28,1.55,2.64);
+  }
+  block(2.55,.83,.22,0xe9bc75,0,3.42,2.5);
+  for (let i=0;i<12;i++) {
+    const stripe=block(.92,.18,1.25,i%2?0xf8e5bb:0xd56b45,-5.06+i*.92,3.18,2.98);
     stripe.rotation.x=.22;
   }
-    sign("Súper Tito",6.6,1.2,0,4.65,1.84);
-  sign("ABIERTO",1.28,.34,0,2.15,1.65);
+  sign("Súper Tito",6.7,1.12,0,4.13,2.78);
+  sign("ABIERTO",1.15,.32,1.88,2.12,2.72);
   for (const side of [-1,1]) {
     for (let i=0;i<6;i++) {
       block(.48,.03,2,0xf3dfb8,side*(10+i*.82),.09,0);
@@ -73,8 +79,8 @@ export function createNeighborhood() {
   for (let i=0;i<4;i++) {
     const x = i%2 ? 15 : -15, z = i<2 ? -14 : 14;
     block(15,.35,13,0xdac198,x,.1,z);
-    const depotX=i%2?9:-9, depotZ=i<2?-6:6;
-    block(3.8,.1,2.1,0xa4815c,depotX+.65,.02,depotZ);
+    const {x:depotX,z:depotZ}=supplyDock(i);
+    block(3.8,.1,2.1,0xa4815c,depotX+(i%2?.65:-.65),.02,depotZ);
     block(.12,1.8,.12,0x856545,depotX-.95,.9,depotZ-.9);
     sign("Corralón",2.05,.54,depotX-.95,1.97,depotZ-.82);
     for(let p=0;p<6;p++) block(.23,1,.24,0xf1d8a2,x-6+p*2,.7,z-5.6);
@@ -90,6 +96,8 @@ export function createNeighborhood() {
   batchNeighborhood(scene);
   return scene;
 }
+
+
 
 
 
