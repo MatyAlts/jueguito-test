@@ -1,4 +1,4 @@
-﻿import { neighborhoodItems,type NeighborhoodItem } from "./content/props.js";
+import { neighborhoodItems,type NeighborhoodItem } from "./content/props.js";
 import { supplyDock } from "./content/docks.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { InputIntent, PropState, Vec3 } from "./protocol.js";
@@ -23,6 +23,7 @@ interface ActorBody {
 interface PropBody {
   item?: NeighborhoodItem;
   partner?:string;
+  battery?:number;
   body: RAPIER.RigidBody;
   kind: PropState["kind"];
   holder: string | null;
@@ -62,7 +63,7 @@ export class NeighborhoodPhysics {
         .setTranslation(item.x,item.h/2+.02,item.z).setCcdEnabled(true));
       this.world.createCollider(RAPIER.ColliderDesc.cuboid(item.w/2,item.h/2,item.d/2)
         .setMass(item.heavy?12:7).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),body);
-      this.objects.set(id,{item:id as NeighborhoodItem,kind:"brick",body,holder:null,thrownBy:null,activeUntil:0});
+      this.objects.set(id,{item:id as NeighborhoodItem,battery:id==="walkie"?1:undefined,kind:"brick",body,holder:null,thrownBy:null,activeUntil:0});
     }
     const kinds = ["brick","bucket","ball"] as const;
     for (let i=0;i<8;i++) {
@@ -242,7 +243,7 @@ export class NeighborhoodPhysics {
   }
 
   props():PropState[] {
-    return Array.from(this.objects,([id,p])=>({id,item:p.item,partner:p.partner,kind:p.kind,material:p.material,holder:p.holder,position:{...p.body.translation()},rotation:{...p.body.rotation()}}));
+    return Array.from(this.objects,([id,p])=>({id,battery:p.battery===undefined?undefined:Math.round(p.battery*100)/100,item:p.item,partner:p.partner,kind:p.kind,material:p.material,holder:p.holder,position:{...p.body.translation()},rotation:{...p.body.rotation()}}));
   }
 
   private hand(actor:ActorBody):Vec3 {
@@ -261,9 +262,9 @@ export class NeighborhoodPhysics {
       prop.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);
       prop.body.collider(0).setSensor(false);
       const yaw=actor.intent?.yaw??0;
-      const charge = actor.chargeStarted === null ? null : Math.min(1, (this.tick - actor.chargeStarted) / ticksPerSecond);
-      const speed = charge === null ? 14 : 8 + 10 * charge;
-      const lift = charge === null ? 3.4 : 2 + 3 * charge;
+      const charge = actor.chargeStarted === null ? 0 : Math.min(1, (this.tick - actor.chargeStarted) / ticksPerSecond);
+      const speed = 8 + 10 * charge;
+      const lift = 2 + 3 * charge;
       actor.chargeStarted = null;
       prop.body.setLinvel(launch ? {x:-Math.sin(yaw)*speed, y:lift, z:-Math.cos(yaw)*speed} : zero,true);
       prop.body.setAngvel(launch?{x:4,y:1,z:2}:zero,true);
@@ -308,6 +309,7 @@ export class NeighborhoodPhysics {
     if (!fresh) actor.chargeStarted = null;
     let factor=1;
     for(const p of this.objects.values()) if(p.item && (p.holder===id || p.partner===id)){
+      if(p.item==="walkie" || p.item==="megaphone") break;
       factor=neighborhoodItems[p.item].heavy?(p.partner?.length?1:.34):1.65;
       break;
     }
@@ -334,6 +336,10 @@ export class NeighborhoodPhysics {
     for(const [id,actor] of this.actors) this.drive(id,actor);
     for(const prop of this.objects.values()) {
       const owner=prop.holder && this.actors.get(prop.holder);
+      if(prop.battery!==undefined){
+        if(owner && (owner.intent?.face.mouth??0)>.06) prop.battery=Math.max(0,prop.battery-1/1800);
+        else if(!owner && Math.abs(prop.body.translation().x)<6 && prop.body.translation().z<6) prop.battery=Math.min(1,prop.battery+1/900);
+      }
       if(!owner)continue;
       const hand=this.hand(owner);
       if(prop.item){
@@ -346,7 +352,7 @@ export class NeighborhoodPhysics {
             else {hand.x=(hand.x+other.x)/2;hand.z=(hand.z+other.z)/2;}
           }
         }
-        if(!item.heavy){hand.y=owner.body.translation().y-height+item.h/2;hand.z+=.3;}
+        if(!item.heavy && prop.item!=="walkie" && prop.item!=="megaphone"){hand.y=owner.body.translation().y-height+item.h/2;hand.z+=.3;}
         const yaw=owner.intent?.yaw??0;
         prop.body.setNextKinematicRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)});
       }
@@ -376,6 +382,7 @@ export class NeighborhoodPhysics {
 
   dispose() { this.events.free(); this.world.free(); }
 }
+
 
 
 

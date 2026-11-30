@@ -2,6 +2,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { ActorState, PropState, Snapshot } from "../../../packages/shared/src/protocol";
+import type {SocialEvent} from "../../../packages/shared/src/social";
 import { createAvatar } from "./avatar";
 
 export const propNames = { brick: "ladrillo", bucket: "balde", ball: "pelota" };
@@ -31,7 +32,7 @@ export function createPopulation(scene: T.Scene) {
       const actor = remote.id === local.id ? local : remote;
       let avatar = avatars.get(actor.id);
       if (!avatar) {
-        avatar = createAvatar(actor.name,actor.team);
+        avatar = createAvatar(actor.name,actor.team,actor.character,actor.outfit);
         scene.add(avatar.root); avatars.set(actor.id,avatar);
       }
       avatar.root.position.copy(actor.position);
@@ -73,8 +74,12 @@ export function createPopulation(scene: T.Scene) {
     for (const shape of Object.values(shapes)) shape.dispose();
     for (const material of Object.values(parcels)) material.dispose();
   }
-  return { update, closest, dispose };
+  function signal(event:SocialEvent){avatars.get(event.actorId)?.signal(event.kind,performance.now()/1000);}
+  return { update, closest, dispose, signal };
 }
+
+
+
 
 
 

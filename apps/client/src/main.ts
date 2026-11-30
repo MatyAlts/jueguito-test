@@ -5,12 +5,19 @@ import * as T from "three";
 import { Client, type Room } from "@colyseus/sdk";
 import { PROTOCOL_VERSION, type InputIntent, type Snapshot, type Vec3 } from "../../../packages/shared/src/protocol";
 import { BASE_COMPLETE } from "../../../packages/shared/src/content/building";
+import { quantizeFace } from "../../../packages/shared/src/media";
+import { VoicePanel } from "./voice/panel";
+import { createFaceCamera } from "./face-camera";
+import { createExpressionController } from "./expressions";
+import { createCasting } from "./casting";
 import { createGuest } from "./guest";
 import { createSiteChoices } from "./site-choices";
 import { createMatchView } from "./match-view";
 import { createLighting } from "./lighting";
 import { createInspection } from "./inspection";
 import { createPlots } from "./plots";
+import type {SocialEvent} from "../../../packages/shared/src/social";
+import { createSocialCues } from "./social-cues";
 import { Controls } from "./controls";
 import { createStore } from "./store";
 import { createPopulation, propNames } from "./population";
@@ -29,6 +36,8 @@ function boot() {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
   const scene=createNeighborhood(), population=createPopulation(scene);
+  const social=createSocialCues(scene);
+  let selfieUntil=0;
   const drawPlots=createPlots(scene);
   const shop=createStore(scene);
   const weather=createLighting(scene), inspect=createInspection(scene);
@@ -36,6 +45,8 @@ function boot() {
   const drawChoices=createSiteChoices(scene);
   drawPlots([],BASE_COMPLETE,-1); drawChoices([],-1);
   const camera=new T.PerspectiveCamera(54,1,.08,170);
+  scene.add(camera);
+  const casting=createCasting(camera);
   camera.rotation.order="YXZ";
   camera.position.set(23,18,35); camera.lookAt(-4,.7,2);
   const buffer=new SnapshotBuffer();
@@ -44,6 +55,8 @@ function boot() {
   const debugNetwork=new URLSearchParams(location.search).get("debug")==="red";
   let room: Room | undefined, prediction: LocalPrediction | undefined;
   let latest:Snapshot | undefined, predicted:Vec3 | undefined;
+  const faceCamera=createFaceCamera(), expressions=createExpressionController();
+  let voice:VoicePanel|undefined, nextFaceAt=0, facePayload=quantizeFace({gazeX:0,gazeY:0,brow:0,mouth:0,emotion:0});
   let connected=false;
   let previous=performance.now(), budget=0, feedbackEnd=0;
   const matchView=createMatchView((kind,data)=>room?.send(kind,data));
@@ -57,7 +70,7 @@ function boot() {
     pauseMenu.hidden=false; hud.hidden=true;
     element("resume").focus();
   }
-  const controls=new Controls(canvas,feedback,pause);
+  const controls=new Controls(canvas,feedback,pause,kind=>{if(connected)room?.send("social",{kind});});
   function resume() {
     if (!room) return;
     controls.enabled=true; pauseMenu.hidden=true; hud.hidden=false;
@@ -86,6 +99,7 @@ function boot() {
     }
     if (first) { controls.yaw=local.yaw; view.copy(predicted); }
     drawPlots(snapshot.match?.houses??[],BASE_COMPLETE,local.team,snapshot.props.some(p=>p.holder===local.id && p.material),local.position);
+    if(snapshot.phase==="appraisal" && room && snapshot.match)casting.reward(room.roomId+"-"+snapshot.match.round);
     drawGuest(snapshot.match);
     drawChoices(snapshot.match?.houses??[],local.team);
     matchView.update(snapshot,local,()=>{
@@ -95,25 +109,32 @@ function boot() {
     info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8";
   }
   button.onclick=async()=>{
+    social.unlock();
     button.disabled=true; status.textContent="Abriendo la tranquera…";
     try {
       prediction ??= await LocalPrediction.create();
       const ws=location.protocol==="https:"?"wss:":"ws:";
       const port=import.meta.env.VITE_SERVER_PORT ?? "2567";
-      const client=new Client(ws+"//"+location.hostname+":"+port);
+      const endpoint=location.protocol==="https:" ? "wss://"+location.host+"/salas" : ws+"//"+location.hostname+":"+port;
+      const client=new Client(endpoint);
       const query=new URL(location.href);
       const code=query.searchParams.get("sala");
-      const options={ protocol:PROTOCOL_VERSION, name:element<HTMLInputElement>("nickname").value.trim() };
+      const options={ protocol:PROTOCOL_VERSION, character:casting.value,outfit:casting.outfit, name:element<HTMLInputElement>("nickname").value.trim() };
       room=code ? await client.joinById(code.toUpperCase(),options) : await client.joinOrCreate("barrio",options);
       query.searchParams.set("sala",room.roomId); history.replaceState(null,"",query);
       element("invite-code").textContent="Invitá a tu pareja con el código "+room.roomId+".";
+      voice=new VoicePanel(room,debugNetwork);
       room.onMessage<Snapshot>("snapshot",receive);
+      room.onMessage<SocialEvent>("social",event=>{
+        social.receive(event);population.signal(event);
+        if(event.actorId===room?.sessionId && ["gesture","cry","laugh"].includes(event.kind))selfieUntil=performance.now()+1200;
+      });
       room.onMessage<string>("notice",message=>feedback(message));
       connected=true;
-      room.onDrop(()=>{connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
-      room.onReconnect(()=>{connected=true;budget=0;feedback("¡Volviste!");});
+      room.onDrop(()=>{voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
+      room.onReconnect(()=>{voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
       room.onLeave(()=>{
-        connected=false;
+        voice?.dispose();faceCamera.dispose();connected=false;
         controls.clear(); controls.enabled=false;
         for(const id of ["lobby","match-hud","appraisal"]) element(id).hidden=true;
         hud.hidden=true; info.hidden=true; pauseMenu.hidden=true; welcome.hidden=false;
@@ -132,26 +153,30 @@ function boot() {
     camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
   }
   window.addEventListener("resize",resize); resize();
-  window.addEventListener("pagehide",()=>{ if(room) void room.leave(); });
+  window.addEventListener("pagehide",()=>{ social.dispose();voice?.dispose();faceCamera.dispose(); if(room) void room.leave(); });
   renderer.setAnimationLoop(now=>{
     const dt=Math.min(.1,(now-previous)/1000); previous=now;
     const actor=latest?.actors.find(item=>item.id===room?.sessionId);
     if (room && latest && actor && predicted && prediction) {
+      const microphone=voice?.frame(latest,{...actor,yaw:controls.yaw})??0;
+      const face=expressions.update(controls.face,actor,latest,controls.keys.has("KeyQ")||controls.keys.has("KeyE"),microphone,faceCamera.sample(),now);
+      if(now>=nextFaceAt){facePayload=quantizeFace(face);nextFaceAt=now+1000/12;}
       if (connected) budget+=dt;
       while(budget>=1/30) {
         budget-=1/30;
-        const input=controls.next(); room.send("input",input); pending.push(input);
+        const input=controls.next(); input.face=facePayload;room.send("input",input); pending.push(input);
         if (pending.length>90) pending.shift();
         if (actor.downUntil<=latest.tick) predicted=prediction.step(input,1/30);
       }
       const state=buffer.sample(now)!;
       view.lerp(predicted,1-Math.exp(-dt*22));
-      const own={...actor,position:view,yaw:controls.yaw,face:controls.face};
-      const selfie=controls.keys.has("KeyQ");
+      const own={...actor,position:view,yaw:controls.yaw,face};
+      const selfie=controls.keys.has("KeyQ")||now<selfieUntil;
+      social.update(now);
       population.update(state,own,selfie,now/1000);
       if(debugNetwork) Object.assign(window,{vecinosNetwork:{
         selfId:actor.id,rendered:{x:view.x,y:view.y,z:view.z},players:Object.fromEntries(state.actors.map(a=>[a.id,{...a.position}])),
-        tick:latest.tick,acknowledged:actor.acknowledged,
+        tick:latest.tick,acknowledged:actor.acknowledged,faces:Object.fromEntries(state.actors.map(a=>[a.id,{...a.face}])),
       }});
       const down=actor.downUntil>latest.tick;
       if (selfie) {
@@ -165,7 +190,7 @@ function boot() {
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
       weather(latest.phase,latest.match?.houses??[],camera,dt);
       const charge=element<HTMLProgressElement>("charge");
-      charge.hidden=!controls.charging;
+      charge.hidden=!controls.charging || !latest.props.some(prop=>prop.holder===own.id || prop.partner===own.id);
       if (controls.charging) charge.value=Math.min(1,(now-controls.chargedAt)/1000);
       if (now>feedbackEnd) {
         const carried=latest.props.find(prop=>prop.holder===own.id);
@@ -175,6 +200,7 @@ function boot() {
           nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??(nearby.prop.item?neighborhoodItems[nearby.prop.item].name:propNames[nearby.prop.kind])):"Acercate a los materiales de la rotonda";
       }
     }
+    casting.frame(!welcome.hidden,now);
     renderer.render(scene,camera);
   });
   button.disabled=false; status.textContent="";
@@ -186,6 +212,12 @@ try {
 } catch {
   status.textContent="El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
 }
+
+
+
+
+
+
 
 
 

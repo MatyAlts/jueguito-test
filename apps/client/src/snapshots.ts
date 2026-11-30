@@ -1,4 +1,4 @@
-import type { ActorState, Face, PropState, Snapshot, Vec3 } from "../../../packages/shared/src/protocol";
+﻿import type { ActorState, Face, PropState, Snapshot, Vec3 } from "../../../packages/shared/src/protocol";
 
 type Timed = { time: number; state: Snapshot };
 
@@ -11,7 +11,7 @@ function vector(a: Vec3, b: Vec3, t: number): Vec3 {
 }
 
 function face(a: Face, b: Face, t: number): Face {
-  return { gazeX: mix(a.gazeX,b.gazeX,t), gazeY: mix(a.gazeY,b.gazeY,t),
+  return { cross:mix(a.cross??0,b.cross??0,t), brow:mix(a.brow??0,b.brow??0,t), gazeX: mix(a.gazeX,b.gazeX,t), gazeY: mix(a.gazeY,b.gazeY,t),
     mouth: mix(a.mouth,b.mouth,t), emotion: t < .5 ? a.emotion : b.emotion };
 }
 
@@ -54,4 +54,6 @@ export class SnapshotBuffer {
     };
   }
 }
+
+
 

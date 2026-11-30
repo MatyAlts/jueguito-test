@@ -81,3 +81,19 @@ M3 cerrado. En retest independiente con dos incidentes simultáneos, Chrome most
 ## M4 en curso
 
 Voz de proximidad, sincronización de boca, opciones de micrófono, expresiones y cámara opcional local. G8 requiere señal real de audio de prueba entre dos navegadores.
+
+### Evidencia parcial M4
+
+G8 pasó con dos navegadores y pista de audio de prueba transmitida por WebRTC. RMS de salida 0,02643 a 5,05 m, 0,00580 a 14,82 m y 0,00857 con pared a 4,86 m. Boca remota 0,760 al hablar y 0 al silenciar, 486 snapshots cuantizados. Un tercer navegador sin micrófono caminó más de un metro. Pruebas adicionales observaron que V y pulsar para hablar cortan la voz y que las pistas pasan a ended al salir.
+
+Se probó la ruta HTTPS local con certificado temporal, sin instalar una autoridad en el sistema. Edge entró en una sala por wss bajo /salas; secureContext devolvió true. La cámara usa el modelo local oficial de MediaPipe bajo consentimiento. Chromium con cámara falsa descargó los assets únicamente al activarla y liberó la pista al apagar. Se incorporó vista previa en vivo del elenco. Pendiente cierre independiente del hito.
+
+## Corte por límite de iteraciones
+
+M0–M3 cerrados. M4 sigue en el árbol de trabajo, sin commit de cierre. La auditoría fresca reprodujo G8 con RMS cerca 0,02638, lejos 0,00543, pared 0,00813 y silencio 0,000006; 453 snapshots. Micrófono denegado permitió caminar, V cortó la transmisión y apagar la cámara liberó la pista. Hallazgo major abierto: la rueda Q carece de pings contextuales y frases rápidas para coordinar sin micrófono. Minor: convergencia manual de ojos y acciones propias del elenco. Próximo paso: terminar esas interacciones, probarlas entre dos clientes con micrófonos denegados y pedir retest independiente. M5–M7 y la verificación final desde clon limpio siguen pendientes. No se hizo push ni despliegue.
+
+M4 cerrado. Con los dos micrófonos denegados, dos clientes compartieron el ping al ladrillo en su posición física, ayuda, pedido de cemento, gesto, grito y risa de La Tota. E + clic cruzó los ojos del personaje remoto y soltar E restauró la mirada. G8 integrado aprobó tres pruebas (voz, cámara, comunicación sin micrófono), 57,21 segundos, salida 0. La revisión independiente reprodujo los flujos sin blocker ni major. Se explicitó Q + clic en el aviso de permiso denegado. Ambas capturas abiertas y revisadas. G5 volvió a pasar con ocho actores y 0,00316 m de error. Se corrigieron ambos minor de lanzamiento de M1 y las cinco pruebas de física pasaron.
+
+## M5 en curso
+
+Próximo paso: integrar rutinas, eventos, pistas y el cuaderno con acciones en el mundo y probar su alcance en partidas.

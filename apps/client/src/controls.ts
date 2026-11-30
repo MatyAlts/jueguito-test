@@ -1,8 +1,11 @@
-﻿import type { Face, InputIntent } from "../../../packages/shared/src/protocol";
+﻿import {socialKinds,type SocialKind} from "../../../packages/shared/src/social";
+import type { Face, InputIntent } from "../../../packages/shared/src/protocol";
 
 const limit = (value: number, min: number, max: number) => Math.max(min, Math.min(value,max));
 const expressions = ["Sorpresa", "Miedo", "Asco", "Bronca", "Mareo", "Orgullo"];
+const calls=["Señalar","Ayuda","Material","Gesto","Grito","Risa"];
 export class Controls {
+  private page:"caras"|"barrio"="caras";
   private cursorX = 0;
   private cursorY = 0;
   private readonly wheel = document.getElementById("wheel")!;
@@ -10,7 +13,13 @@ export class Controls {
   private chosen = 0;
 
   private showChoice() {
-    this.choices.forEach((choice,i) => choice.classList.toggle("selected",i === this.chosen));
+    this.wheel.dataset.page=this.page;
+    this.wheel.querySelector("b")!.textContent=this.page==="caras"?"Clic: avisos":"Soltá Q para enviar";
+    this.choices.forEach((choice,i) => {
+      choice.classList.toggle("selected",i===this.chosen);
+      choice.textContent=(this.page==="caras"?expressions:calls)[i];
+    });
+    if(this.page==="barrio")return;
     this.face.emotion = this.chosen + 1;
     this.face.mouth = [.85,.55,.25,.35,.68,.12][this.chosen];
   }
@@ -25,7 +34,7 @@ export class Controls {
   private jump = false;
   private sequence = 0;
 
-  constructor(canvas: HTMLCanvasElement, feedback: (message: string) => void, pause: () => void) {
+  constructor(canvas: HTMLCanvasElement, feedback: (message: string) => void, pause: () => void, signal:(kind:SocialKind)=>void) {
     expressions.forEach((name,i) => {
       const choice = document.createElement("span");
       choice.textContent = name;
@@ -40,13 +49,17 @@ export class Controls {
       this.keys.add(event.code);
       if (event.code === "Space") { event.preventDefault(); this.jump = true; }
       if (event.code === "KeyQ") {
-        this.cursorX=0; this.cursorY=0; this.wheel.hidden=false;
-        this.showChoice(); feedback(expressions[this.chosen]);
+        this.page="caras"; this.cursorX=0; this.cursorY=0; this.wheel.hidden=false;
+        this.showChoice(); feedback((this.page==="caras"?expressions:calls)[this.chosen]);
       }
     });
     window.addEventListener("keyup",event => {
       this.keys.delete(event.code);
-      if (event.code === "KeyQ") { this.wheel.hidden=true; }
+      if (event.code==="KeyE")this.face.cross=0;
+      if (event.code === "KeyQ") {
+        if(!this.wheel.hidden&&this.enabled&&this.page==="barrio")signal(socialKinds[this.chosen]);
+        this.wheel.hidden=true;
+      }
     });
     window.addEventListener("blur",() => this.clear());
     window.addEventListener("mousemove",event => {
@@ -58,7 +71,7 @@ export class Controls {
         this.cursorY=limit(this.cursorY+event.movementY,-80,80);
         if (Math.hypot(this.cursorX,this.cursorY)>9) {
           this.chosen=(Math.round((Math.atan2(this.cursorY,this.cursorX)+Math.PI/2)/(Math.PI/3))+6)%6;
-          this.showChoice(); feedback(expressions[this.chosen]);
+          this.showChoice(); feedback((this.page==="caras"?expressions:calls)[this.chosen]);
         }
       } else if (this.keys.has("KeyE")) {
         this.face.gazeX=limit(this.face.gazeX+event.movementX*.014,-1,1);
@@ -73,6 +86,13 @@ export class Controls {
     canvas.addEventListener("contextmenu",event => event.preventDefault());
     canvas.addEventListener("mousedown",event => {
       if (!this.enabled) return;
+      if(event.button===0 && this.keys.has("KeyQ")){
+        this.page=this.page==="caras"?"barrio":"caras";this.chosen=0;this.cursorX=0;this.cursorY=0;
+        this.showChoice();feedback(this.page==="barrio"?"Elegí un aviso y soltá Q":"Elegí una cara");return;
+      }
+      if(event.button===0 && this.keys.has("KeyE")){
+        this.face.cross=this.face.cross?0:1;feedback(this.face.cross?"¡Se te cruzaron los ojos!":"Mirada derecha");return;
+      }
       if (!document.pointerLockElement) canvas.requestPointerLock?.()?.catch(() => {});
       if (event.button === 0) { this.action="grab"; feedback("¡Ahí va la mano!"); }
       if (event.button === 2) { this.charging=true; this.chargedAt=performance.now(); feedback("Soltá para revolear"); }
@@ -86,7 +106,7 @@ export class Controls {
   clear() {
     this.wheel.hidden=true;
     this.keys.clear(); this.charging=false; this.action="none"; this.jump=false;
-    this.face.mouth=0; this.face.emotion=0;
+    this.face.mouth=0; this.face.emotion=0;this.face.cross=0;
   }
 
   next(): InputIntent {
@@ -102,6 +122,7 @@ export class Controls {
     return intent;
   }
 }
+
 
 
 

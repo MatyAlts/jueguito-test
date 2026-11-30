@@ -1,4 +1,4 @@
-﻿import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NeighborhoodPhysics } from "../../packages/shared/src/physics";
 import type { InputIntent } from "../../packages/shared/src/protocol";
 
@@ -83,8 +83,11 @@ it("uses server ticks to charge a throw and transmits the spinning body orientat
       simulation.dispose();
     }
   }
+  const immediate = await throwDistance(0);
   const tap = await throwDistance(1);
   const held = await throwDistance(30);
+  expect(immediate).toBeGreaterThan(0);
+  expect(immediate).toBeLessThanOrEqual(tap);
   expect(tap).toBeGreaterThan(1.5);
   expect(held).toBeGreaterThan(tap * 1.8);
 });

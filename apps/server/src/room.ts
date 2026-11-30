@@ -1,4 +1,8 @@
-﻿import { randomInt } from "node:crypto";
+﻿import { SocialSignals } from "./social.js";
+import {characters,characterIndex} from "../../../packages/shared/src/content/characters.js";
+import { quantizeFace } from "../../../packages/shared/src/media.js";
+import { VoiceSignaling,iceConfiguration } from "./voice.js";
+import { randomInt } from "node:crypto";
 import { Room, ServerError, type Client } from "@colyseus/core";
 import { MatchEngine } from "../../../packages/shared/src/match.js";
 import { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
@@ -7,8 +11,8 @@ import { NeighborhoodShop } from "./shop.js";
 import { advanceNeighborhood } from "./simulation.js";
 import { applyAction, ConstructionBots } from "./construction.js";
 
-interface Admission { protocol?: unknown; name?: unknown }
-const botNames = ["Walter", "Marce", "Kevin", "La Tota", "Nico", "Ramón", "Yani", "Brian"];
+interface Admission { protocol?: unknown; name?: unknown; character?:unknown; outfit?:unknown }
+const botNames=characters.map(c=>c.name);
 
 function displayName(value: unknown): string {
   if (typeof value !== "string") return "Vecino";
@@ -28,10 +32,15 @@ export class NeighborhoodRoom extends Room {
   maxClients = 8;
   maxMessagesPerSecond = 60;
   private readonly actors = new Map<string, ActorState>();
+  private readonly social=new SocialSignals();
   private readonly reserved = new Set<string>();
   private readonly clockSpeed = testSpeed();
   private physics!: NeighborhoodPhysics;
   private match?: MatchEngine;
+  private readonly voice=new VoiceSignaling((id,kind,payload)=>{
+    this.clients.find(client=>client.sessionId===id)?.send(kind,payload);
+  },iceConfiguration(process.env));
+  private readonly lastFace=new Map<string,number>();
   private shop?: NeighborhoodShop;
   private short = false;
   private votingDeadline = 0;
@@ -43,12 +52,24 @@ export class NeighborhoodRoom extends Room {
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     this.roomId = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");
     this.physics = await NeighborhoodPhysics.create();
+    this.onMessage("social",(client,raw:unknown)=>{
+      const actor=this.actors.get(client.sessionId), pose=this.physics.actor(client.sessionId);
+      if(!actor||!pose)return;
+      const event=this.social.create(raw,actor,pose.position,this.physics.props(),this.physics.tick,this.match?.state);
+      if(event)this.broadcast("social",event);
+    });
+    this.onMessage("voice-join",(client,v)=>{if(fields(v,[])) this.voice.join(client.sessionId);});
+    this.onMessage("voice-leave",(client,v)=>{if(fields(v,[])) this.voice.leave(client.sessionId);});
+    this.onMessage("voice-signal",(client,v)=>this.voice.relay(client.sessionId,v));
     this.onMessage("input", (client, value: unknown) => {
       const actor = this.actors.get(client.sessionId);
       if (!actor || actor.bot || !isInputIntent(value) || value.sequence <= actor.acknowledged) return;
       actor.acknowledged = value.sequence;
       actor.yaw = Math.atan2(Math.sin(value.yaw), Math.cos(value.yaw));
-      actor.face = {...value.face};
+      if(this.physics.tick-(this.lastFace.get(actor.id)??-2)>=2) {
+        actor.face=quantizeFace(value.face);
+        this.lastFace.set(actor.id,this.physics.tick);
+      }
       const notice=applyAction(actor,value,this.physics,this.match,this.shop);
       if (notice) client.send("notice",notice);
     });
@@ -108,17 +129,17 @@ export class NeighborhoodRoom extends Room {
   private members(team:number) {
     return [...this.actors.values()].filter(actor=>actor.team===team);
   }
-  private add(id:string,name:string,team:number,bot:boolean) {
+  private add(id:string,name:string,team:number,bot:boolean,character=0,outfit=0) {
     const position=this.spawn(team,this.members(team).length);
     this.physics.addActor(id,position);
-    this.actors.set(id,{id,name,team,bot,position,velocity:{x:0,y:0,z:0},yaw:0,
+    this.actors.set(id,{id,name,team,bot,character,outfit,position,velocity:{x:0,y:0,z:0},yaw:0,
       face:{gazeX:0,gazeY:0,mouth:0,emotion:0},acknowledged:-1,downUntil:0});
   }
   private fillBots() {
     for(let team=0;team<4;team++) {
       while(this.members(team).length<2) {
         const slot=this.actors.has("bot-"+team+"-0") ? 1 : 0;
-        this.add("bot-"+team+"-"+slot,botNames[team*2+slot],team,true);
+        this.add("bot-"+team+"-"+slot,botNames[team*2+slot],team,true,team*2+slot);
       }
     }
   }
@@ -143,10 +164,12 @@ export class NeighborhoodRoom extends Room {
       team=counts.indexOf(Math.min(...counts));
     }
     this.hostId??=client.sessionId;
-    this.add(client.sessionId,displayName(options.name),team,false);
+    this.add(client.sessionId,displayName(options.name),team,false,characterIndex(options.character),
+      typeof options.outfit==="number" && Number.isInteger(options.outfit) && options.outfit>=0 && options.outfit<=3 ? options.outfit:0);
   }
 
   onDrop(client:Client) {
+    this.voice.leave(client.sessionId);
     const actor=this.actors.get(client.sessionId);
     if(actor) {
       actor.bot=true;
@@ -162,6 +185,9 @@ export class NeighborhoodRoom extends Room {
   }
 
   onLeave(client:Client) {
+    this.social.forget(client.sessionId);
+    this.voice.leave(client.sessionId);
+    this.lastFace.delete(client.sessionId);
     this.rematchVotes.delete(client.sessionId);
     this.reserved.delete(client.sessionId);
     this.remove(client.sessionId);
@@ -177,6 +203,10 @@ export class NeighborhoodRoom extends Room {
       match:this.match?.state,shop:this.shop?.state,actors,props:this.physics.props()};
   }
 }
+
+
+
+
 
 
 

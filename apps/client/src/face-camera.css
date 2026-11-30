@@ -1,0 +1,4 @@
+﻿.face-camera { margin-top:.55rem; text-align:left; font-size:.875rem; }
+.face-camera summary { cursor:pointer; font-weight:700; padding:.22rem 0; }
+.face-camera small { display:block; max-width:36ch; line-height:1.35; margin:.35rem 0; }
+#camera-indicator { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:8; font-size:.8rem; padding:.42rem .68rem; color:#fff5df; background:#73372f; }

@@ -10,3 +10,6 @@
 - La votación de revancha concede dos segundos para que el resto se sume al llegar a la mayoría. Si votan todos comienza inmediatamente. Se puede cambiar el plazo manteniendo el reinicio atómico de la sala.
 - Las simulaciones G6 recorren compra, traslado, colocación, construcción y física a 30 Hz con el mismo paso de servidor. La semilla controla elecciones de los bots. Se descartó asignar ganadores por sorteo para cumplir el rango. El desempate aleatorio interviene únicamente entre casas de igual tasación.
 - La timba se desactiva con VECINOS_TIMBA=off. El servidor decide resultados y pagos. En apuestas sobre la primera casa, el pago depende de la obra efectivamente completada.
+
+- Para ocho jugadores, cada navegador establece enlaces WebRTC de audio con los demás participantes que activaron la voz. Cada emisor conecta su pista según alcance, obstáculos y objetos de voz. El servidor de salas transporta señalización. Una migración a SFU debe conservar el contrato VoiceTransport y volver a medir atenuación y reconexión con G8.
+- El modelo facial y WebAssembly se sirven desde el mismo origen y se cargan recién después del consentimiento. Descartamos la inferencia remota para mantener los fotogramas en el equipo. Se puede reemplazar el detector conservando la interfaz de expresiones cuantizadas y la prueba de apagado de la cámara.

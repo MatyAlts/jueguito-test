@@ -57,3 +57,18 @@ button span { margin-left: 18px; }
 #shop-notice div { padding:6px 10px; }
 #shop-notice div+div { border-top:1px solid #c2a677; }
 #shop-notice .danger-fuse { position:sticky; top:0; color:#fff7e5; background:#9c3524; font-weight:750; }
+#voice { position:absolute; bottom:14px; left:14px; z-index:2; background:#20473fec; color:#fff1d2; padding:6px 8px; border-radius:8px; max-width: min(32vw,330px); }
+#voice-bar { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+#voice button { border:1px solid #b4c4a7; padding:4px 7px; font-size:13px; border-radius:5px; background:#244b40; }
+#voice button[hidden], #voice meter[hidden], #voice-settings[hidden] { display:none; }
+#voice-meter { width:35px; height:12px; }
+#voice-state { display:block; font-size:12px; }
+#voice-state:empty { display:none; }
+#voice-settings { max-height:45vh; overflow:auto; padding:4px; }
+#voice-settings p { font-size:13px; margin:6px 0; }
+#voice-settings label { display:block; font-size:13px; margin:5px 0; }
+#voice-settings select { display:block; max-width:100%; }
+#voice-players input[type=range] { width:70px; }
+#welcome select{width:100%;margin:0 0 10px;border:2px solid #79917a;border-radius:6px;background:#fffbed;padding:7px;font:inherit}
+#social-feed { position:absolute; top:48px; left:50%; transform:translateX(-50%); width:max-content; max-width:42vw; color:#fff3ce; pointer-events:none; text-align:center; }
+#social-feed div { background:#24463df2; border:1px solid #a7ba8e; border-radius:10px; padding:6px 12px; font-size:14px; margin:4px auto; }

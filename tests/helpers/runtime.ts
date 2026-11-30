@@ -62,13 +62,14 @@ export async function startGame(speed = 1) {
   } catch(error) { stop(); throw error; }
 }
 
-export function launchBrowser() {
+export function launchBrowser(extraArgs:string[] = []) {
   const executablePath = [
     process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,chromium.executablePath(),
     process.env["ProgramFiles(x86)"] && path.join(process.env["ProgramFiles(x86)"]!,"Microsoft","Edge","Application","msedge.exe"),
     process.env.ProgramFiles && path.join(process.env.ProgramFiles,"Google","Chrome","Application","chrome.exe"),
   ].find((file):file is string=>Boolean(file && existsSync(file)));
-  return chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--disable-renderer-backgrounding"]});
+  return chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--disable-renderer-backgrounding", ...extraArgs]});
 }
+
 
 

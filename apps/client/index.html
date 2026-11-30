@@ -11,12 +11,14 @@
     <section id="welcome">
       <h1>Vecinos<br><em>en Obra</em></h1>
       <p>Construí tu casa. Arruiná la del resto. Negá todo.</p>
+      <label for="character">Elegí tu vecino</label><select id="character"></select>
+      <details id="closet"><summary>Ropa del barrio</summary><label>Conjunto<select id="outfit"></select></label></details>
       <label for="nickname">Tu nombre</label>
       <input id="nickname" maxlength="24" value="Walter" autocomplete="nickname">
       <button id="enter" disabled>Entrá al barrio <span aria-hidden="true">→</span></button>
       <p id="status" role="status">Preparando la rotonda…</p>
     </section>
-    <aside id="walk" hidden><progress id="charge" aria-label="Fuerza del lanzamiento" max="1" value="0" hidden></progress><strong id="context">La rotonda</strong><span id="controls">WASD para caminar · Espacio para saltar · Q para hacer caras · E para mover los ojos</span></aside>
+    <aside id="walk" hidden><progress id="charge" aria-label="Fuerza del lanzamiento" max="1" value="0" hidden></progress><strong id="context">La rotonda</strong><span id="controls">WASD para caminar · Espacio para saltar · Q: caras · Q + clic: avisos · E: mirada · E + clic: bizco</span></aside>
     <div id="wheel" aria-label="Rueda de expresiones" hidden><b>Mové el mouse</b></div>
     <div id="room-info" hidden></div>
     <section id="lobby" hidden aria-label="Organizar la partida">
@@ -24,6 +26,17 @@
       <div id="host-start"><button id="start">Jugar 16 min</button><button id="short">Corta · 10 min</button></div>
       <small id="waiting">Esperando que arranque el anfitrión.</small>
     </section>
+    <section id="voice" hidden aria-label="Chat de voz"><div id="voice-bar">
+      <button id="voice-start">Activar micrófono</button><button id="voice-mute" hidden>Silenciar (V)</button>
+      <meter id="voice-meter" aria-label="Volumen del micrófono" min="0" max="1" value="0" hidden></meter>
+      <button id="voice-options" aria-expanded="false" aria-controls="voice-settings">Audio</button>
+    </div><div id="voice-settings" hidden>
+      <p>El micrófono transmite tu voz a los vecinos que pueden oírte.</p>
+      <label>Micrófono<select id="voice-device"><option value="">Predeterminado</option></select></label>
+      <label><input id="voice-ptt" type="checkbox"> Mantener V para hablar</label>
+      <div id="voice-players"></div><button id="voice-stop" hidden>Apagar micrófono</button>
+    </div><span id="voice-state" role="status"></span></section>
+    <aside id="social-feed" aria-label="Avisos vecinales" aria-live="polite" hidden></aside>
     <aside id="shop-notice" hidden role="status"></aside>
     <aside id="match-hud" hidden><strong id="clock"></strong><span id="house"></span><span id="objective"></span><span id="party"></span></aside>
     <section id="appraisal" hidden aria-label="Resultados de la tasación"><h2>Tasación municipal</h2><p id="headline"></p><ol id="scores"></ol><button id="rematch">Pedir revancha</button><p id="rematch-status" role="status"></p></section>
@@ -32,6 +45,10 @@
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
+
+
+
+
 
 
 
