@@ -1,4 +1,5 @@
 import {defaultLayout,placeLayer} from "./mapped-layer";
+import {batchNeighborhood} from "./batch-neighborhood";
 ﻿import * as T from "three";
 import type { HouseState } from "../../../packages/shared/src/protocol";
 
@@ -63,6 +64,7 @@ export function createPlots(scene:T.Scene,layout=defaultLayout) {
       trim(2,0x794e37,side*1.9,3.69,2.68,4.35,.19,.18).rotation.z=-side*.46;
       trim(2,0x619a9a,side*2.35,1.59,2.51,1.45,1.02,.16);
     }
+    for(const facade of facades)batchNeighborhood(facade);
     const outlineMaterial=new T.MeshBasicMaterial({color:0xffea82,wireframe:true,transparent:true,opacity:.6});
     const socket=new T.Mesh(parts[0].geometry,outlineMaterial);socket.visible=false;root.add(socket);
     return {root,parts,ghost,sign,bell,facades,socket};

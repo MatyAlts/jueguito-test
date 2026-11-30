@@ -14,7 +14,7 @@ function read():Book {
   return {notes:[],solved:[]};
 }
 function panel(id:string){return document.getElementById(id)!;}
-export function createDistrictPanel(){
+export function createDistrictPanel(volume=()=>1){
   const shell=panel("district-phone"),box=panel("phone-body"),feed=panel("district-feed"),journal=panel("district-journal");
   const bearing=panel("district-bearing");let followed:Pick<Clue,"id"|"mystery">|undefined;
   const book=read();let current="chat",feedKey="",lastRound:number|undefined;
@@ -52,7 +52,7 @@ export function createDistrictPanel(){
     const card=document.createElement("article"),name=document.createElement("strong"),text=document.createElement("span");
     card.dataset.style=message.style;card.dataset.author=message.author;
     name.textContent=message.author;text.textContent=(message.style==="audio"?"◖)) ":message.style==="chain"?"↪ ":message.style==="sticker"?"✦ ":"")+message.text;
-    card.append(name,text);card.dataset.seq=String(message.seq);decorateBulletin(card,message);return card;
+    card.append(name,text);card.dataset.seq=String(message.seq);decorateBulletin(card,message,volume);return card;
   }
   function update(state:DistrictState|undefined,self:string,round?:number,actor?:Pick<ActorState,"position"|"yaw">){
     shell.hidden=!state;if(!state)return;

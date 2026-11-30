@@ -25,11 +25,12 @@ function orientation(a: PropState["rotation"], b: PropState["rotation"], t: numb
 
 export class SnapshotBuffer {
   private readonly entries: Timed[] = [];
+  constructor(private readonly capacity=20) {}
 
   push(state: Snapshot, time: number) {
     if (state.tick <= (this.entries.at(-1)?.state.tick ?? -1)) return;
     this.entries.push({state,time});
-    if (this.entries.length > 20) this.entries.shift();
+    if (this.entries.length > this.capacity) this.entries.shift();
   }
 
   sample(now: number): Snapshot | undefined {
@@ -54,6 +55,7 @@ export class SnapshotBuffer {
     };
   }
 }
+
 
 
 

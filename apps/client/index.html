@@ -16,10 +16,14 @@
       <label for="nickname">Tu nombre</label>
       <input id="nickname" maxlength="24" value="Walter" autocomplete="nickname">
       <button id="enter" disabled>Entrá al barrio <span aria-hidden="true">→</span></button>
-      <button id="municipio">Modo Municipio</button>
+      <button id="municipio">Modo Municipio</button> <button id="welcome-settings">Opciones</button>
       <p id="status" role="status">Preparando la rotonda…</p>
     </section>
     <section id="municipio-editor" hidden aria-label="Editor de barrios"></section>
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs><filter id="team-contrast" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1.14 -.07 -.04 0 0 .30 .67 .03 0 0 -.23 .5 .74 0 0 0 0 0 1 0"/></filter></defs></svg>
+    <dialog id="options-dialog"><header><h2>Opciones</h2><button id="options-close">Cerrar</button></header><div id="options-fields"></div><h3>Teclas</h3><div id="options-keys"></div><footer><button id="options-default">Restablecer opciones</button></footer></dialog>
+    <aside id="tutorial" hidden><h3>Tu primera pared</h3><small>Don Tito te acompaña</small><p id="tutorial-line"></p><progress id="tutorial-progress" max="90" aria-label="Tiempo de la guía de Don Tito"></progress><button id="tutorial-skip">Saltear guía</button></aside>
+    <aside id="directional-caption" hidden aria-live="polite"></aside>
     <aside id="walk" hidden><progress id="charge" aria-label="Fuerza del lanzamiento" max="1" value="0" hidden></progress><strong id="context">La rotonda</strong><span id="controls">WASD para caminar · Espacio para saltar · Q: caras · Q + clic: avisos · E: mirada · E + clic: bizco</span></aside>
     <div id="wheel" aria-label="Rueda de expresiones" hidden><b>Mové el mouse</b></div>
     <div id="room-info" hidden></div>
@@ -50,7 +54,7 @@
     <aside id="shop-notice" hidden role="status"></aside>
     <aside id="match-hud" hidden><strong id="clock"></strong><span id="house"></span><span id="objective"></span><span id="party"></span></aside>
     <section id="appraisal" hidden aria-label="Resultados de la tasación"><h2>Tasación municipal</h2><p id="headline"></p><ol id="scores"></ol><button id="rematch">Pedir revancha</button><p id="rematch-status" role="status"></p></section>
-    <section id="pause" hidden><h2>El barrio</h2><p id="invite-code"></p><button id="resume">Volver al barrio</button><button id="return-editor" hidden>Volver al Municipio</button><button id="invite">Copiar invitación</button><p id="invite-status" role="status"></p></section>
+    <section id="pause" hidden><h2>El barrio</h2><p id="invite-code"></p><button id="resume">Volver al barrio</button><button id="pause-settings">Opciones</button><button id="tutorial-again">Tu primera pared</button><button id="return-editor" hidden>Volver al Municipio</button><button id="invite">Copiar invitación</button><p id="invite-status" role="status"></p></section>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>

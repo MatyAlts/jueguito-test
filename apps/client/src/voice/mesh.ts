@@ -141,7 +141,7 @@ export class MeshVoice implements VoiceTransport {
     filter.connect(pan);pan.connect(gain);gain.connect(output);output.connect(ctx.destination);
     Object.assign(peer,{remote:source,audio,input,output,panner:pan,gain,filter,pitch});
   }
-  frame(state:Snapshot,local:ActorState){
+  frame(state:Snapshot,local:ActorState,volume=1){
     const ctx=this.context;if(!this.enabled||this.suspended||!ctx)return;
     const a=local.position,yaw=local.yaw,listener=ctx.listener;
     if(listener.positionX){
@@ -160,7 +160,7 @@ export class MeshVoice implements VoiceTransport {
         void peer.sender.replaceTrack(track).catch(()=>{if(peer.sendTrack===track)peer.sendTrack=null;});
       }
       if(peer.gain&&peer.filter&&peer.panner){
-        peer.gain.gain.setTargetAtTime(incoming.gain*peer.volume,ctx.currentTime,.025);
+        peer.gain.gain.setTargetAtTime(incoming.gain*peer.volume*volume,ctx.currentTime,.025);
         peer.filter.frequency.setTargetAtTime(incoming.cutoff,ctx.currentTime,.03);
         const p=peer.panner;p.positionX.value=other.position.x;p.positionY.value=other.position.y+1.5;p.positionZ.value=other.position.z;
         p.refDistance=incoming.refDistance;

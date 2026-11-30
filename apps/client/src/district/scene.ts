@@ -7,10 +7,10 @@ import {clueModel,dog,truck,model} from "./models";
 import {createDistrictEvents} from "./events";
 const labels:Record<ResidentId,string>={porota:"Doña Porota",inspector:"Inspector Gutiérrez",rulo:"Rulo, repartidor",chorizo:"Chorizo",patrol:"Patrulla municipal"};
 const verbs:Record<ResidentId,string>={porota:"charlar con Doña Porota",inspector:"hablar con el inspector",rulo:"desviar el reparto",chorizo:"darle pan a Chorizo",patrol:"hablar con la patrulla"};
-export function createDistrictScene(scene:T.Scene){
+export function createDistrictScene(scene:T.Scene,volume=()=>1,caption?:(name:string,pos:T.Vector3)=>void){
   const group=new T.Group();scene.add(group);
   const nodes=new Map<string,T.Object3D>(),avatars=new Map<string,ReturnType<typeof createAvatar>>();
-  const event=createDistrictEvents(scene),listener=new T.Vector3();
+  const event=createDistrictEvents(scene,volume,caption),listener=new T.Vector3();
   const lamp=new T.PointLight(0xffcd68,0,4,1.5);group.add(lamp);
   function resident(id:ResidentId){
     if(id==="chorizo")return dog();

@@ -1,4 +1,7 @@
-﻿import { it, expect } from "vitest";
+import "../m7/experience.test";
+import "../m7/highlights.test";
+import "../m7/moderation.test";
+import { it, expect } from "vitest";
 import type { Page } from "@playwright/test";
 import { startGame, launchBrowser } from "../helpers/runtime";
 

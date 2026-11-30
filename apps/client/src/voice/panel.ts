@@ -1,3 +1,4 @@
+import {keyText,type GameSettings} from "../feel/settings";
 import {defaultLayout} from "../mapped-layer";
 import type {Room} from "@colyseus/sdk";
 import type {ActorState,Snapshot} from "../../../../packages/shared/src/protocol";
@@ -17,7 +18,7 @@ export class VoicePanel {
   private readonly start=el<HTMLButtonElement>("voice-start");
   private readonly stop=el<HTMLButtonElement>("voice-stop");
   private readonly meter=el<HTMLMeterElement>("voice-meter");
-  constructor(room:Room,private readonly debug:boolean,layout=defaultLayout){
+  constructor(room:Room,private readonly debug:boolean,layout=defaultLayout,private readonly settings?:GameSettings){
     this.mesh=new MeshVoice(room,text=>{this.status.textContent=text;},layout);
     const config={signal:this.abort.signal};
     el("voice").hidden=false;
@@ -41,10 +42,10 @@ export class VoicePanel {
     this.ptt.addEventListener("change",()=>{this.latch=false;this.applyMute();},config);
     this.mute.addEventListener("click",()=>{this.latch=!this.latch;this.applyMute();},config);
     window.addEventListener("keydown",e=>{
-      if(e.code!=="KeyV"||e.repeat||!this.mesh.active||e.target instanceof HTMLInputElement&&e.target.type==="text")return;
+      if(document.querySelector("dialog[open]")||e.code!==(settings?.value.keys.KeyV??"KeyV")||e.repeat||!this.mesh.active||e.target instanceof HTMLInputElement&&e.target.type==="text")return;
       e.preventDefault();this.keyDown=true;if(!this.ptt.checked)this.latch=!this.latch;this.applyMute();
     },config);
-    window.addEventListener("keyup",e=>{if(e.code==="KeyV"){this.keyDown=false;this.applyMute();}},config);
+    window.addEventListener("keyup",e=>{if(e.code===(settings?.value.keys.KeyV??"KeyV")){this.keyDown=false;this.applyMute();}},config);
     window.addEventListener("blur",()=>{this.keyDown=false;this.applyMute();},config);
     this.sync();
   }
@@ -58,7 +59,8 @@ export class VoicePanel {
   private applyMute(){
     const muted=this.latch||this.ptt.checked&&!this.keyDown;
     this.mesh.setMuted(muted);
-    this.mute.textContent=this.latch?"Habilitar voz (V)":this.ptt.checked?"Pulsar V":"Silenciar (V)";
+    const key=keyText(this.settings?.value.keys.KeyV??"KeyV");
+    this.mute.textContent=this.latch?"Habilitar voz ("+key+")":this.ptt.checked?"Pulsar "+key:"Silenciar ("+key+")";
     this.mute.setAttribute("aria-pressed",String(muted));
     if(this.mesh.active)this.status.textContent=muted?"Micrófono silenciado":"Micrófono encendido";
   }
@@ -67,7 +69,7 @@ export class VoicePanel {
     this.start.hidden=active;this.stop.hidden=!active;this.meter.hidden=!active;this.mute.hidden=!active;
   }
   frame(state:Snapshot,local:ActorState){
-    this.mesh.frame(state,local);
+    this.mesh.frame(state,local,this.settings?.value.voice??1);
     const stats=this.mesh.stats;this.meter.value=Math.min(1,stats.input*6);
     if(this.debug)Object.assign(window,{vecinosVoice:stats});
     for(const [id,element] of this.peerKey){
@@ -86,6 +88,7 @@ export class VoicePanel {
     }
     return stats.mouth;
   }
+  get speaking(){return this.mesh.stats.input>.008 || Object.values(this.mesh.stats.peers).some(p=>p.output>.002);}
   suspend(){this.mesh.suspend();if(this.mesh.active)this.status.textContent="Voz desconectada";this.keyDown=false;}
   reconnect(){this.mesh.reconnect();this.applyMute();}
   disconnect(){this.mesh.close();this.status.textContent="Micrófono apagado";this.sync();}

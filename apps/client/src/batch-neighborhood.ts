@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // All opaque neighborhood props share the same lighting model. Bake their
 // transforms and colors once; signs keep their individually textured materials.
-export function batchNeighborhood(scene:T.Scene) {
+export function batchNeighborhood(scene:T.Object3D) {
   const parts:T.BufferGeometry[]=[];
   const originals:T.Mesh[]=[];
   const materials=new Set<T.Material>();

@@ -10,6 +10,7 @@ export const propNames = { brick: "ladrillo", bucket: "balde", ball: "pelota" };
 export function createPopulation(scene: T.Scene) {
   const avatars = new Map<string, ReturnType<typeof createAvatar>>();
   const loose = new Map<string,T.Mesh>();
+  const furniture=new Map<string,T.Mesh>();
   const materials = {
     brick: new T.MeshStandardMaterial({color:0xb45135}),
     bucket: new T.MeshStandardMaterial({color:0x439f9b,metalness:.28}),
@@ -49,7 +50,11 @@ export function createPopulation(scene: T.Scene) {
       let mesh = loose.get(prop.id);
       if (!mesh) {
         mesh = new T.Mesh(shapes[prop.kind],materials[prop.kind]);
-        if(prop.item) furnishItem(mesh,prop.item);
+        if(prop.item){
+          const template=furniture.get(prop.item);
+          if(template)mesh=template.clone();
+          else{furnishItem(mesh,prop.item);furniture.set(prop.item,new T.Mesh(mesh.geometry,mesh.material));}
+        }
         scene.add(mesh); loose.set(prop.id,mesh);
       }
       if(prop.material) mesh.material=parcels[prop.material.toLowerCase()]??materials.brick;
@@ -73,6 +78,10 @@ export function createPopulation(scene: T.Scene) {
     for (const material of Object.values(materials)) material.dispose();
     for (const shape of Object.values(shapes)) shape.dispose();
     for (const material of Object.values(parcels)) material.dispose();
+    for(const template of furniture.values()){
+      template.geometry.dispose();
+      for(const material of Array.isArray(template.material)?template.material:[template.material])material.dispose();
+    }
   }
   function signal(event:SocialEvent){avatars.get(event.actorId)?.signal(event.kind,performance.now()/1000);}
   return { update, closest, dispose, signal };

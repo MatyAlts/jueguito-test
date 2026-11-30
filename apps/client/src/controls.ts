@@ -1,4 +1,5 @@
-﻿import {socialKinds,type SocialKind} from "../../../packages/shared/src/social";
+﻿import {keyText,type GameSettings} from "./feel/settings";
+import {socialKinds,type SocialKind} from "../../../packages/shared/src/social";
 import type { Face, InputIntent } from "../../../packages/shared/src/protocol";
 
 const limit = (value: number, min: number, max: number) => Math.max(min, Math.min(value,max));
@@ -14,7 +15,7 @@ export class Controls {
 
   private showChoice() {
     this.wheel.dataset.page=this.page;
-    this.wheel.querySelector("b")!.textContent=this.page==="caras"?"Clic: avisos":"Soltá Q para enviar";
+    this.wheel.querySelector("b")!.textContent=this.page==="caras"?"Clic: avisos":"Soltá "+keyText(this.settings.value.keys.KeyQ)+" para enviar";
     this.choices.forEach((choice,i) => {
       choice.classList.toggle("selected",i===this.chosen);
       choice.textContent=(this.page==="caras"?expressions:calls)[i];
@@ -34,7 +35,7 @@ export class Controls {
   private jump = false;
   private sequence = 0;
 
-  constructor(canvas: HTMLCanvasElement, feedback: (message: string) => void, pause: () => void, signal:(kind:SocialKind)=>void) {
+  constructor(canvas: HTMLCanvasElement, feedback: (message: string) => void, pause: () => void, signal:(kind:SocialKind)=>void, private readonly settings:GameSettings) {
     expressions.forEach((name,i) => {
       const choice = document.createElement("span");
       choice.textContent = name;
@@ -45,18 +46,20 @@ export class Controls {
     });
     window.addEventListener("keydown", event => {
       if (!this.enabled || event.repeat) return;
-      if (event.code === "Escape") { pause(); return; }
-      this.keys.add(event.code);
-      if (event.code === "Space") { event.preventDefault(); this.jump = true; }
-      if (event.code === "KeyQ") {
+      if(document.querySelector("dialog[open]")||event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement)return;
+      const code=settings.key(event.code);if(!code)return;
+      if (code === "Escape") { pause(); return; }
+      this.keys.add(code);
+      if (code === "Space") { event.preventDefault(); this.jump = true; }
+      if (code === "KeyQ") {
         this.page="caras"; this.cursorX=0; this.cursorY=0; this.wheel.hidden=false;
         this.showChoice(); feedback((this.page==="caras"?expressions:calls)[this.chosen]);
       }
     });
     window.addEventListener("keyup",event => {
-      this.keys.delete(event.code);
-      if (event.code==="KeyE")this.face.cross=0;
-      if (event.code === "KeyQ") {
+      const code=settings.key(event.code);this.keys.delete(code);
+      if (code==="KeyE")this.face.cross=0;
+      if (code === "KeyQ") {
         if(!this.wheel.hidden&&this.enabled&&this.page==="barrio")signal(socialKinds[this.chosen]);
         this.wheel.hidden=true;
       }
@@ -77,8 +80,8 @@ export class Controls {
         this.face.gazeX=limit(this.face.gazeX+event.movementX*.014,-1,1);
         this.face.gazeY=limit(this.face.gazeY-event.movementY*.014,-1,1);
       } else {
-        this.yaw-=event.movementX*.002;
-        this.pitch=limit(this.pitch-event.movementY*.002,-1.22,1.22);
+        this.yaw-=event.movementX*.002*settings.value.sensitivity;
+        this.pitch=limit(this.pitch-event.movementY*.002*settings.value.sensitivity*(settings.value.invert?-1:1),-1.22,1.22);
         this.face.gazeX=limit(event.movementX*.04,-1,1);
         this.face.gazeY=this.pitch/1.22;
       }
@@ -88,7 +91,7 @@ export class Controls {
       if (!this.enabled) return;
       if(event.button===0 && this.keys.has("KeyQ")){
         this.page=this.page==="caras"?"barrio":"caras";this.chosen=0;this.cursorX=0;this.cursorY=0;
-        this.showChoice();feedback(this.page==="barrio"?"Elegí un aviso y soltá Q":"Elegí una cara");return;
+        this.showChoice();feedback(this.page==="barrio"?"Elegí un aviso y soltá "+keyText(this.settings.value.keys.KeyQ):"Elegí una cara");return;
       }
       if(event.button===0 && this.keys.has("KeyE")){
         this.face.cross=this.face.cross?0:1;feedback(this.face.cross?"¡Se te cruzaron los ojos!":"Mirada derecha");return;

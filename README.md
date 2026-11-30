@@ -28,3 +28,13 @@ npm run dev
 ```
 
 Entrá a la URL HTTPS que imprime Vite y compartí el enlace de sala. Vite reenvía la señalización y el juego por el mismo origen en /salas. La voz viaja por WebRTC. Para redes con NAT, configurá STUN_URLS, TURN_URLS, TURN_USERNAME y TURN_CREDENTIAL en el entorno del servidor. Las listas de URLs van separadas por comas. El relay TURN debe aceptar los dispositivos de la partida. Guardá las credenciales fuera del repositorio.
+
+## Probar con amigos
+
+Una persona levanta el juego y entra al barrio. Con Esc puede copiar la invitación, que contiene el código de sala. Para jugar en LAN hay que abrir primero la URL del anfitrión con su dirección de red. Si el enlace contiene localhost, cambialo por esa dirección antes de compartirlo. El anfitrión elige partida estándar o corta. Cada participante selecciona pareja antes de arrancar. Los lugares libres los ocupan bots.
+
+Mantené Q para hacer caras. Con Q apretada, hacé clic para pasar a los avisos, elegí una dirección con el mouse y soltá Q. Podés señalar un material o pedir ayuda aunque el micrófono esté apagado. En Esc → Vecinos de la sala se puede votar una expulsión. Hacen falta votos de más de la mitad de los humanos conectados. La timba se puede cerrar con VECINOS_TIMBA=off.
+
+Para editar mapas usá Modo Municipio y consultá [Crear un barrio](docs/CREAR-MAPAS.md). Para medir red, abrí con ?debug=red y entrá al panel de pausa. El panel muestra tick, ida y vuelta y tamaño de estado antes de compresión. Permite simular retardo local. Adelantar fase además requiere que el anfitrión haya iniciado el servidor con VECINOS_DEBUG=1.
+
+Las pruebas de navegador usan Chromium de Playwright o una instalación local de Chrome o Edge. En un equipo sin ninguno, descargá Chromium para la cuenta del usuario con `npx playwright install chromium`. También se puede indicar un ejecutable compatible con PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH.

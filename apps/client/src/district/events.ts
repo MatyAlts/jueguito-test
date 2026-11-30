@@ -37,7 +37,7 @@ function eventModel(id:string){
     }
   });
 }
-export function createDistrictEvents(scene:T.Scene){
+export function createDistrictEvents(scene:T.Scene,volumeGain=()=>1,caption?:(name:string,pos:T.Vector3)=>void){
   const group=new T.Group();scene.add(group);const cache=new Map<string,T.Object3D>();
   let active="",audio:AudioContext|undefined,nextSound=0;
   return {
@@ -50,7 +50,8 @@ export function createDistrictEvents(scene:T.Scene){
       if(["rain","pigeons","zonda"].includes(id)){group.position.set(Math.sin(t)*2,id==="rain"?1-(t*4%1):Math.sin(t*1.6)*.35,5+Math.cos(t*.5));}
       else group.position.set(8+Math.sin(t*.6)*(id==="dog"?2:.11),id==="dog"?Math.abs(Math.sin(t*8))*.12:0,5.5);
       if(tones[id]&&audio?.state==="running"&&now>nextSound){
-        nextSound=now+6200;const volume=.12/(1+group.position.distanceTo(position)*.16);
+        nextSound=now+6200;caption?.(({icecream:"Campana del heladero",sharpener:"Silbato del afilador",gas:"Bocina de las garrafas",raffle:"Sorteo en la plaza","street-party":"Música en la esquina"} as Record<string,string>)[id]??"Vendedor",group.position);
+        if(volumeGain()<=0)return;const volume=.12*volumeGain()/(1+group.position.distanceTo(position)*.16);
         for(const [i,tone] of tones[id].entries()){
           const start=audio.currentTime+i*.17,osc=audio.createOscillator(),gain=audio.createGain();osc.type=id==="gas"?"sawtooth":id==="sharpener"?"sine":"triangle";
           osc.frequency.setValueAtTime(tone,start);if(id==="sharpener")osc.frequency.exponentialRampToValueAtTime(tone*1.16,start+.14);

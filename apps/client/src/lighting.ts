@@ -25,10 +25,10 @@ export function createLighting(scene:T.Scene,layout=defaultLayout) {
     bulbs.push(bulb);scene.add(bulb);
   }
   const tone=new T.Color(), direction=new T.Vector3();
-  return (phase:Phase, houses:HouseState[],camera:T.PerspectiveCamera,dt:number,event?:string)=>{
+  return (phase:Phase, houses:HouseState[],camera:T.PerspectiveCamera,dt:number,event?:string,calm=false)=>{
     const blackout=event==="blackout",rain=event==="rain";
     const [horizon,light,key,fill,density]=weather[blackout?"night":phase];
-    const t=1-Math.exp(-dt*2);
+    const t=1-Math.exp(-dt*(calm?.65:2));
     background.lerp(tone.setHex(rain?0x8facae:horizon),t);fog.color.copy(background);
     fog.density=T.MathUtils.lerp(fog.density,rain?.025:density,t);
     sun.color.lerp(tone.setHex(light),t);

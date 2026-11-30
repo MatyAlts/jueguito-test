@@ -1,5 +1,6 @@
 ﻿import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import {batchNeighborhood} from "./batch-neighborhood";
 import { neighborhoodItems,type NeighborhoodItem } from "../../../packages/shared/src/content/props";
 
 export function furnishItem(mesh:T.Mesh,id:NeighborhoodItem) {
@@ -41,5 +42,10 @@ export function furnishItem(mesh:T.Mesh,id:NeighborhoodItem) {
     for(const x of [-.23,.23])box(.055,.5,.06,x,.35,.42,metal);
     box(.7,.08,.09,0,.59,.42,black);
   }
+  const parts=new T.Group();
+  parts.add(new T.Mesh(mesh.geometry,mesh.material),...[...mesh.children]);
+  batchNeighborhood(parts);
+  const merged=parts.children[0] as T.Mesh;
+  mesh.geometry=merged.geometry;mesh.material=merged.material;
 }
 

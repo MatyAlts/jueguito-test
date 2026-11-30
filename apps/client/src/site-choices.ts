@@ -38,9 +38,13 @@ export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
     return {root,signs,extra,key:""};
   });
   const geo=new RoundedBoxGeometry(1,1,1,1,.1);
-  const mats=[0xcc8053,0x76b7a7,0xe2c06f,0xcf8073].map(color=>new T.MeshStandardMaterial({color}));
-  function piece(group:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,color:number) {
-    const mesh=new T.Mesh(geo,mats[color]);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);group.add(mesh);
+  const palette=[0xcc8053,0x76b7a7,0xe2c06f,0xcf8073].map(color=>new T.Color(color));
+  const material=new T.MeshStandardMaterial();
+  const transform=new T.Object3D();
+  type Instance={matrix:T.Matrix4;color:T.Color};
+  function piece(parts:Instance[],x:number,y:number,z:number,w:number,h:number,d:number,color:number) {
+    transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.updateMatrix();
+    parts.push({matrix:transform.matrix.clone(),color:palette[color]});
   }
   return (houses:HouseState[],localTeam:number)=>{
     for(const [team,plot] of plots.entries()) {
@@ -50,24 +54,32 @@ export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
       plot.signs.forEach((s,i)=>s.write(options[i]?.label??""));
       const key=h?[h.style,h.rooms,h.expansions,h.furniture.map(f=>f.id)].join("|"):"";
       if(key===plot.key) continue;
-      plot.key=key;plot.extra.clear();
+      plot.key=key;
+      for(const child of plot.extra.children)if(child instanceof T.InstancedMesh)child.dispose();
+      plot.extra.clear();
       if(!h) continue;
+      const parts:Instance[]=[];
       for(const [i,room] of h.rooms.entries()) {
         const x=(i%3-1)*2.5, z=-4.2-Math.floor(i/3)*2;
-        piece(plot.extra,x,.48,z,2.2,.9,1.8,(i+h.style)%4);
-        if(room==="jardín") piece(plot.extra,x,1.18,z,.75,.8,.75,1);
-        else piece(plot.extra,x,1.05,z,2.35,.22,1.95,2);
+        piece(parts,x,.48,z,2.2,.9,1.8,(i+h.style)%4);
+        if(room==="jardín") piece(parts,x,1.18,z,.75,.8,.75,1);
+        else piece(parts,x,1.05,z,2.35,.22,1.95,2);
       }
       for(const [i,f] of h.furniture.entries()) {
         const x=-5.4+Math.floor(i/6)*.95, z=-2.4+(i%6)*.95;
-        piece(plot.extra,x,.35,z,.82,.55,.72,f.style%4);
-        if(f.id==="sillón" || f.id==="reposera") piece(plot.extra,x,.75,z-.29,.82,.53,.18,3);
+        piece(parts,x,.35,z,.82,.55,.72,f.style%4);
+        if(f.id==="sillón" || f.id==="reposera") piece(parts,x,.75,z-.29,.82,.53,.18,3);
       }
       for(const addition of h.expansions) {
-        if(addition==="segundo piso") piece(plot.extra,0,4.7,0,5,2.1,4,1);
-        if(addition==="pileta") piece(plot.extra,5,.21,0,2.3,.32,4,1);
-        if(addition==="quincho grande") piece(plot.extra,-5,2.45,-2,3.2,.27,3.1,0);
-        if(addition==="terraza") piece(plot.extra,0,4.1,2.25,5,.25,1.6,2);
+        if(addition==="segundo piso") piece(parts,0,4.7,0,5,2.1,4,1);
+        if(addition==="pileta") piece(parts,5,.21,0,2.3,.32,4,1);
+        if(addition==="quincho grande") piece(parts,-5,2.45,-2,3.2,.27,3.1,0);
+        if(addition==="terraza") piece(parts,0,4.1,2.25,5,.25,1.6,2);
+      }
+      if(parts.length){
+        const mesh=new T.InstancedMesh(geo,material,parts.length);
+        parts.forEach(({matrix,color},index)=>{mesh.setMatrixAt(index,matrix);mesh.setColorAt(index,color);});
+        plot.extra.add(mesh);
       }
     }
   };

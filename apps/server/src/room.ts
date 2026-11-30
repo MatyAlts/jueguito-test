@@ -1,3 +1,4 @@
+import {neighborName,RemovalVotes} from "../../../packages/shared/src/neighbors.js";
 ﻿import { builtinMaps } from "../../../packages/shared/src/maps.js";
 import { validateMap } from "../../../packages/shared/src/map-validation.js";
 import type { BarrioMap } from "../../../packages/shared/src/workshop.js";
@@ -19,10 +20,6 @@ import { applyAction, ConstructionBots } from "./construction.js";
 interface Admission { protocol?: unknown; name?: unknown; character?:unknown; outfit?:unknown }
 const botNames=characters.map(c=>c.name);
 
-function displayName(value: unknown): string {
-  if (typeof value !== "string") return "Vecino";
-  return value.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 24) || "Vecino";
-}
 function fields(value: unknown, keys: string[]): value is Record<string,unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value) &&
     Object.keys(value).length === keys.length && keys.every(k=>Object.hasOwn(value,k));
@@ -51,6 +48,7 @@ export class NeighborhoodRoom extends Room {
   private shop?: NeighborhoodShop;
   private district?: NeighborhoodDistrict;
   private short = false;
+  private readonly removal=new RemovalVotes();
   private votingDeadline = 0;
   private readonly rematchVotes = new Set<string>();
   private bots = new ConstructionBots();
@@ -107,6 +105,25 @@ export class NeighborhoodRoom extends Room {
       const humanCount = [...this.actors.values()].filter(actor=>!actor.bot).length;
       if (this.rematchVotes.size >= humanCount) this.startRound();
       else if (this.rematchVotes.size > humanCount/2 && !this.votingDeadline) this.votingDeadline = this.physics.tick + 60;
+    });
+    this.onMessage("ping",(client,v:unknown)=>{
+      if(fields(v,["stamp"]) && typeof v.stamp==="number" && Number.isFinite(v.stamp))client.send("pong",v.stamp);
+    });
+    this.onMessage("vote-remove",(client,v:unknown)=>{
+      if(!fields(v,["target"]) || typeof v.target!=="string")return;
+      const humans=[...this.actors.values()].filter(a=>!a.bot);
+      const vote=this.removal.cast(client.sessionId,v.target,humans.map(a=>a.id),this.physics.tick/30);
+      if(!vote)return;
+      const target=this.clients.find(c=>c.sessionId===v.target);
+      this.broadcast("vote-status","Expulsión de "+this.actors.get(v.target)?.name+" · "+vote.count+"/"+vote.needed+" votos");
+      if(vote.passed)target?.leave(4004,"La sala votó tu salida.");
+    });
+    this.onMessage("debug-phase",(client,v:unknown)=>{
+      if(!fields(v,[]) || client.sessionId!==this.hostId || !this.match)return;
+      if(process.env.VECINOS_DEBUG!=="1" && process.env.NODE_ENV!=="test"){client.send("notice","Esta sala tiene el reloj municipal en horario normal.");return;}
+      const state=this.match.state;
+      const next=[300/960,660/960,1].map(t=>t*state.duration).find(t=>t>state.elapsed+.01);
+      if(next)this.match.advance(next-state.elapsed);
     });
     this.onMessage("team", (client,value:unknown) => {
       if (this.match || !fields(value,["team"]) || typeof value.team!=="number" || !Number.isInteger(value.team)) return;
@@ -189,7 +206,7 @@ export class NeighborhoodRoom extends Room {
       team=counts.indexOf(Math.min(...counts));
     }
     this.hostId??=client.sessionId;
-    this.add(client.sessionId,displayName(options.name),team,false,characterIndex(options.character),
+    this.add(client.sessionId,neighborName(options.name),team,false,characterIndex(options.character),
       typeof options.outfit==="number" && Number.isInteger(options.outfit) && options.outfit>=0 && options.outfit<=3 ? options.outfit:0);
   }
 
@@ -210,6 +227,7 @@ export class NeighborhoodRoom extends Room {
   }
 
   onLeave(client:Client) {
+    this.removal.leave(client.sessionId);
     this.social.forget(client.sessionId);
     this.voice.leave(client.sessionId);
     this.lastFace.delete(client.sessionId);

@@ -114,3 +114,7 @@ M6 cerrado. Retest en Chromium: una edición durante la publicación conservó e
 ## M7 en curso
 
 Faltan la repetición, tapa descargable, audio, tutorial, accesibilidad y moderación, medir render/memoria tras diez revanchas y cerrar en clon limpio.
+
+### Evidencia parcial M7
+
+Tres clientes verificaron que dos votos distintos expulsan al tercero y los demás permanecen conectados. El nombre ofensivo de prueba apareció reemplazado por Vecino. El menú de producción se habilitó en 1655 ms en un navegador nuevo. Primera medición G10 a 1080p con ocho actores y cuatro obras completas: 286 dibujos, 120588 triángulos; tras diez revanchas, heap 14,19 a 14,74 MiB, 45 texturas estables. Se está repitiendo con los últimos efectos y materiales. FPS, percepción del audio y diversión siguen en PLAYTEST.md.

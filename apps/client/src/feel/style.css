@@ -1,0 +1,19 @@
+﻿#options-dialog { width:min(760px,90vw); max-height:86vh; overflow:auto; border:3px solid #315947; border-radius:12px; padding:16px 20px; color:#234438; background:#f8eed1; }
+#options-dialog::backdrop {background:#17362be6;}
+#options-dialog h2,#tutorial h3 {font-family:Georgia,serif;margin:0;}
+#options-dialog header,#options-dialog footer {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+#options-dialog h3 {margin:10px 0 4px;}
+#options-fields,#options-keys {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 15px;}
+#options-dialog label {display:flex;justify-content:space-between;align-items:center;min-height:29px;font-size:14px;gap:6px;}
+#options-dialog label input[type=range]{width:85px;}
+#options-dialog label output {font-weight:700;}
+#options-dialog button,#pause-settings,#tutorial-again,#welcome-settings {font-size:14px;padding:7px 11px;}
+#options-dialog #options-keys button {background:#d8dfbf;color:#284f3d;}
+#tutorial {position:absolute;left:15px;bottom:84px;max-width:min(290px,27vw);background:#fff2ccee;border:2px solid #486447;color:#294435;border-radius:12px;padding:10px 12px;}
+#tutorial h3 {font-size:19px;}#tutorial p {font-size:14px;margin:3px 0;line-height:1.3;}
+#tutorial progress {width:58%; accent-color:#49775c;height:10px;}#tutorial-skip {font-size:12px;padding:4px 7px;margin-left:7px;}
+#directional-caption {position:absolute;left:50%;bottom:106px;transform:translateX(-50%);background:#193c32ed;color:#fff2d4;padding:4px 9px;border-radius:5px;pointer-events:none;}
+#walk,#match-hud,#district-phone,#voice,#tutorial,#room-info,#directional-caption,#pause,#options-dialog {zoom:var(--hud-scale,1);}
+.distinct-colors #world {filter:url(#team-contrast);}
+.calm-motion *, .calm-motion *::before,.calm-motion *::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
+@media(max-height:740px){#options-dialog {max-height:92vh;} #tutorial {max-width:235px;bottom:65px;}}

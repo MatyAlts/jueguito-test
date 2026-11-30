@@ -1,7 +1,7 @@
 ﻿import * as T from "three";
 import type {SocialEvent} from "../../../packages/shared/src/social";
 
-export function createSocialCues(scene:T.Scene){
+export function createSocialCues(scene:T.Scene,volume=()=>1){
   const feed=document.getElementById("social-feed")!;
   const flags=new Map<string,{mesh:T.Group;expires:number}>();
   const ring=new T.TorusGeometry(.43,.055,6,28), arrow=new T.ConeGeometry(.15,.36,5);
@@ -9,7 +9,7 @@ export function createSocialCues(scene:T.Scene){
   let audio:AudioContext|undefined;
   function unlock(){audio??=new AudioContext();if(audio.state==="suspended")void audio.resume().catch(()=>{});}
   function vocal(event:SocialEvent){
-    if(!audio||audio.state!=="running"||!["cry","laugh","gesture"].includes(event.kind))return;
+    if(volume()<=0||!audio||audio.state!=="running"||!["cry","laugh","gesture"].includes(event.kind))return;
     const ctx=audio,n=event.character,cry=event.kind==="cry",laugh=event.kind==="laugh";
     const count=cry?2:laugh?3+(n%2):2;
     const base=[129,217,184,247,156,112,211,167][n]??150;
@@ -19,7 +19,7 @@ export function createSocialCues(scene:T.Scene){
       osc.type=n%3===0?"sawtooth":"triangle";formant.type="lowpass";formant.frequency.value=720+n*95;
       osc.frequency.setValueAtTime(base*(cry?1.5:laugh?1.05:.82)*(1+.15*(i%2)),start);
       osc.frequency.exponentialRampToValueAtTime(base*(cry?.72:laugh?.84:1.12),start+length);
-      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.07,start+.016);
+      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.07*volume(),start+.016);
       gain.gain.exponentialRampToValueAtTime(.0001,start+length);
       osc.connect(formant);formant.connect(gain);gain.connect(ctx.destination);
       osc.start(start);osc.stop(start+length+.015);osc.onended=()=>{osc.disconnect();formant.disconnect();gain.disconnect();};

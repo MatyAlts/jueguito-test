@@ -1,4 +1,4 @@
-﻿import { spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -88,7 +88,8 @@ function gate(number) {
     const sizes = assets.map(file => gzipSync(readFileSync(file)).length);
     const bytes = sizes.reduce((total, size) => total + size, 0);
     if (bytes >= 15_000_000) throw Error(`${bytes} B comprimidos exceden el presupuesto (< 15 MB).`);
-    return `${bytes} B gzip en ${assets.length} archivos de producción`;
+    const menu=suite(number,"tests/m7/menu.test.ts");
+    return `${bytes} B gzip en ${assets.length} archivos de producción, menú: ${menu}`;
   }
   const target = `tests/gates/G${number}.test.ts`;
   if (!ts.sys.fileExists(target)) throw Error(`Falta ${target}`);

@@ -1,9 +1,16 @@
 ﻿/// <reference types="vite/client" />
+import { createHighlights } from "./highlights/index";
+import {createSettings} from "./feel/settings";
+import {createTutorial} from "./feel/tutorial";
+import {applyViewSettings,roomFailure} from "./feel/view";
+import {createSoundscape} from "./feel/soundscape";
+import "./feel/style.css";
 import {builtinMaps} from "../../../packages/shared/src/maps";
 import {validateMap} from "../../../packages/shared/src/map-validation";
 import {NeighborhoodLayout} from "../../../packages/shared/src/layout";
 import type {BarrioMap} from "../../../packages/shared/src/workshop";
 import {createEditor} from "./workshop/editor";
+import {createRoomPanel} from "./room-panel";
 import { neighborhoodItems } from "../../../packages/shared/src/content/props";
 
 import * as T from "three";
@@ -32,6 +39,7 @@ import { createPopulation, propNames } from "./population";
 import { LocalPrediction } from "./prediction";
 import { SnapshotBuffer } from "./snapshots";
 import { createNeighborhood } from "./world";
+import { createRenderProbe } from "./performance";
 import "./style.css";
 
 function element<E extends HTMLElement>(id:string) { return document.getElementById(id) as E; }
@@ -48,7 +56,9 @@ function boot() {
   let staticMeshes=scene.children.filter(n=>n instanceof T.Mesh),mapKey=JSON.stringify(builtinMaps[0]);
   const population=createPopulation(scene);
   const layout=()=>activeLayout;
-  const social=createSocialCues(scene),district=createDistrictScene(scene),phone=createDistrictPanel();
+  const settings=createSettings(),tutorial=createTutorial(settings),sounds=createSoundscape(settings);
+  const effectsVolume=()=>settings.value.effects*(voice?.speaking ? .28 : 1);
+  const social=createSocialCues(scene,effectsVolume),district=createDistrictScene(scene,effectsVolume,sounds.announce),phone=createDistrictPanel(effectsVolume);
   let selfieUntil=0;
   const drawPlots=createPlots(scene,layout);
   const shop=createStore(scene,layout);
@@ -58,7 +68,9 @@ function boot() {
   drawPlots([],BASE_COMPLETE,-1); drawChoices([],-1);
   const camera=new T.PerspectiveCamera(54,1,.08,170);
   scene.add(camera);
+  applyViewSettings(settings,renderer,camera,scene);
   const casting=createCasting(camera);
+  const measureRender=createRenderProbe(renderer,scene,camera);
   camera.rotation.order="YXZ";
   camera.position.set(23,18,35); camera.lookAt(-4,.7,2);
   const buffer=new SnapshotBuffer();
@@ -68,6 +80,7 @@ function boot() {
   let room: Room | undefined, prediction: LocalPrediction | undefined;
   let latest:Snapshot | undefined, predicted:Vec3 | undefined;
   const faceCamera=createFaceCamera(), expressions=createExpressionController();
+  let roomPanel:ReturnType<typeof createRoomPanel>|undefined;
   let voice:VoicePanel|undefined, nextFaceAt=0, facePayload=quantizeFace({gazeX:0,gazeY:0,brow:0,mouth:0,emotion:0});
   let connected=false;
   let previous=performance.now(), budget=0, feedbackEnd=0;
@@ -82,7 +95,7 @@ function boot() {
     pauseMenu.hidden=false; hud.hidden=true;
     element("resume").focus();
   }
-  const controls=new Controls(canvas,feedback,pause,kind=>{if(connected)room?.send("social",{kind});});
+  const controls=new Controls(canvas,feedback,pause,kind=>{if(connected)room?.send("social",{kind});},settings);
   function resume() {
     if (!room) return;
     controls.enabled=true; pauseMenu.hidden=true; hud.hidden=false;
@@ -97,11 +110,18 @@ function boot() {
     try { await navigator.clipboard.writeText(location.href); field.textContent="¡Invitación copiada!"; }
     catch { field.textContent=location.href; }
   };
+  const highlights=createHighlights(canvas,camera,renderer,scene,team=>activeLayout.site(team),(state,actor,time)=>{
+    population.update(state,actor,true,time);
+    drawPlots(state.match?.houses??[],BASE_COMPLETE,actor.team,false,actor.position);
+  },pause);
   function receive(snapshot:Snapshot) {
     const local=snapshot.actors.find(actor=>actor.id===room?.sessionId);
     if (!local || !prediction) return;
+    highlights.receive(snapshot,performance.now());
     const first=!latest;
+    tutorial.update(snapshot,local,activeLayout);sounds.update(snapshot,local,activeLayout);
     phone.update(snapshot.district,local.id,snapshot.match?.round,{position:local.position,yaw:controls.yaw});
+    roomPanel?.update(snapshot);
     latest=snapshot; buffer.push(snapshot,performance.now());
     while (pending.length && pending[0].sequence<=local.acknowledged) pending.shift();
     prediction.syncConstruction(snapshot.match?.houses??[]);
@@ -160,7 +180,7 @@ function boot() {
     resumed.searchParams.delete("municipio");history.replaceState(null,"",resumed);
   }
   button.onclick=async()=>{
-    social.unlock();district.unlock();
+    social.unlock();district.unlock();sounds.unlock();
     button.disabled=true; status.textContent="Abriendo la tranquera…";
     try {
       await applyMap(chosen??builtinMaps[0]);
@@ -174,31 +194,33 @@ function boot() {
       room=code ? await client.joinById(code.toUpperCase(),options) : chosen ? await client.create("barrio",{...options,...(chosenCode?{mapCode:chosenCode}:{map:chosen})}) : await client.joinOrCreate("barrio",options);
       query.searchParams.set("sala",room.roomId); history.replaceState(null,"",query);
       element("invite-code").textContent="Invitá a tu pareja con el código "+room.roomId+".";
-      voice=new VoicePanel(room,debugNetwork,layout);
+      voice=new VoicePanel(room,debugNetwork,layout,settings);
       room.onMessage<BarrioMap>("map",data=>{void applyMap(validateMap(data)).catch(()=>feedback("No pudimos abrir el plano de esta sala."));});
       room.send("map-request",{});
-      room.onMessage<Snapshot>("snapshot",receive);
+      roomPanel=createRoomPanel(room,debugNetwork);
+      room.onMessage<Snapshot>("snapshot",s=>roomPanel?.schedule(()=>receive(s),true));
       room.onMessage<Clue>("clue-note",clue=>phone.note(clue));
       room.onMessage<SocialEvent>("social",event=>{
-        social.receive(event);population.signal(event);
+        social.receive(event);population.signal(event);if(["cry","laugh","gesture"].includes(event.kind))sounds.announce(event.text,event.position);
         if(event.actorId===room?.sessionId && ["gesture","cry","laugh"].includes(event.kind))selfieUntil=performance.now()+1200;
       });
       room.onMessage<string>("notice",message=>feedback(message));
       connected=true;
-      room.onDrop(()=>{voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
-      room.onReconnect(()=>{voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
-      room.onLeave(()=>{
-        voice?.dispose();faceCamera.dispose();phone.update(undefined,"");connected=false;
+      room.onDrop(()=>{roomPanel?.suspend();voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
+      room.onReconnect(()=>{roomPanel?.resume();voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
+      room.onLeave((code)=>{
+        roomPanel?.dispose();
+        tutorial.hide();sounds.dispose();voice?.dispose();faceCamera.dispose();phone.update(undefined,"");connected=false;
         controls.clear(); controls.enabled=false;
         for(const id of ["lobby","match-hud","appraisal"]) element(id).hidden=true;
         hud.hidden=true; info.hidden=true; pauseMenu.hidden=true; welcome.hidden=false;
-        status.textContent="Se cerró la sala. Actualizá para volver a entrar.";
+        status.textContent=code===4004?"La sala votó tu salida.":"Se cerró la sala. Actualizá para volver a entrar.";
         if(document.pointerLockElement) document.exitPointerLock();
       });
       welcome.hidden=true; info.hidden=false;
       controls.enabled=true; hud.hidden=false;
-    } catch {
-      status.textContent="No pudimos entrar. Revisá el código, la conexión y si queda lugar.";
+    } catch(error) {
+      status.textContent=roomFailure(error);
       button.disabled=false;
     }
   };
@@ -207,7 +229,7 @@ function boot() {
     camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
   }
   window.addEventListener("resize",resize); resize();
-  window.addEventListener("pagehide",()=>{ social.dispose();district.dispose();voice?.dispose();faceCamera.dispose(); if(room) void room.leave(); });
+  window.addEventListener("pagehide",()=>{ highlights.dispose();social.dispose();district.dispose();sounds.dispose();voice?.dispose();faceCamera.dispose(); if(room) void room.leave(); });
   renderer.setAnimationLoop(now=>{
     const dt=Math.min(.1,(now-previous)/1000); previous=now;
     const actor=latest?.actors.find(item=>item.id===room?.sessionId);
@@ -218,31 +240,32 @@ function boot() {
       if (connected) budget+=dt;
       while(budget>=1/30) {
         budget-=1/30;
-        const input=controls.next(); input.face=facePayload;room.send("input",input); pending.push(input);
+        const input=controls.next();sounds.action(input); input.face=facePayload;roomPanel?.schedule(()=>room?.send("input",input),false); pending.push(input);
         if (pending.length>90) pending.shift();
         if (actor.downUntil<=latest.tick) predicted=prediction.step(input,1/30);
       }
       const state=buffer.sample(now)!;
       view.lerp(predicted,1-Math.exp(-dt*22));
       const own={...actor,position:view,yaw:controls.yaw,face};
+      sounds.frame(own,voice?.speaking??false);
       const selfie=controls.keys.has("KeyQ")||now<selfieUntil;
       social.update(now);
       population.update(state,own,selfie,now/1000);
       if(debugNetwork) Object.assign(window,{vecinosNetwork:{
         selfId:actor.id,rendered:{x:view.x,y:view.y,z:view.z},players:Object.fromEntries(state.actors.map(a=>[a.id,{...a.position}])),
-        mapName:activeLayout.map?.name,tick:latest.tick,acknowledged:actor.acknowledged,faces:Object.fromEntries(state.actors.map(a=>[a.id,{...a.face}])),
+        fov:camera.fov,pixelRatio:renderer.getPixelRatio(),yaw:own.yaw,pitch:controls.pitch,audio:sounds.stats(),mapName:activeLayout.map?.name,tick:latest.tick,acknowledged:actor.acknowledged,faces:Object.fromEntries(state.actors.map(a=>[a.id,{...a.face}])),
       }});
       const down=actor.downUntil>latest.tick;
       if (selfie) {
         camera.position.set(view.x-Math.sin(controls.yaw)*2.4,view.y+1.8,view.z-Math.cos(controls.yaw)*2.4);
         camera.lookAt(view.x,view.y+1.42,view.z);
       } else {
-        camera.position.set(view.x,view.y+(down?.67:1.62),view.z);
-        camera.rotation.set(controls.pitch,controls.yaw,down?.37:0);
+        camera.position.set(view.x,view.y+(down&&!settings.value.calm?.67:1.62),view.z);
+        camera.rotation.set(controls.pitch,controls.yaw,down&&!settings.value.calm?.37:0);
       }
       const districtHint=district.frame(latest,own,now,dt),shopHint=shop(latest,own,now,dt);
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
-      weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id);
+      weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id,settings.value.calm);
       const charge=element<HTMLProgressElement>("charge");
       charge.hidden=!controls.charging || !latest.props.some(prop=>prop.holder===own.id || prop.partner===own.id);
       if (controls.charging) charge.value=Math.min(1,(now-controls.chargedAt)/1000);
@@ -255,7 +278,9 @@ function boot() {
       }
     }
     casting.frame(!welcome.hidden,now);
-    renderer.render(scene,camera);
+    renderer.render(scene,highlights.frame(now));
+    highlights.afterRender();
+    measureRender(latest);
   });
   const sharedCode=new URL(location.href).searchParams.get("mapa");
   if(sharedCode){
@@ -265,11 +290,14 @@ function boot() {
 }
 try {
   if (matchMedia("(pointer: coarse) and (max-width: 850px)").matches) {
-    status.textContent="Para jugar necesitás una computadora con teclado y mouse.";
+    for(const item of welcome.querySelectorAll("select, label, details, input, button"))(item as HTMLElement).hidden=true;
+    status.textContent="Para jugar necesitás una computadora con teclado y mouse. Abrí este mismo link desde el escritorio.";
   } else boot();
 } catch {
   status.textContent="El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
 }
+
+
 
 
 
