@@ -118,3 +118,7 @@ Faltan la repetición, tapa descargable, audio, tutorial, accesibilidad y modera
 ### Evidencia parcial M7
 
 Tres clientes verificaron que dos votos distintos expulsan al tercero y los demás permanecen conectados. El nombre ofensivo de prueba apareció reemplazado por Vecino. El menú de producción se habilitó en 1655 ms en un navegador nuevo. Primera medición G10 a 1080p con ocho actores y cuatro obras completas: 286 dibujos, 120588 triángulos; tras diez revanchas, heap 14,19 a 14,74 MiB, 45 texturas estables. Se está repitiendo con los últimos efectos y materiales. FPS, percepción del audio y diversión siguen en PLAYTEST.md.
+
+## Entrega completada
+
+M7 y M0–M7 cerrados. El clon limpio de 86eeb4e inició una partida desde los comandos del README. G1–G11 pasaron con exit 0 después del último cambio de código. Salida completa en VERIFICACION-FINAL.txt; tabla, resultados y limitaciones en INFORME-FINAL.md. El revisor final de contexto nuevo dejó cero blocker, cero major y dos detalles menores de atajos. Se abrieron las capturas finales en ambos tamaños. Para reproducir: npm install, npm run dev o npm run verify. El playtest de personas está en PLAYTEST.md.

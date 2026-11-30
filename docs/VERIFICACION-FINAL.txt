@@ -1,0 +1,402 @@
+
+> vecinos-en-obra@0.1.0 verify
+> node scripts/verify.mjs
+
+
+[G1] Tipos estrictos, lint y reglas
+
+> vecinos-en-obra@0.1.0 typecheck
+> tsc --noEmit
+
+
+> vecinos-en-obra@0.1.0 lint
+> eslint apps packages tests
+
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+ ✓ tests/rules/intent.test.ts (22 tests) 12ms
+ ✓ tests/rules/district-target.test.ts (1 test) 5ms
+ ✓ tests/rules/media.test.ts (4 tests) 9ms
+ ✓ tests/rules/dialogue.test.ts (3 tests) 75ms
+ ✓ tests/rules/match.test.ts (12 tests) 44ms
+ ✓ tests/rules/map-validation.test.ts (4 tests) 60ms
+ ✓ tests/rules/shop.test.ts (3 tests) 73ms
+ ✓ tests/rules/camera-expression.test.ts (1 test) 6ms
+ ✓ tests/rules/carry.test.ts (1 test) 410ms
+   ✓ two carriers share a beam and travel faster than a solo carrier  407ms
+ ✓ tests/rules/physics.test.ts (5 tests) 649ms
+   ✓ authoritative neighborhood physics > keeps the actor outside Tito when walking into the shop  514ms
+ ✓ tests/rules/interpolation.test.ts (2 tests) 6ms
+ ✓ tests/rules/moderation.test.ts (1 test) 8ms
+ ✓ tests/rules/guest.test.ts (1 test) 8ms
+ ✓ tests/rules/construction.test.ts (2 tests) 1083ms
+   ✓ requires physical pickups and deliveries by visible bots in every quadrant  835ms
+ ✓ tests/rules/yard-route.test.ts (1 test) 496ms
+   ✓ reaches the corrugated roof from the street across three pallet stacks  494ms
+ ✓ tests/rules/district.test.ts (5 tests) 1393ms
+   ✓ rotates the complete event deck with effective blackouts, physical deliveries, sales and audible vendors  1367ms
+ ✓ tests/rules/bot-neighbors.test.ts (1 test) 3096ms
+   ✓ bots buy goods, install a sabotage and help repair a house during an actual match  3094ms
+
+ Test Files  17 passed (17)
+      Tests  69 passed (69)
+   Start at  18:31:58
+   Duration  6.16s (transform 2.98s, setup 0ms, collect 8.95s, tests 7.43s, environment 6ms, prepare 7.06s)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G1.json
+
+[G2] Build y descarga inicial
+
+> vecinos-en-obra@0.1.0 build
+> npm run build --workspaces --if-present
+
+
+> @vecinos/client@0.1.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 136 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      5.50 kB │ gzip:     2.15 kB
+dist/assets/vision_wasm_internal-2YG4Fpjw.js       336.62 kB
+dist/assets/vision_wasm_internal-566nrFcK.wasm  14,665.71 kB │ gzip: 4,219.81 kB
+dist/assets/index-BjuASv4A.css                      12.98 kB │ gzip:     3.92 kB
+dist/assets/camera-detector-WM3XzBVJ.js            152.87 kB │ gzip:    45.04 kB
+dist/assets/index-D9mFroBa.js                    5,270.19 kB │ gzip: 1,940.76 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 795ms
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/m7/menu.test.ts > enables the production lobby entrance in under five seconds on a fresh page
+Menú de producción listo en 1649 ms
+
+ ✓ tests/m7/menu.test.ts (1 test) 2457ms
+   ✓ enables the production lobby entrance in under five seconds on a fresh page  2456ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  18:32:07
+   Duration  3.49s (transform 79ms, setup 0ms, collect 517ms, tests 2.46s, environment 0ms, prepare 212ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G2.json
+
+[G3] Regresiones del prototipo
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G3.test.ts > renders readable names on both sides and actor-relative gaze
+{
+  front: 0.9993299832495812,
+  back: 0.9993299832495812,
+  left: 280.407288029367,
+  right: 228.66401643737717,
+  actorMoved: true,
+  observerChangedActor: false,
+  neighborChanged: false
+}
+
+ ✓ tests/gates/G3.test.ts (4 tests) 4620ms
+   ✓ renders readable names on both sides and actor-relative gaze  2610ms
+   ✓ server ignores positional fields while continuing to honor valid input  530ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  18:32:12
+   Duration  5.93s (transform 143ms, setup 0ms, collect 809ms, tests 4.62s, environment 0ms, prepare 144ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G3.json
+
+[G4] Ocho jugadores y revancha
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G4.test.ts > plays a real slow-motion clip, exports a silent video on request and downloads the photographed front page
+Cámara chusma {
+  tapaPNG: 298175,
+  coloresEnFoto: 1960,
+  videoWebM: 1925462,
+  video: { width: 1366, height: 768, time: 0.0448 },
+  pistas: [ [ 'video' ] ]
+}
+
+stdout | tests/gates/G4.test.ts > eight browser players move, finish the short match and request a rematch
+8/8 clientes, tasación coincidente, ocho pedidos de revancha, ronda 2, errores de consola: 0
+
+ ✓ tests/gates/G4.test.ts (7 tests) 116103ms
+   ✓ applies and remembers input, graphics and audio options during normal play  8433ms
+   ✓ guides the first wall for 60–90 match seconds and lets a neighbor skip or restart  19173ms
+   ✓ explains the desktop requirement on a touch phone  1776ms
+   ✓ plays a real slow-motion clip, exports a silent video on request and downloads the photographed front page  35670ms
+   ✓ removes the voted neighbor while the other clients retain the room  1050ms
+   ✓ eight browser players move, finish the short match and request a rematch  49997ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  18:32:18
+   Duration  117.31s (transform 108ms, setup 0ms, collect 711ms, tests 116.10s, environment 0ms, prepare 139ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G4.json
+
+[G5] Latencia y reconexión
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G5.test.ts > reconciles two real clients over an impaired link and resumes the same seat after a TCP cut
+Velocidades [
+  [ 'Anfitrión', 0.0000023973220777406823, 4.819972038269043, 116 ],
+  [ 'Testigo', 0.0000023974400846782373, 4.819976329803467, 75 ],
+  [ 'Municipio', 3.1809680706677704e-15, 1.7761818170547485, 15 ],
+  [ 'Vecino 4', 0.0003165258385706693, 4.7603254318237305, 15 ],
+  [ 'Vecino 5', 0.6248365640640259, 4.779330730438232, 15 ],
+  [ 'Vecino 6', 1.2391295433044434, 4.6580047607421875, 15 ],
+  [ 'Vecino 7', 1.832498550415039, 4.458046913146973, 15 ],
+  [ 'Vecino 8', 2.394977331161499, 4.18290901184082, 15 ]
+]
+
+stdout | tests/gates/G5.test.ts > reconciles two real clients over an impaired link and resumes the same seat after a TCP cut
+Tráfico TCP en partida {
+  bytesPerSecond: [ 17239, 17240 ],
+  seconds: 5.084384100000001,
+  peakMovingActors: 8,
+  negotiatedDeflate: true
+}
+
+stdout | tests/gates/G5.test.ts > reconciles two real clients over an impaired link and resumes the same seat after a TCP cut
+Anfitrión [Colyseus reconnection]: ⏳ will retry in 0.2 seconds...
+
+stdout | tests/gates/G5.test.ts > reconciles two real clients over an impaired link and resumes the same seat after a TCP cut
+Anfitrión [Colyseus reconnection]: 🔄 Re-establishing sessionId 'MzMmh-447' with roomId 'LVW5VA'... (attempt 1 of 15)
+
+stdout | tests/gates/G5.test.ts > reconciles two real clients over an impaired link and resumes the same seat after a TCP cut
+Anfitrión [Colyseus reconnection]: ✅ reconnection successful!
+
+stdout | tests/gates/G5.test.ts > reconciles two real clients over an impaired link and resumes the same seat after a TCP cut
+G5 {
+  actor: 'MzMmh-447',
+  RTTms: 156,
+  upMs: 77.00685530303028,
+  downMs: 79.07847956521731,
+  rangeUp: [ 51.65239999999994, 101.41349999999966 ],
+  bytesPerSecond: [ 17239, 17240 ],
+  finalErrorMeters: 0.0031560868264408895,
+  connections: 2,
+  negotiatedDeflate: true,
+  peakMovingActors: 8,
+  reconnectionTokenObserved: true
+}
+
+ ✓ tests/gates/G5.test.ts (1 test) 14500ms
+   ✓ reconciles two real clients over an impaired link and resumes the same seat after a TCP cut  14498ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  18:34:16
+   Duration  15.45s (transform 82ms, setup 0ms, collect 576ms, tests 14.50s, environment 0ms, prepare 154ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G5.json
+
+[G6] Balance de 200 partidas
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G6.test.ts > completes 200 seeded standard matches with eight physical bots and fair appraisals
+G6 | 200 semillas | casa mínima 200/200 | victorias por parcela 43, 54, 54, 49
+
+ ✓ tests/gates/G6.test.ts (1 test) 149268ms
+   ✓ completes 200 seeded standard matches with eight physical bots and fair appraisals  149267ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  18:34:32
+   Duration  149.74s (transform 66ms, setup 0ms, collect 84ms, tests 149.27s, environment 0ms, prepare 162ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G6.json
+
+[G7] Sabotajes y contramedidas
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+ ✓ tests/gates/G7.test.ts (64 tests) 201ms
+
+ Test Files  1 passed (1)
+      Tests  64 passed (64)
+   Start at  18:37:03
+   Duration  1.11s (transform 203ms, setup 0ms, collect 512ms, tests 201ms, environment 0ms, prepare 139ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G7.json
+
+[G8] Voz y boca remota
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G8.test.ts > carries microphone samples and a synchronized mouth over WebRTC, spatializes received audio and permits play without a mic
+G8 WebRTC {
+  near: {
+    distance: 5.050872126856491,
+    in: 0.08139822545521275,
+    out: 0.02396269742212793,
+    mouth: 0.694083694083694,
+    occluded: false
+  },
+  far: {
+    distance: 14.988474548569307,
+    in: 0.09894230586776423,
+    out: 0.0053112663843607666,
+    mouth: 0.7611832611832612,
+    occluded: false
+  },
+  wall: {
+    distance: 4.861756677915761,
+    in: 0.11310661493072233,
+    out: 0.008736223549962634,
+    mouth: 0.8896103896103899,
+    occluded: true
+  },
+  muted: {
+    distance: 4.861756677915759,
+    in: 0.00005872412555062,
+    out: 0.000004896716219064896,
+    mouth: 0,
+    occluded: true
+  },
+  receivedPackets: 3,
+  quantizedSnapshots: 429,
+  denialKeptGamePlayable: true
+}
+
+stdout | tests/gates/G8.test.ts > delivers a contextual world ping and quick phrases with both microphones denied
+G8 sin micrófono {
+  ping: [ -0.0005426187999546528, 0.15983274579048157, 6.502927303314209 ],
+  receivedPhrases: [ '¡Mis ruleros!', 'Venite que te explico.' ]
+}
+
+ ✓ tests/gates/G8.test.ts (3 tests) 43408ms
+   ✓ loads the local face reader only with consent and stops its only media track  5701ms
+   ✓ carries microphone samples and a synchronized mouth over WebRTC, spatializes received audio and permits play without a mic  29129ms
+   ✓ delivers a contextual world ping and quick phrases with both microphones denied  8576ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  18:37:04
+   Duration  44.46s (transform 106ms, setup 0ms, collect 683ms, tests 43.41s, environment 0ms, prepare 157ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G8.json
+
+[G9] Editor y galería
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G9.test.ts > authors, publishes, downloads, shares and plays the edited layout and trigger via the municipality editor
+G9 {
+  barrio: 'Pasaje del ladrillo zurdo',
+  codigo: 'ED0AE06F',
+  piezas: 20,
+  pared: 'wall-1',
+  spawn: [ -5, 24 ],
+  detenidoEnZ: 18.722063636535296,
+  anuncio: '¡Pasaste por la pared del ladrillo zurdo!'
+}
+
+ ✓ tests/gates/G9.test.ts (2 tests) 11548ms
+   ✓ authors, publishes, downloads, shares and plays the edited layout and trigger via the municipality editor  10751ms
+   ✓ rejects invalid maps at the public gallery boundary without publishing an entry  796ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  18:37:49
+   Duration  12.54s (transform 129ms, setup 0ms, collect 615ms, tests 11.55s, environment 0ms, prepare 135ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G9.json
+
+[G10] Render y memoria
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G10.test.ts > renders ten demanding views of four completed plots, eight players and an active neighborhood event
+Escena 1080p {"casas":[12,14,14,14],"actores":8,"evento":"raffle","vistas":10,"calls":201,"triangles":119592}
+
+stdout | tests/gates/G10.test.ts > stabilizes collected heap and resident WebGL resources through ten actual rematches
+Diez revanchas, heap pos-GC MiB [
+  14.38, 14.91, 14.92,
+  15.03, 15.14, 15.14,
+  15.07, 15.11, 15.18,
+  15.15,  15.2
+] memoria de respaldo MiB [
+  19.52, 19.98, 19.99,
+  19.98, 19.98, 19.98,
+  19.97, 19.97, 19.98,
+  19.97, 19.97
+] geometrías [
+  105, 108, 109, 111,
+  111, 111, 111, 111,
+  111, 111, 111
+] texturas [
+  47, 47, 47, 47, 47,
+  47, 47, 47, 47, 47,
+  47
+]
+
+ ✓ tests/gates/G10.test.ts (2 tests) 195494ms
+   ✓ renders ten demanding views of four completed plots, eight players and an active neighborhood event  127652ms
+   ✓ stabilizes collected heap and resident WebGL resources through ten actual rematches  67841ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  18:38:03
+   Duration  196.33s (transform 75ms, setup 0ms, collect 469ms, tests 195.49s, environment 0ms, prepare 144ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G10.json
+
+[G11] Contenido alcanzable
+
+ RUN  v3.2.7 C:/Users/matut/AppData/Local/Temp/vecinos-entrega-JDAQxs
+
+stdout | tests/gates/G11.test.ts > shows fifteen different neighborhood events and lets a player read the neighborhood phone
+Eventos observados desde el celular y el barrio: street-party, pigeons, dog, delivery, gas, assembly, raffle, sharpener, rain, truck, icecream, sale, blackout, zonda, siesta
+
+stdout | tests/gates/G11.test.ts > counts distinct authored content and checks every mystery has discoverable steps
+Contenido original {
+  personajes: 8,
+  sabotajes: 18,
+  eventos: 15,
+  misterios: 5,
+  frases: 320
+}
+
+stdout | tests/gates/G11.test.ts > ships distinct, playable neighborhoods that pass the same validator as the editor and server
+Barrios jugables [
+  { nombre: 'Pasaje del Ombú', piezas: 19, disparadores: 1 },
+  { nombre: 'La Rotonda', piezas: 19, disparadores: 1 }
+]
+
+ ✓ tests/gates/G11.test.ts (3 tests) 36322ms
+   ✓ shows fifteen different neighborhood events and lets a player read the neighborhood phone  36148ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  18:41:20
+   Duration  38.49s (transform 199ms, setup 0ms, collect 1.59s, tests 36.32s, environment 0ms, prepare 342ms)
+
+JSON report written to C:/Users/matut/AppData/Local/Temp/vecinos-verify-iYz1mN/G11.json
+
+Gate | Estado | Medición
+G1: PASS | 69 pruebas aprobadas
+G2: PASS | 9561713 B gzip en 8 archivos de producción, menú: 1 pruebas aprobadas
+G3: PASS | 4 pruebas aprobadas
+G4: PASS | 7 pruebas aprobadas
+G5: PASS | 1 pruebas aprobadas
+G6: PASS | 1 pruebas aprobadas
+G7: PASS | 64 pruebas aprobadas
+G8: PASS | 3 pruebas aprobadas
+G9: PASS | 2 pruebas aprobadas
+G10: PASS | 2 pruebas aprobadas
+G11: PASS | 3 pruebas aprobadas
