@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+﻿import { batchNeighborhood } from "./batch-neighborhood";
+import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export function createNeighborhood() {
@@ -69,15 +70,13 @@ export function createNeighborhood() {
       for (const offset of [-.8,.8]) block(.15,.62,.5,0x5d7465,x+side*1.8+offset,.3,z);
     }
   }
-  const teams = [0xde765a,0x709dad,0xdda84e,0x9d83a2];
   for (let i=0;i<4;i++) {
     const x = i%2 ? 15 : -15, z = i<2 ? -14 : 14;
     block(15,.35,13,0xdac198,x,.1,z);
-    block(8,2.6,5,teams[i]!,x,1.53,z);
-    const roof = prop(new T.ConeGeometry(5.7,2.3,4),0xa15e46,x,3.93,z);
-    roof.rotation.y=Math.PI/4; roof.scale.z=.76;
-    block(1.5,2,.18,0x416e63,x,1.27,z+2.52);
-    block(1.4,1,.18,0xece1ba,x+2.4,1.9,z+2.52);
+    const depotX=i%2?9:-9, depotZ=i<2?-6:6;
+    block(3.8,.1,2.1,0xa4815c,depotX+.65,.02,depotZ);
+    block(.12,1.8,.12,0x856545,depotX-.95,.9,depotZ-.9);
+    sign("Corralón",2.05,.54,depotX-.95,1.97,depotZ-.82);
     for(let p=0;p<6;p++) block(.23,1,.24,0xf1d8a2,x-6+p*2,.7,z-5.6);
     block(10.4,.16,.2,0xeed5a0,x-1,.83,z-5.6);
   }
@@ -88,6 +87,10 @@ export function createNeighborhood() {
     const crown = prop(new T.IcosahedronGeometry(2+i%3*.25,0),i%2 ? 0x739857 : 0x608f6b,x,3.65,z);
     crown.scale.y=1.25;
   }
+  batchNeighborhood(scene);
   return scene;
 }
+
+
+
 

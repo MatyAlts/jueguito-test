@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = 1;
+﻿export const PROTOCOL_VERSION = 1;
 export type Phase = "lobby" | "morning" | "afternoon" | "night" | "appraisal";
 export interface Vec3 { x: number; y: number; z: number }
 export interface Face { gazeX: number; gazeY: number; mouth: number; emotion: number }
@@ -15,6 +15,7 @@ export interface InputIntent {
 export interface ActorState {
   id: string;
   name: string;
+  bot?: boolean;
   team: number;
   position: Vec3;
   velocity: Vec3;
@@ -24,8 +25,20 @@ export interface ActorState {
   downUntil: number;
 }
 export interface Rotation extends Vec3 { w: number }
-export interface PropState { rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }
+export interface PropState { material?:string; rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }
+export interface HouseState {
+  team:number; money:number; built:number; power:boolean; water:boolean; door:boolean; guests:number;
+  score:number; damage:number; fines:number; secrets:number; style:number; rooms:string[];
+}
+export interface GuestState { team:number; position:Vec3; yaw:number; inside:boolean }
+export interface MatchState {
+  guest?:GuestState;
+  phase:Phase; elapsed:number; duration:number; houses:HouseState[]; winner:number|null;
+  party:{team:number; ends:number}|null; round:number; headline:string;
+}
 export interface Snapshot {
+  hostId?:string;
+  match?: MatchState;
   props: PropState[];
   tick: number;
   phase: Phase;
@@ -52,5 +65,8 @@ export function isInputIntent(value: unknown): value is InputIntent {
     && typeof value.sprint === "boolean" && typeof value.jump === "boolean"
     && (value.action === "none" || value.action === "grab" || value.action === "charge" || value.action === "throw");
 }
+
+
+
 
 

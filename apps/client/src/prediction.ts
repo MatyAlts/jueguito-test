@@ -1,4 +1,4 @@
-import type { InputIntent, Vec3 } from "../../../packages/shared/src/protocol";
+﻿import type { InputIntent, Vec3 } from "../../../packages/shared/src/protocol";
 import { NeighborhoodPhysics } from "../../../packages/shared/src/physics";
 
 export class LocalPrediction {
@@ -8,6 +8,9 @@ export class LocalPrediction {
   }
   static async create() {
     return new LocalPrediction(await NeighborhoodPhysics.create());
+  }
+  syncConstruction(houses: readonly {team:number;built:number}[]) {
+    this.simulation.syncConstruction(houses);
   }
   reset(position: Vec3, velocityY = 0) {
     this.elapsed = 0;
@@ -24,3 +27,4 @@ export class LocalPrediction {
   }
   dispose() { this.simulation.dispose(); }
 }
+

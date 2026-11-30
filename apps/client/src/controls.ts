@@ -51,6 +51,8 @@ export class Controls {
     window.addEventListener("blur",() => this.clear());
     window.addEventListener("mousemove",event => {
       if (!this.enabled) return;
+      if (!document.pointerLockElement && !this.keys.has("KeyQ") && !this.keys.has("KeyE")
+        && (event.target !== canvas || event.buttons === 0)) return;
       if (this.keys.has("KeyQ")) {
         this.cursorX=limit(this.cursorX+event.movementX,-80,80);
         this.cursorY=limit(this.cursorY+event.movementY,-80,80);
@@ -100,5 +102,6 @@ export class Controls {
     return intent;
   }
 }
+
 
 

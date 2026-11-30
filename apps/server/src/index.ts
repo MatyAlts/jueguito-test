@@ -10,7 +10,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 const server = defineServer({
   greet: false,
-  transport: new WebSocketTransport({ maxPayload: 8192 }),
+  transport: new WebSocketTransport({ maxPayload: 8192, perMessageDeflate: { threshold: 256, zlibDeflateOptions: { level: 3 } } }),
   rooms: { barrio: defineRoom(NeighborhoodRoom) },
   routes: createRouter({
     health: createEndpoint("/health", { method: "GET" }, async (ctx) =>
@@ -21,3 +21,6 @@ const server = defineServer({
 
 await server.listen(port, "0.0.0.0");
 console.log(`Vecinos en Obra escucha en el puerto ${port}.`);
+
+
+

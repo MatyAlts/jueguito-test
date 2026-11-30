@@ -44,3 +44,24 @@ M1 cerrado. Segunda revisión independiente con dos clientes: cero blocker y cer
 ## M2 en curso
 
 El siguiente criterio es terminar una partida y pedir revancha en la interfaz normal con bots. Primero integrar el modelo de obra, el reloj de fases, la inauguración y la tasación en la sala.
+
+### Evidencia parcial M2
+
+- Motor de obra y tasación: 12 pruebas. Campana a los 540 s y cierre más temprano a los 630 s en estándar. En modo corto la escala es 10/16. Quitar la luz al final cancela el bono.
+- G3 pasó con cuatro pruebas que incluyen la lectura de nombres desde lados opuestos, la mirada propia y el rechazo de posiciones enviadas por un cliente SDK.
+- G4: ocho ventanas entraron, jugaron, recibieron la misma tasación y pidieron revancha. Se observó la ronda 2 sin errores de consola. Se aisló Vite de los cambios de archivos durante el test.
+- Se probaron partidas completas de navegador con siete bots y un reloj acelerado exclusivamente en servidor de test. Capturas de mañana y tasación en docs/capturas/M2-*.
+- G5 inicial midió 96786 B/s. Se habilitó compresión negociada de WebSocket. La ampliación de la prueba detectó una ráfaga de entradas acumuladas al reconectar. Falta cerrar la reparación y repetir con el umbral original.
+- Revisión M2 en curso. Las observaciones de estilos, ciclo nocturno y comentarios de tasación están en corrección.
+
+#### Correcciones verificadas de M2
+
+G5 volvió a medir tras habilitar compresión y descartar intenciones obsoletas durante desconexión. Observó RTT 162 ms, 8640 B/s, reconexión con token, la misma identidad y error final 0,0032 m. G4 volvió a pasar después de exigir movimiento visible de cada uno de los ocho jugadores. Hubo una tasación común, ocho pedidos y segunda ronda en 47,8 s de prueba.
+
+Se agregó luz nocturna y linterna, inspección casa por casa, comentarios por rubro, estilos estructuralmente diferenciados, marcas físicas de elección de obra, hueco resaltado y visita visible de Doña Porota. Un test comprueba su recorrido, espera ante puerta cerrada y entrada efectiva. Las 48 pruebas de reglas y G3 pasaron juntas. Una simulación estándar con ocho bots y física a 30 Hz terminó con [28,29,28,29] aportes y cuatro casas mínimas completas. Falta confirmación final del revisor de M2.
+
+M2 cerrado. Revisión fresca final en Chrome: cero blocker, major y minor abiertos de los reportados. El revisor observó 78/78/78/65 puntos, desempate, revancha y reinicio a $28 y 0/12. La prueba de huésped y las pruebas de reglas cubren la fiesta. G5 final con ocho actores en movimiento simultáneo registró 9366 B/s, RTT 160 ms, 3,2 mm de error al recuperar la conexión.
+
+## M3 en curso
+
+Integrar sabotajes con aviso y contramedida, compras y timba física en Súper Tito, reglas de inmunidad y balance de 200 partidas.

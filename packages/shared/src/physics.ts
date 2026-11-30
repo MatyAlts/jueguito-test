@@ -24,10 +24,13 @@ interface PropBody {
   holder: string | null;
   thrownBy: string | null;
   activeUntil: number;
+  material?: string;
+  depot?: Vec3;
 }
 
 export class NeighborhoodPhysics {
   private readonly world = new RAPIER.World({ x: 0, y: movement.gravity, z: 0 });
+  private readonly walls = new Map<string,RAPIER.Collider>();
   private readonly events = new RAPIER.EventQueue(true);
   private readonly actors = new Map<string, ActorBody>();
   private readonly objects = new Map<string, PropBody>();
@@ -60,6 +63,78 @@ export class NeighborhoodPhysics {
         .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),body);
       this.objects.set(kind+"-"+i,{body,kind,holder:null,thrownBy:null,activeUntil:0});
     }
+  }
+
+  syncConstruction(houses: readonly {team:number;built:number}[]) {
+    for (const {team,built} of houses) {
+      const x = team%2 ? 15 : -15, z = team<2 ? -14 : 14;
+      const segments = [
+        [4,x,1.78,z-2.44,8,2.7,.18], [5,x-3.95,1.78,z,.18,2.7,5],
+        [6,x+3.95,1.78,z,.18,2.7,5], [12,x,1.5,z+2.5,1.48,2.14,.16],
+      ];
+      for (const [at,cx,cy,cz,w,h,d] of segments) {
+        const key = team+"-"+at, collider = this.walls.get(key);
+        if (built >= at && !collider) {
+          this.walls.set(key,this.world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(cx,cy,cz)));
+        } else if (built < at && collider) {
+          this.world.removeCollider(collider,true);
+          this.walls.delete(key);
+        }
+      }
+    }
+  }
+
+  stockMaterials() {
+    for (let team = 0; team < 4; team++) for (let slot = 0; slot < 2; slot++) {
+      const id = `material-${team}-${slot}`;
+      const depot = { x: (team % 2 ? 9 : -9) + slot * 1.3, y: 0.4, z: team < 2 ? -6 : 6 };
+      const previous = this.objects.get(id);
+      if (previous) {
+        previous.material = "cemento";
+        this.resetProp(previous, depot);
+        continue;
+      }
+      const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(depot.x, depot.y, depot.z).setCcdEnabled(true));
+      this.world.createCollider(RAPIER.ColliderDesc.cuboid(.36,.23,.28).setMass(2.5)
+        .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
+      this.objects.set(id, { body, kind: "brick", material: "cemento",
+        holder: null, thrownBy: null, activeUntil: 0, depot });
+    }
+  }
+
+  private resetProp(prop: PropBody, position: Vec3) {
+    prop.holder = null;
+    prop.thrownBy = null;
+    prop.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    prop.body.collider(0).setSensor(false);
+    prop.body.setTranslation(position, true);
+    prop.body.setLinvel(zero, true);
+    prop.body.setAngvel(zero, true);
+  }
+
+  supply(team: number, requested: string) {
+    for (const slot of [0, 1]) {
+      const p = this.objects.get(`material-${team}-${slot}`);
+      if (!p || p.holder || !p.depot || p.material === requested) continue;
+      const pos = p.body.translation();
+      if (Math.hypot(pos.x-p.depot.x,pos.z-p.depot.z) < 2.5) p.material = requested;
+    }
+  }
+
+  held(id: string) {
+    for (const p of this.objects.values()) {
+      if (p.holder === id) return { kind: p.kind, material: p.material ?? (p.kind === "brick" ? "ladrillos" : undefined) };
+    }
+  }
+
+  deliver(id: string): boolean {
+    for (const prop of this.objects.values()) {
+      if (prop.holder !== id || prop.kind !== "brick") continue;
+      this.resetProp(prop, prop.depot ?? { x: 0, y: .4, z: 6.5 });
+      return true;
+    }
+    return false;
   }
 
   addActor(id:string, position:Vec3) {
@@ -112,7 +187,7 @@ export class NeighborhoodPhysics {
   }
 
   props():PropState[] {
-    return Array.from(this.objects,([id,p])=>({id,kind:p.kind,holder:p.holder,position:{...p.body.translation()},rotation:{...p.body.rotation()}}));
+    return Array.from(this.objects,([id,p])=>({id,kind:p.kind,material:p.material,holder:p.holder,position:{...p.body.translation()},rotation:{...p.body.rotation()}}));
   }
 
   private hand(actor:ActorBody):Vec3 {
@@ -222,6 +297,9 @@ export class NeighborhoodPhysics {
 
   dispose() { this.events.free(); this.world.free(); }
 }
+
+
+
 
 
 

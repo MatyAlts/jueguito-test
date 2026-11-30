@@ -18,6 +18,8 @@ export function createPopulation(scene: T.Scene) {
     bucket: new T.CylinderGeometry(.34,.24,.58,12),
     ball: new T.IcosahedronGeometry(.36,1),
   };
+  const parcelColors:Record<string,number>={cemento:0x9c9e97,ladrillos:0xb45135,madera:0xa8794b,tejas:0xc87847,caños:0x78a298,cables:0x5c6467,pintura:0xc689a3};
+  const parcels = Object.fromEntries(Object.entries(parcelColors).map(([key,color])=>[key,new T.MeshStandardMaterial({color})]));
   function update(state: Snapshot, local: ActorState, selfie: boolean, seconds: number) {
     for (const [id,avatar] of avatars) {
       if (!state.actors.some(actor => actor.id === id)) {
@@ -47,6 +49,7 @@ export function createPopulation(scene: T.Scene) {
         mesh = new T.Mesh(shapes[prop.kind],materials[prop.kind]);
         scene.add(mesh); loose.set(prop.id,mesh);
       }
+      if(prop.material) mesh.material=parcels[prop.material.toLowerCase()]??materials.brick;
       mesh.position.copy(prop.position);
       mesh.quaternion.copy(prop.rotation);
       if (prop.holder === local.id) {
@@ -66,9 +69,11 @@ export function createPopulation(scene: T.Scene) {
     for (const prop of loose.values()) scene.remove(prop);
     for (const material of Object.values(materials)) material.dispose();
     for (const shape of Object.values(shapes)) shape.dispose();
+    for (const material of Object.values(parcels)) material.dispose();
   }
   return { update, closest, dispose };
 }
+
 
 
 

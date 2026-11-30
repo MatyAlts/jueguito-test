@@ -1,0 +1,44 @@
+﻿import * as T from "three";
+import type { HouseState, Phase } from "../../../packages/shared/src/protocol";
+import { plotPosition } from "./plots";
+
+const weather = {
+  lobby:[0xc1e0db,0xffedca,2.3,2,.009],
+  morning:[0xc1e0db,0xffedca,2.3,2,.009],
+  afternoon:[0xf3b99a,0xffbd79,1.95,1.45,.013],
+  night:[0x29334c,0x829bcc,.55,.72,.023],
+  appraisal:[0xbdd7d7,0xffe5b8,2,1.85,.011],
+} as const;
+
+export function createLighting(scene:T.Scene) {
+  const sun=scene.children.find((light):light is T.DirectionalLight=>light instanceof T.DirectionalLight)!;
+  const sky=scene.children.find((light):light is T.HemisphereLight=>light instanceof T.HemisphereLight)!;
+  const fog=scene.fog as T.FogExp2, background=scene.background as T.Color;
+  const flashlight=new T.SpotLight(0xffedbd,0,19,.52,.5,1.25);
+  scene.add(flashlight,flashlight.target);
+  const bulbs:T.PointLight[]=[];
+  for(let i=0;i<5;i++) {
+    const bulb=new T.PointLight(0xffdba0,0,11,1.15);
+    const pt=i===4?{x:0,z:-1}:plotPosition(i);
+    bulb.position.set(pt.x,i===4?3.8:2,pt.z+3.15);
+    bulbs.push(bulb);scene.add(bulb);
+  }
+  const tone=new T.Color(), direction=new T.Vector3();
+  return (phase:Phase, houses:HouseState[],camera:T.PerspectiveCamera,dt:number)=>{
+    const [horizon,light,key,fill,density]=weather[phase];
+    const t=1-Math.exp(-dt*2);
+    background.lerp(tone.setHex(horizon),t);fog.color.copy(background);
+    fog.density=T.MathUtils.lerp(fog.density,density,t);
+    sun.color.lerp(tone.setHex(light),t);
+    sun.intensity=T.MathUtils.lerp(sun.intensity,key,t);
+    sky.intensity=T.MathUtils.lerp(sky.intensity,fill,t);
+    const night=phase==="night";
+    bulbs.forEach((bulb,i)=>{
+      const powered=i===4||houses.find(h=>h.team===i)?.power;
+      bulb.intensity=T.MathUtils.lerp(bulb.intensity,night&&powered?15:0,t);
+    });
+    flashlight.intensity=T.MathUtils.lerp(flashlight.intensity,night?25:0,t);
+    flashlight.position.copy(camera.position);
+    flashlight.target.position.copy(camera.position).add(camera.getWorldDirection(direction).multiplyScalar(8));
+  };
+}

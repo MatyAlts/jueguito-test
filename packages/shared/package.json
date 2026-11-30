@@ -1,1 +1,15 @@
-{"name":"@vecinos/shared","version":"0.1.0","private":true,"type":"module","exports":{"./protocol":"./src/protocol.ts",".":"./src/protocol.ts"},"dependencies":{"@dimforge/rapier3d-compat":"^0.21.0"}}
+{
+  "name": "@vecinos/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./protocol": "./src/protocol.ts",
+    ".": "./src/protocol.ts",
+    "./match": "./src/match.ts",
+    "./content/building": "./src/content/building.ts"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0"
+  }
+}

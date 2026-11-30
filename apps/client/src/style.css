@@ -33,3 +33,22 @@ button span { margin-left: 18px; }
 #wheel span { font-size:14px; font-weight:700; padding:4px 7px; border-radius:6px; }
 #wheel span.selected { background:#ffe5a3; color:#193e36; }
 #charge:not([hidden]) { display:block; width:100%; height:12px; margin:0 auto 8px; accent-color:#ffd15a; }
+#lobby, #match-hud { position:absolute; top:16px; right:16px; background:#193f37eb; color:#fff2ca; border-radius:10px; padding:12px 15px; max-width: min(370px,48vw); }
+#lobby label { display:block; font-weight:bold; font-size:14px; }
+#lobby select { background:#fff1ce; border:0; border-radius:4px; padding:4px; margin:5px 0; color:#183e36; width:100%; }
+#lobby button, #appraisal button { background:#f2bc69; color:#253e34; padding:7px 11px; font-size:14px; }
+#host-start { margin-top:4px; } #lobby small { display:block; }
+#host-start[hidden], #waiting[hidden] { display:none; }
+#match-hud span { display:block; font-size:14px; margin-top:4px; }
+#party:empty { display:none; }
+#appraisal { position:absolute; left:5vw; top:50%; transform:translateY(-50%); border-radius:16px; background:#fff3cf; border:3px solid #225748; color:#214438; padding:clamp(14px,2vw,30px); width:min(490px,89vw); max-height:90vh; overflow:auto; }
+#appraisal h2 { margin:0; font: bold 30px Georgia,serif; }
+#appraisal p { font-size:16px; margin:12px 0; }
+#scores { padding-left:24px; }
+#scores li { margin:9px 0; }
+#scores small { display:block; }
+#scores summary { cursor:pointer; font-size:14px; color:#22614d; font-weight:650; margin-top:3px; }
+#scores dl { margin:8px 0; font-size:14px; }
+#scores dt { font-weight:750; margin-top:5px; }
+#scores dd { margin:0; }
+#scores li:first-child strong { color:#19634a; }

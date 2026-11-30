@@ -2,6 +2,13 @@
 import * as T from "three";
 import { Client, type Room } from "@colyseus/sdk";
 import { PROTOCOL_VERSION, type InputIntent, type Snapshot, type Vec3 } from "../../../packages/shared/src/protocol";
+import { BASE_COMPLETE } from "../../../packages/shared/src/content/building";
+import { createGuest } from "./guest";
+import { createSiteChoices } from "./site-choices";
+import { createMatchView } from "./match-view";
+import { createLighting } from "./lighting";
+import { createInspection } from "./inspection";
+import { createPlots } from "./plots";
 import { Controls } from "./controls";
 import { createPopulation, propNames } from "./population";
 import { LocalPrediction } from "./prediction";
@@ -19,20 +26,28 @@ function boot() {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
   const scene=createNeighborhood(), population=createPopulation(scene);
+  const drawPlots=createPlots(scene);
+  const weather=createLighting(scene), inspect=createInspection(scene);
+  const drawGuest=createGuest(scene);
+  const drawChoices=createSiteChoices(scene);
+  drawPlots([],BASE_COMPLETE,-1); drawChoices([],-1);
   const camera=new T.PerspectiveCamera(54,1,.08,170);
   camera.rotation.order="YXZ";
   camera.position.set(23,18,35); camera.lookAt(-4,.7,2);
   const buffer=new SnapshotBuffer();
   const view=new T.Vector3();
   const pending:InputIntent[]=[];
+  const debugNetwork=new URLSearchParams(location.search).get("debug")==="red";
   let room: Room | undefined, prediction: LocalPrediction | undefined;
   let latest:Snapshot | undefined, predicted:Vec3 | undefined;
+  let connected=false;
   let previous=performance.now(), budget=0, feedbackEnd=0;
+  const matchView=createMatchView((kind,data)=>room?.send(kind,data));
   function feedback(message:string) {
     context.textContent=message; feedbackEnd=performance.now()+650;
   }
   function pause() {
-    if (!room) return;
+    if (!room || latest?.phase==="appraisal") return;
     controls.enabled=false; controls.clear();
     if (document.pointerLockElement) document.exitPointerLock();
     pauseMenu.hidden=false; hud.hidden=true;
@@ -59,12 +74,20 @@ function boot() {
     const first=!latest;
     latest=snapshot; buffer.push(snapshot,performance.now());
     while (pending.length && pending[0].sequence<=local.acknowledged) pending.shift();
+    prediction.syncConstruction(snapshot.match?.houses??[]);
     prediction.reset(local.position,local.velocity.y);
     predicted=local.position;
     if (local.downUntil<=snapshot.tick) {
       for (const input of pending) predicted=prediction.step(input,1/30);
     }
     if (first) { controls.yaw=local.yaw; view.copy(predicted); }
+    drawPlots(snapshot.match?.houses??[],BASE_COMPLETE,local.team,snapshot.props.some(p=>p.holder===local.id && p.material),local.position);
+    drawGuest(snapshot.match);
+    drawChoices(snapshot.match?.houses??[],local.team);
+    matchView.update(snapshot,local,()=>{
+      controls.clear(); controls.enabled=false; if(document.pointerLockElement) document.exitPointerLock();
+      hud.hidden=true;pauseMenu.hidden=true;
+    },()=>{controls.enabled=true;hud.hidden=false;});
     info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8";
   }
   button.onclick=async()=>{
@@ -81,16 +104,20 @@ function boot() {
       query.searchParams.set("sala",room.roomId); history.replaceState(null,"",query);
       element("invite-code").textContent="Invitá a tu pareja con el código "+room.roomId+".";
       room.onMessage<Snapshot>("snapshot",receive);
-      room.onDrop(()=>feedback("Se cortó la conexión. Volviendo al barrio…"));
-      room.onReconnect(()=>feedback("¡Volviste!"));
+      room.onMessage<string>("notice",message=>feedback(message));
+      connected=true;
+      room.onDrop(()=>{connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
+      room.onReconnect(()=>{connected=true;budget=0;feedback("¡Volviste!");});
       room.onLeave(()=>{
+        connected=false;
         controls.clear(); controls.enabled=false;
+        for(const id of ["lobby","match-hud","appraisal"]) element(id).hidden=true;
         hud.hidden=true; info.hidden=true; pauseMenu.hidden=true; welcome.hidden=false;
         status.textContent="Se cerró la sala. Actualizá para volver a entrar.";
         if(document.pointerLockElement) document.exitPointerLock();
       });
       welcome.hidden=true; info.hidden=false;
-      resume();
+      controls.enabled=true; hud.hidden=false;
     } catch {
       status.textContent="No pudimos entrar. Revisá el código, la conexión y si queda lugar.";
       button.disabled=false;
@@ -106,7 +133,7 @@ function boot() {
     const dt=Math.min(.1,(now-previous)/1000); previous=now;
     const actor=latest?.actors.find(item=>item.id===room?.sessionId);
     if (room && latest && actor && predicted && prediction) {
-      budget+=dt;
+      if (connected) budget+=dt;
       while(budget>=1/30) {
         budget-=1/30;
         const input=controls.next(); room.send("input",input); pending.push(input);
@@ -118,6 +145,10 @@ function boot() {
       const own={...actor,position:view,yaw:controls.yaw,face:controls.face};
       const selfie=controls.keys.has("KeyQ");
       population.update(state,own,selfie,now/1000);
+      if(debugNetwork) Object.assign(window,{vecinosNetwork:{
+        selfId:actor.id,rendered:{x:view.x,y:view.y,z:view.z},players:Object.fromEntries(state.actors.map(a=>[a.id,{...a.position}])),
+        tick:latest.tick,acknowledged:actor.acknowledged,
+      }});
       const down=actor.downUntil>latest.tick;
       if (selfie) {
         camera.position.set(view.x-Math.sin(controls.yaw)*2.4,view.y+1.8,view.z-Math.cos(controls.yaw)*2.4);
@@ -126,14 +157,17 @@ function boot() {
         camera.position.set(view.x,view.y+(down?.67:1.62),view.z);
         camera.rotation.set(controls.pitch,controls.yaw,down?.37:0);
       }
+      inspect(latest.phase==="appraisal",now,latest.tick,camera);
+      weather(latest.phase,latest.match?.houses??[],camera,dt);
       const charge=element<HTMLProgressElement>("charge");
       charge.hidden=!controls.charging;
       if (controls.charging) charge.value=Math.min(1,(now-controls.chargedAt)/1000);
       if (now>feedbackEnd) {
         const carried=latest.props.find(prop=>prop.holder===own.id);
         const nearby=population.closest(own,latest.props);
-        context.textContent=down?"¡Qué porrazo! Ya te levantás.":carried?"Tenés "+propNames[carried.kind]+" · Mantené clic derecho y soltá para revolear":
-          nearby && nearby.distance<1.7?"Clic para agarrar "+propNames[nearby.prop.kind]:"Acercate a los materiales de la rotonda";
+        const goal=matchView.objective(latest,own,carried);
+        context.textContent=down?"¡Qué porrazo! Ya te levantás.":goal?goal:carried?"Tenés "+(carried.material??propNames[carried.kind])+" · Mantené clic derecho y soltá para revolear":
+          nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??propNames[nearby.prop.kind]):"Acercate a los materiales de la rotonda";
       }
     }
     renderer.render(scene,camera);
@@ -147,5 +181,14 @@ try {
 } catch {
   status.textContent="El barrio necesita WebGL 2. Activá la aceleración gráfica o probá con otro navegador de escritorio.";
 }
+
+
+
+
+
+
+
+
+
 
 
