@@ -1,4 +1,7 @@
-node.exe
-Jugar.cmd
 .git
-node_modules
+**/node_modules
+**/dist
+legacy
+node.exe
+docs/capturas
+.env

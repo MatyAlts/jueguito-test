@@ -1,0 +1,50 @@
+export const PROTOCOL_VERSION = 1;
+export type Phase = "lobby" | "morning" | "afternoon" | "night" | "appraisal";
+export interface Vec3 { x: number; y: number; z: number }
+export interface Face { gazeX: number; gazeY: number; mouth: number; emotion: number }
+export interface InputIntent {
+  sequence: number;
+  forward: number;
+  strafe: number;
+  yaw: number;
+  sprint: boolean;
+  jump: boolean;
+  action: "none" | "grab" | "throw";
+  face: Face;
+}
+export interface ActorState {
+  id: string;
+  name: string;
+  team: number;
+  position: Vec3;
+  velocity: Vec3;
+  yaw: number;
+  face: Face;
+  acknowledged: number;
+}
+export interface Snapshot {
+  tick: number;
+  phase: Phase;
+  actors: ActorState[];
+}
+
+function hasFields(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  return keys.length === fields.length && fields.every(key => Object.hasOwn(value, key));
+}
+function inRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+export function isInputIntent(value: unknown): value is InputIntent {
+  if (!hasFields(value, ["sequence", "forward", "strafe", "yaw", "sprint", "jump", "action", "face"])) return false;
+  const face = value.face;
+  return hasFields(face, ["gazeX", "gazeY", "mouth", "emotion"])
+    && inRange(face.gazeX, -1, 1) && inRange(face.gazeY, -1, 1)
+    && inRange(face.mouth, 0, 1) && inRange(face.emotion, 0, 7) && Number.isInteger(face.emotion)
+    && inRange(value.sequence, 0, Number.MAX_SAFE_INTEGER) && Number.isInteger(value.sequence)
+    && inRange(value.forward, -1, 1) && inRange(value.strafe, -1, 1)
+    && typeof value.yaw === "number" && Number.isFinite(value.yaw)
+    && typeof value.sprint === "boolean" && typeof value.jump === "boolean"
+    && (value.action === "none" || value.action === "grab" || value.action === "throw");
+}

@@ -1,0 +1,21 @@
+﻿<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#204640"><link rel="icon" href="data:,">
+  <title>Vecinos en Obra</title>
+</head>
+<body>
+  <main>
+    <canvas id="world" aria-label="Vista de la rotonda y las cuatro parcelas"></canvas>
+    <section id="welcome">
+      <h1>Vecinos<br><em>en Obra</em></h1>
+      <p>Construí tu casa. Arruiná la del resto. Negá todo.</p>
+      <button id="enter" disabled>Entrá al barrio <span aria-hidden="true">→</span></button>
+      <p id="status" role="status">Preparando la rotonda…</p>
+    </section>
+    <aside id="walk" hidden><strong>La rotonda</strong><span>WASD para caminar · Mouse para mirar · Esc para salir</span></aside>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

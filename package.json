@@ -1,0 +1,12 @@
+{
+  "name":"vecinos-en-obra","private":true,"version":"0.1.0","type":"module",
+  "workspaces":["apps/*","packages/*"],
+  "scripts":{
+    "dev":"concurrently --kill-others \"npm run dev -w @vecinos/server\" \"npm run dev -w @vecinos/client\"",
+    "build":"npm run build --workspaces --if-present",
+    "typecheck":"tsc --noEmit",
+    "lint":"eslint apps packages tests",
+    "verify":"node scripts/verify.mjs"
+  },
+  "devDependencies":{"typescript":"5.9.3","vitest":"3.2.7","eslint":"9.39.5","typescript-eslint":"8.74.0","@playwright/test":"1.65.1","concurrently":"9.2.1","@types/node":"^22.14.0"}
+}
