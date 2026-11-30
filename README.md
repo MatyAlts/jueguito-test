@@ -38,3 +38,7 @@ Mantené Q para hacer caras. Con Q apretada, hacé clic para pasar a los avisos,
 Para editar mapas usá Modo Municipio y consultá [Crear un barrio](docs/CREAR-MAPAS.md). Para medir red, abrí con ?debug=red y entrá al panel de pausa. El panel muestra tick, ida y vuelta y tamaño de estado antes de compresión. Permite simular retardo local. Adelantar fase además requiere que el anfitrión haya iniciado el servidor con VECINOS_DEBUG=1.
 
 Las pruebas de navegador usan Chromium de Playwright o una instalación local de Chrome o Edge. En un equipo sin ninguno, descargá Chromium para la cuenta del usuario con `npx playwright install chromium`. También se puede indicar un ejecutable compatible con PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH.
+
+## EasyPanel
+
+Usá el Dockerfile del repositorio. En **Domains**, apuntá la ruta `/` del dominio al puerto interno **5173** con protocolo interno **HTTP** y HTTPS público. El mismo puerto sirve el menú, la galería, `/health` y los WebSockets de las salas. Esta configuración usa una sola ruta y no requiere StripPrefix. Si definiste la variable `PORT`, usá `5173` o quitá la variable para tomar el valor predeterminado.

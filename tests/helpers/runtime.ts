@@ -1,4 +1,4 @@
-﻿import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -7,7 +7,7 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   const socket = createServer();
   return new Promise((resolve, reject) => {
     socket.once("error",reject);

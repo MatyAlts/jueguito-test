@@ -142,7 +142,7 @@ function boot() {
     info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8"+(activeLayout.map?" · "+activeLayout.map.name:"");
   }
   const backendPort=import.meta.env.VITE_SERVER_PORT??"2567";
-  const api=location.protocol==="https:"?location.origin:"http://"+location.hostname+":"+backendPort;
+  const api=import.meta.env.PROD?location.origin:location.protocol==="https:"?location.origin+"/salas":"http://"+location.hostname+":"+backendPort;
   let chosen: BarrioMap|undefined,chosenCode="";
   async function applyMap(map:BarrioMap){
     const key=JSON.stringify(map);
@@ -185,8 +185,7 @@ function boot() {
     try {
       await applyMap(chosen??builtinMaps[0]);
       const ws=location.protocol==="https:"?"wss:":"ws:";
-      const port=import.meta.env.VITE_SERVER_PORT ?? "2567";
-      const endpoint=location.protocol==="https:" ? "wss://"+location.host+"/salas" : ws+"//"+location.hostname+":"+port;
+      const endpoint=ws+api.slice(location.protocol.length);
       const client=new Client(endpoint);
       const query=new URL(location.href);
       const code=query.searchParams.get("sala");

@@ -12,6 +12,7 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app /app
+RUN mkdir -p /app/data/gallery && chown node:node /app/data/gallery
 USER node
-EXPOSE 2567 5173
+EXPOSE 5173
 CMD ["node", "scripts/production.mjs"]
