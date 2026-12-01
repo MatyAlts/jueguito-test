@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light;
+
+  /* Superficies claras: leer y decidir */
+  --paper: #fff3cb;
+  --paper-soft: #fffbed;
+  --paper-deep: #f1e2b4;
+  --ink: #193b34;
+  --ink-soft: #4a6056;
+  --line: #204640;
+  --line-soft: #a5aa85;
+
+  /* Superficies del HUD */
+  --board: #183f37;
+  --board-veil: #183f37ed;
+  --board-raised: #24554a;
+  --on-board: #fff3ce;
+  --on-board-soft: #c9d8bd;
+
+  /* Acción y estado */
+  --primary: #21483d;
+  --primary-hover: #2d5f50;
+  --amber: #f2bc69;
+  --amber-bright: #ffd15a;
+  --brick: #b54b2f;
+  --brick-deep: #9c3524;
+  --ok: #2f7a53;
+
+  /* Materiales de obra (los mismos del mundo 3D; siempre con nombre) */
+  --mat-cemento: #9c9e97;
+  --mat-ladrillos: #b45135;
+  --mat-tejas: #c87847;
+  --mat-canos: #78a298;
+  --mat-cables: #5c6467;
+  --mat-madera: #a8794b;
+  --mat-pintura: #c689a3;
+
+  /* Tipografía */
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-body: "Segoe UI", system-ui, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 30px;
+
+  /* Espaciado y radios */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  /* Sombra de cartel */
+  --border-sign: 3px solid var(--line);
+  --shadow-sign: 6px 7px 0 #21483ddd;
+  --shadow-chip: 2px 3px 0 #10292399;
+  --focus: 3px solid var(--brick);
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-pop: cubic-bezier(.34, 1.4, .64, 1);
+  --dur-press: 110ms;
+  --dur-ui: 180ms;
+  --dur-panel: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-press: 0ms; --dur-ui: 0ms; --dur-panel: 0ms; }
+}

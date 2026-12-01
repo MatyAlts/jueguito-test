@@ -105,7 +105,7 @@ export function createFaceCamera() {
   }
 
   for (const id of ["lobby","pause"]) {
-    const host = document.getElementById(id);
+    const host = document.getElementById(id==="pause"?"pause-extras":id);
     if (!host) continue;
     const panel = document.createElement("details");
     panel.id = "face-camera-"+id;

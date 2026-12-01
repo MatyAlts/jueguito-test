@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="Vecinos en Obra, logo provisorio">
+  <rect x="3" y="3" width="308" height="138" rx="14" fill="#fff3cb" stroke="#204640" stroke-width="3"/>
+  <g font-family="Georgia, serif" font-weight="900" font-size="52" letter-spacing="-3">
+    <text x="24" y="60" fill="#193b34">Vecinos</text>
+    <text x="24" y="106" fill="#b54b2f" font-style="italic">en Obra</text>
+  </g>
+  <text x="24" y="128" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#193b34">LOGO PROVISORIO</text>
+</svg>

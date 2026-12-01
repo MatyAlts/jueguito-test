@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · Animaciones</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+body{background:#c0dfcf;padding:52px 16px 24px}
+main{max-width:1080px;margin:auto;display:grid;gap:var(--space-4);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.panel{padding:var(--space-3)}
+.stage{height:150px;position:relative;overflow:hidden;border-radius:var(--radius-md);background:linear-gradient(#dcefe7 0 76%,#a4b45f 76%);margin-bottom:var(--space-2)}
+.box{position:absolute;left:50%;bottom:36px;width:62px;height:40px;margin-left:-31px;border-radius:8px;background:var(--mat-ladrillos);box-shadow:inset 0 -9px 0 #0002;transform-origin:50% 100%}
+p{margin:4px 0 0;font-size:var(--text-sm)}
+.a1 .box{animation:idle 2.4s ease-in-out infinite}
+@keyframes idle{50%{transform:translateY(-9px) rotate(2deg)}}
+.a2 .box{animation:focus 2s var(--ease-pop) infinite}
+@keyframes focus{0%,20%{transform:none;box-shadow:inset 0 -9px 0 #0002}32%,85%{transform:translateY(-14px) scale(1.2);box-shadow:0 0 0 4px var(--amber-bright)}}
+.a3 .box{animation:grab 1.8s var(--ease-out) infinite}
+@keyframes grab{0%,25%{transform:none}32%{transform:scale(1.15,.8)}46%,90%{transform:translate(80px,-52px) scale(.85) rotate(-6deg)}}
+.a4 .box{animation:carry .7s ease-in-out infinite alternate}
+@keyframes carry{from{transform:translate(64px,-34px) rotate(-5deg)}to{transform:translate(70px,-24px) rotate(3deg)}}
+.a5 .box{animation:throw 1.8s linear infinite}
+@keyframes throw{0%,15%{transform:translate(-120px,-30px)}45%{transform:translate(0,-85px) rotate(220deg)}68%{transform:translate(105px,0) rotate(360deg)}73%{transform:translate(110px,0) rotate(360deg) scale(1.3,.65)}80%{transform:translate(114px,-10px) rotate(360deg) scale(.92,1.1)}86%,100%{transform:translate(116px,0) rotate(360deg)}}
+.a6 .box{animation:place 2s var(--ease-pop) infinite;background:var(--mat-cemento)}
+@keyframes place{0%{transform:translateY(-80px);opacity:0}22%{opacity:1}35%{transform:scale(1.35,.6)}48%{transform:scale(.88,1.16)}60%,90%{transform:none}100%{opacity:0}}
+.dust{position:absolute;bottom:32px;left:50%;width:150px;height:14px;margin-left:-75px;border-radius:50%;border:5px dotted #e9dcc0;animation:dust 2s linear infinite}
+@keyframes dust{0%,33%{opacity:0;transform:scale(.4)}38%{opacity:1}62%,100%{opacity:0;transform:scale(1.5)}}
+@media(prefers-reduced-motion:reduce){.stage *{animation:none!important}}
+</style>
+</head>
+<body>
+<nav class="states"><a href="#todas">Animaciones de objetos</a></nav>
+<main>
+  <section class="panel"><div class="stage a1"><div class="box"></div></div><h3>1 · En espera</h3><p>En góndolas y corralón flotan y se hamacan suave. Ciclo de 2,4 s.</p></section>
+  <section class="panel"><div class="stage a2"><div class="box"></div></div><h3>2 · Apuntado</h3><p>El objeto que vas a agarrar sube, crece y se marca en ámbar.</p></section>
+  <section class="panel"><div class="stage a3"><div class="box"></div></div><h3>3 · Agarrar</h3><p>Se aplasta un instante y viaja en arco hasta la mano (unos 220 ms), sin saltos.</p></section>
+  <section class="panel"><div class="stage a4"><div class="box"></div></div><h3>4 · Llevar</h3><p>Sigue a la mano con un balanceo según los pasos.</p></section>
+  <section class="panel"><div class="stage a5"><div class="box"></div></div><h3>5 · Revolear y caer</h3><p>Gira en el aire según la física actual; al tocar el piso rebota y se aplasta.</p></section>
+  <section class="panel"><div class="stage a6"><div class="dust"></div><div class="box"></div></div><h3>6 · Colocar en la obra</h3><p>La pieza nueva cae, rebota y levanta polvo.</p></section>
+</main>
+<script src="states.js"></script>
+</body>
+</html>

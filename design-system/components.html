@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Componentes · Vecinos en Obra</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-5) var(--space-4);background:#c0dfcf;color:var(--ink);font:var(--text-md)/1.45 var(--font-body)}
+main{max-width:1180px;margin:0 auto;display:grid;gap:var(--space-5);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:center}
+header img{width:200px;max-width:100%}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.1}
+h1{font-size:var(--text-xl)} h2{font-size:var(--text-lg);margin-bottom:var(--space-3)}
+.panel{background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4)}
+.board{background:var(--board);color:var(--on-board);border-radius:var(--radius-lg);padding:var(--space-4)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.stack{display:grid;gap:var(--space-2)}
+
+button{font:700 var(--text-md) var(--font-body);border:2px solid transparent;border-radius:var(--radius-md);padding:11px 18px;background:var(--primary);color:#fff;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-ui)}
+button:hover,button.is-hover{background:var(--primary-hover)}
+button:active,button.is-active{transform:scale(.97)}
+button:focus-visible,button.is-focus{outline:var(--focus);outline-offset:3px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:var(--paper-soft);color:var(--ink);border-color:var(--line)}
+button.secondary:hover{background:var(--paper-deep)}
+button.danger{background:var(--paper-soft);color:var(--brick-deep);border-color:var(--brick-deep)}
+button.danger:hover,button.danger.confirm{background:var(--brick-deep);color:#fff}
+.wide{width:100%;display:flex;justify-content:space-between;align-items:center}
+
+.tabs{display:flex;gap:var(--space-1);border-bottom:2px solid var(--line);margin-bottom:var(--space-3)}
+.tabs button{background:none;color:var(--ink-soft);border-radius:var(--radius-sm) var(--radius-sm) 0 0;padding:8px 14px}
+.tabs button[aria-selected=true]{background:var(--primary);color:#fff}
+
+.setting{display:grid;grid-template-columns:1fr auto;gap:2px var(--space-3);font-size:var(--text-sm);font-weight:600}
+.setting output{font-variant-numeric:tabular-nums;font-weight:800}
+.setting input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--primary);height:24px}
+kbd{font:700 var(--text-xs) var(--font-body);background:var(--paper-soft);color:var(--ink);border:1px solid var(--line-soft);border-bottom-width:3px;border-radius:var(--radius-sm);padding:2px 7px}
+
+.hand{display:grid;grid-template-columns:60px 1fr;gap:var(--space-3);align-items:center;background:var(--board-veil);color:var(--on-board);border:2px solid var(--amber);border-radius:var(--radius-md);box-shadow:var(--shadow-chip);padding:var(--space-2) var(--space-3);min-width:0}
+.slot{width:60px;height:60px;border-radius:var(--radius-sm);background:var(--board-raised);display:grid;place-items:center;font:800 var(--text-lg) var(--font-display)}
+.slot i{width:34px;height:24px;border-radius:4px;background:var(--mat-ladrillos);display:block}
+.hand strong{display:block;font-size:var(--text-md)} .hand small{display:block;font-size:var(--text-xs);color:var(--on-board-soft)}
+.hand.empty{border:2px dashed var(--line-soft)} .hand.empty .slot{border:2px dashed var(--line-soft);background:none;color:var(--on-board-soft)}
+
+.price-sign{background:var(--paper);border:var(--border-sign);border-radius:var(--radius-md);box-shadow:var(--shadow-chip);padding:var(--space-3);max-width:290px}
+.price-sign .top{display:flex;justify-content:space-between;gap:var(--space-3);align-items:start}
+.price{font:900 24px var(--font-display);font-variant-numeric:tabular-nums;background:var(--amber-bright);border-radius:var(--radius-sm);padding:2px 8px;white-space:nowrap}
+.price-sign p{margin:var(--space-2) 0 0;font-size:var(--text-sm)}
+.tag{display:inline-block;font-size:var(--text-xs);font-weight:800;border-radius:99px;padding:2px 9px;color:#fff;background:var(--primary)}
+.tag.attack{background:var(--brick-deep)} .tag.tool{background:#8a5b1f}
+
+.marker{display:inline-grid;justify-items:center;gap:2px}
+.marker .plate{display:flex;align-items:center;gap:var(--space-2);background:var(--paper);border:3px solid var(--line);border-radius:var(--radius-md);padding:5px 12px 5px 6px;font-weight:800;box-shadow:var(--shadow-chip)}
+.marker .plate i{width:24px;height:24px;border-radius:var(--radius-sm);background:var(--c)}
+.marker .arrow{width:0;height:0;border:9px solid transparent;border-top-color:var(--paper)}
+.marker.wanted .arrow{border-top-color:var(--amber-bright)}
+.marker.wanted .plate{background:var(--amber-bright);animation:bob 1.2s var(--ease-out) infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.marker.wanted .plate{animation:none}}
+
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:var(--space-2);font-size:var(--text-xs)}
+.swatches div{border:2px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;background:var(--paper-soft)}
+.swatches div::before{content:"";display:block;height:34px;background:var(--c)}
+.swatches span{display:block;padding:3px 5px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="assets/logo.svg" alt="Logo provisorio">
+    <div><h1><span data-brand-name>Vecinos en Obra</span> · componentes</h1>
+    <div>Revisión 1 · aprobada el 2026-11-30 · el logo es provisorio</div></div>
+  </header>
+
+  <section class="panel"><h2>Colores</h2>
+    <div class="swatches">
+      <div style="--c:var(--paper)"><span>paper</span></div><div style="--c:var(--ink)"><span>ink</span></div>
+      <div style="--c:var(--board)"><span>board</span></div><div style="--c:var(--primary)"><span>primary</span></div>
+      <div style="--c:var(--amber)"><span>amber</span></div><div style="--c:var(--brick)"><span>brick</span></div>
+    </div>
+    <h3 style="margin:var(--space-3) 0 var(--space-2)">Materiales</h3>
+    <div class="swatches">
+      <div style="--c:var(--mat-cemento)"><span>cemento</span></div><div style="--c:var(--mat-ladrillos)"><span>ladrillos</span></div>
+      <div style="--c:var(--mat-tejas)"><span>tejas</span></div><div style="--c:var(--mat-canos)"><span>caños</span></div>
+      <div style="--c:var(--mat-cables)"><span>cables</span></div><div style="--c:var(--mat-madera)"><span>madera</span></div>
+      <div style="--c:var(--mat-pintura)"><span>pintura</span></div>
+    </div>
+  </section>
+
+  <section class="panel"><h2>Botones</h2>
+    <div class="stack">
+      <button class="wide">Volver al barrio <kbd>Esc</kbd></button>
+      <button class="wide secondary">Configuración</button>
+      <button class="wide danger">Salir del barrio</button>
+      <button class="wide danger confirm">Sí, salir de la sala</button>
+    </div>
+    <p style="font-size:var(--text-sm);margin:var(--space-3) 0 var(--space-2)">Estados</p>
+    <div class="row"><button>Normal</button><button class="is-hover">Encima</button><button class="is-active">Apretado</button><button class="is-focus">Foco</button><button disabled>Apagado</button></div>
+  </section>
+
+  <section class="panel"><h2>Pestañas y controles</h2>
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Sonido</button><button role="tab" aria-selected="false">Mouse</button><button role="tab" aria-selected="false">Teclas</button></div>
+    <div class="stack">
+      <label class="setting">Volumen general <output>80 %</output><input type="range" value="80"></label>
+      <label class="setting">Sensibilidad del mouse <output>1,00×</output><input type="range" min="35" max="250" value="100"></label>
+      <div class="row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar · <kbd>Espacio</kbd> saltar</div>
+    </div>
+  </section>
+
+  <section class="board"><h2>La mano</h2>
+    <div class="stack">
+      <div class="hand"><div class="slot"><i></i></div><div><strong>Ladrillos</strong><small>Material · llevalo a tu parcela</small></div></div>
+      <div class="hand"><div class="slot">C</div><div><strong>Candado</strong><small>Defensa · falta pagar en la caja</small></div></div>
+      <div class="hand empty"><div class="slot">—</div><div><strong>Mano vacía</strong><small>No tenés nada seleccionado</small></div></div>
+    </div>
+  </section>
+
+  <section class="board"><h2>Cartel de producto</h2>
+    <div class="stack">
+      <article class="price-sign" style="color:var(--ink)"><div class="top"><h3>Candado</h3><span class="price">$22</span></div><span class="tag">Defensa</span><p>Protege tu casa: evita que te bajen la térmica o escondan la herramienta.</p></article>
+      <article class="price-sign" style="color:var(--ink)"><div class="top"><h3>Cáscara de banana</h3><span class="price">$8</span></div><span class="tag attack">Sabotaje</span><p>Se tira en una parcela rival y hace patinar a quien pasa.</p></article>
+    </div>
+  </section>
+
+  <section class="board"><h2>Señal de material</h2>
+    <p style="font-size:var(--text-sm);margin-top:0">Flota sobre la pila. La que tu obra necesita ahora se pone ámbar y dice «Lo necesitás».</p>
+    <div class="row" style="gap:var(--space-5);align-items:end">
+      <div class="marker wanted" style="color:var(--ink)"><div class="plate"><i style="--c:var(--mat-cemento)"></i><span>Cemento · Lo necesitás</span></div><div class="arrow"></div></div>
+      <div class="marker" style="color:var(--ink)"><div class="plate"><i style="--c:var(--mat-ladrillos)"></i><span>Ladrillos</span></div><div class="arrow"></div></div>
+    </div>
+  </section>
+</main>
+<script src="brand.js"></script>
+</body>
+</html>

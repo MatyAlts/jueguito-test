@@ -7,4 +7,4 @@
 #newspaper-page{display:block;position:static;width:auto;height:min(73vh,850px);max-width:89vw;box-shadow:0 9px 34px #0d201e90}
 body[data-camera-mode=paper] #chusma{background:#18332ade}
 body[data-camera-mode] main > :not(#world){visibility:hidden}
-#moment-toast{position:fixed;right:18px;bottom:15px;max-width:34vw;z-index:4}
+#moment-toast{position:fixed;right:18px;bottom:112px;max-width:min(285px,29vw);z-index:4}

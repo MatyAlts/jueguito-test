@@ -52,8 +52,6 @@ export function makeProduct(sku:string) {
     case "pail": cyl(.22,.34,red,0,.19);cyl(.18,.04,metal,0,.37);break;
     case "trowel": cone(.17,.34,metal,0,.24).rotation.z=.4;box(.08,.28,.09,wood,.08,.45);break;
     case "drill": box(.38,.2,.18,yellow,0,.35);box(.12,.23,.12,ink,0,.19);box(.23,.035,.035,metal,.28,.36);break;
-    case "cart": box(.41,.23,.3,green,0,.32);orb(.10,ink,.18,.135);box(.34,.055,.06,wood,-.20,.25);break;
-    case "sneakers": for(const x of [-.13,.13]){box(.18,.12,.39,cream,x,.12);box(.15,.09,.19,red,x,.21,.05);}break;
     default: {
       const seed=Array.from(sku).reduce((n,ch)=>n+ch.charCodeAt(0),0);
       const hue=[green,metal,red,yellow,wood][seed%5];

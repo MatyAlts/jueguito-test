@@ -69,7 +69,7 @@ export class VoicePanel {
     this.start.hidden=active;this.stop.hidden=!active;this.meter.hidden=!active;this.mute.hidden=!active;
   }
   frame(state:Snapshot,local:ActorState){
-    this.mesh.frame(state,local,this.settings?.value.voice??1);
+    this.mesh.frame(state,local,this.settings?this.settings.value.master*this.settings.value.voice:1);
     const stats=this.mesh.stats;this.meter.value=Math.min(1,stats.input*6);
     if(this.debug)Object.assign(window,{vecinosVoice:stats});
     for(const [id,element] of this.peerKey){

@@ -1,33 +1,44 @@
 ﻿const bindings={
-  KeyW:"Avanzar",KeyS:"Retroceder",KeyA:"Izquierda",KeyD:"Derecha",ShiftLeft:"Correr",Space:"Saltar",
+  KeyW:"Avanzar",KeyS:"Retroceder",KeyA:"Izquierda",KeyD:"Derecha",Space:"Saltar",
   KeyQ:"Gestos",KeyE:"Mirada",KeyV:"Voz",Escape:"Pausa",
 };
 export type Canonical=keyof typeof bindings;
 export interface Preferences{
   sensitivity:number;invert:boolean;fov:number;quality:"low"|"medium"|"high";
-  music:number;effects:number;voice:number;text:number;calm:boolean;captions:boolean;colors:boolean;
+  master:number;music:number;effects:number;voice:number;text:number;calm:boolean;captions:boolean;colors:boolean;
   keys:Record<Canonical,string>;
 }
-const defaults:Preferences={sensitivity:1,invert:false,fov:54,quality:"medium",music:.35,effects:.70,voice:1,text:1,calm:false,captions:true,colors:false,
+const defaults:Preferences={sensitivity:1,invert:false,fov:54,quality:"medium",master:1,music:.35,effects:.70,voice:1,text:1,calm:false,captions:true,colors:false,
   keys:Object.fromEntries(Object.keys(bindings).map(k=>[k,k])) as Record<Canonical,string>};
 const path="vecinos.opciones.v1";
-const ranges={sensitivity:[.35,2.5,.05],fov:[45,95,1],music:[0,1,.05],effects:[0,1,.05],voice:[0,1,.05],text:[.85,1.35,.05]} as const;
-const titles={sensitivity:"Sensibilidad del mouse",fov:"Campo de visión",music:"Música",effects:"Efectos y ambiente",voice:"Voces",text:"Tamaño de texto",invert:"Invertir mirada vertical",quality:"Calidad gráfica",calm:"Reducir sacudidas y destellos",captions:"Subtítulos con dirección",colors:"Colores distinguibles"};
+const ranges={sensitivity:[.35,2.5,.05],fov:[45,95,1],master:[0,1,.05],music:[0,1,.05],effects:[0,1,.05],voice:[0,1,.05],text:[.85,1.35,.05]} as const;
+const titles={sensitivity:"Sensibilidad del mouse",fov:"Campo de visión",master:"Volumen general",music:"Música",effects:"Efectos y ambiente",voice:"Voces de vecinos",text:"Tamaño de texto",invert:"Invertir mirada vertical",quality:"Calidad gráfica",calm:"Reducir sacudidas, destellos y animaciones",captions:"Subtítulos con dirección",colors:"Colores distinguibles"};
 function initial():Preferences{
   const value=structuredClone(defaults);value.calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   try{const data=JSON.parse(localStorage.getItem(path)??"null");if(!data)return value;
     for(const key of Object.keys(ranges) as Array<keyof typeof ranges>){const n=data[key];if(typeof n==="number"&&Number.isFinite(n))value[key]=Math.min(ranges[key][1],Math.max(ranges[key][0],n));}
     for(const key of ["invert","captions","calm","colors"] as const)if(typeof data[key]==="boolean")value[key]=data[key];
     if(["low","medium","high"].includes(data.quality))value.quality=data.quality;
-    if(data.keys && Object.keys(bindings).every(k=>typeof data.keys[k]==="string"&&data.keys[k].length<24)&&new Set(Object.values(data.keys)).size===Object.keys(bindings).length)value.keys={...data.keys};
+    const saved=Object.keys(bindings).map(k=>data.keys?.[k] as unknown);
+    // Se leen solo las teclas vigentes: una configuración vieja puede traer «Correr».
+    if(saved.every(code=>typeof code==="string"&&code.length<24)&&new Set(saved).size===saved.length)value.keys=Object.fromEntries(Object.keys(bindings).map((k,i)=>[k,saved[i]])) as Preferences["keys"];
   }catch{/* A browser without storage still applies the options during play. */}return value;
 }
+const panels={sound:["master","music","effects","voice","captions"],mouse:["sensitivity","invert"],screen:["fov","text","quality","calm","colors"],keys:[]} as const;
+const hints:Partial<Record<keyof typeof titles,string>>={master:"Sube o baja todo junto.",sensitivity:"De 0,35× (lento) a 2,50× (rápido). Se aplica al instante."};
 export function keyText(code:string){return ({Space:"Espacio",ShiftLeft:"Shift",ShiftRight:"Shift der.",Escape:"Esc",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→"} as Record<string,string>)[code]??code.replace(/^Key|^Digit/,"");}
 export function createSettings(){
   const value=initial(),dialog=document.getElementById("options-dialog") as HTMLDialogElement;
   const root=document.documentElement, listeners=new Set<()=>void>();
   let waiting:Canonical|undefined;
-  const host=document.getElementById("options-fields")!;
+  const tabs=Object.keys(panels) as Array<keyof typeof panels>;
+  function open(tab:keyof typeof panels){
+    for(const id of tabs){
+      document.getElementById("tab-"+id)!.setAttribute("aria-selected",String(id===tab));
+      document.getElementById("panel-"+id)!.hidden=id!==tab;
+    }
+  }
+  for(const id of tabs)document.getElementById("tab-"+id)!.onclick=()=>open(id);
   const keyButtons=new Map<Canonical,HTMLButtonElement>();
   const fields=new Map<string,HTMLInputElement|HTMLSelectElement>();
   function refresh(){
@@ -41,7 +52,8 @@ export function createSettings(){
     for(const listener of listeners)listener();
   }
   function changed(){try{localStorage.setItem(path,JSON.stringify(value));}catch{/* Keep live settings. */}refresh();}
-  for(const key of Object.keys(titles) as Array<keyof typeof titles>){
+  for(const tab of tabs)for(const key of panels[tab]){
+    const host=document.getElementById("panel-"+tab)!;
     const row=document.createElement("label"),caption=document.createElement("span");caption.textContent=titles[key];row.append(caption);
     const f=key==="quality"?document.createElement("select"):document.createElement("input");f.id="pref-"+key;row.htmlFor=f.id;
     if(f instanceof HTMLSelectElement){f.add(new Option("Baja","low"));f.add(new Option("Media","medium"));f.add(new Option("Alta con sombras","high"));
@@ -52,7 +64,9 @@ export function createSettings(){
     }else{
       const bool=key as "invert"|"captions"|"calm"|"colors";f.type="checkbox";f.onchange=()=>{value[bool]=f.checked;changed();};
     }
-    fields.set(key,f);row.append(f);host.append(row);
+    fields.set(key,f);row.append(f);
+    const hint=hints[key];if(hint){const note=document.createElement("small");note.textContent=hint;row.append(note);}
+    host.append(row);
   }
   for(const key of Object.keys(bindings) as Canonical[]){
     const row=document.createElement("label"),btn=document.createElement("button");btn.type="button";btn.id="bind-"+key;btn.ariaLabel="Cambiar tecla para "+bindings[key];row.append(bindings[key],btn);
@@ -69,7 +83,6 @@ export function createSettings(){
   document.getElementById("options-default")!.onclick=()=>{Object.assign(value,structuredClone(defaults));waiting=undefined;changed();};
   refresh();
   return {value,subscribe(fn:()=>void){listeners.add(fn);fn();},key(code:string){
-    if(code==="ShiftRight"&&value.keys.ShiftLeft==="ShiftLeft")return "ShiftRight";
     return (Object.keys(bindings) as Canonical[]).find(k=>value.keys[k]===code)??"";
   }};
 }

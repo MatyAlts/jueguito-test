@@ -77,9 +77,11 @@ export class NeighborhoodRoom extends Room {
     this.onMessage("voice-join",(client,v)=>{if(fields(v,[])) this.voice.join(client.sessionId);});
     this.onMessage("voice-leave",(client,v)=>{if(fields(v,[])) this.voice.leave(client.sessionId);});
     this.onMessage("voice-signal",(client,v)=>this.voice.relay(client.sessionId,v));
-    this.onMessage("input", (client, value: unknown) => {
+    this.onMessage("input", (client, message: unknown) => {
       const actor = this.actors.get(client.sessionId);
-      if (!actor || actor.bot || !isInputIntent(value) || value.sequence <= actor.acknowledged) return;
+      if (!actor || actor.bot || !isInputIntent(message) || message.sequence <= actor.acknowledged) return;
+      // Los vecinos humanos caminan: correr queda reservado a los residentes del barrio.
+      const value = {...message, sprint: false};
       actor.acknowledged = value.sequence;
       actor.yaw = Math.atan2(Math.sin(value.yaw), Math.cos(value.yaw));
       if(this.physics.tick-(this.lastFace.get(actor.id)??-2)>=2) {

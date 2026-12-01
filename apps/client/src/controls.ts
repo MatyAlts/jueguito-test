@@ -118,7 +118,7 @@ export class Controls {
     const norm=Math.max(1,Math.hypot(horizontal,vertical));
     const intent: InputIntent = {
       sequence:++this.sequence, forward:vertical/norm, strafe:horizontal/norm, yaw:this.yaw,
-      sprint:this.keys.has("ShiftLeft") || this.keys.has("ShiftRight"),
+      sprint:false,
       jump:this.jump, action:this.action === "none" && this.charging ? "charge" : this.action, face:{...this.face},
     };
     this.jump=false; this.action="none";

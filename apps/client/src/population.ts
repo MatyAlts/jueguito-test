@@ -4,10 +4,22 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { ActorState, PropState, Snapshot } from "../../../packages/shared/src/protocol";
 import type {SocialEvent} from "../../../packages/shared/src/social";
 import { createAvatar } from "./avatar";
+import { createPropMotion } from "./prop-motion";
+import { nextBaseStage } from "../../../packages/shared/src/content/building";
 
 export const propNames = { brick: "ladrillo", bucket: "balde", ball: "pelota" };
 
-export function createPopulation(scene: T.Scene) {
+export function createPopulation(scene: T.Scene, calm: () => boolean = () => false) {
+  const motion = createPropMotion();
+  const tilt = new T.Quaternion(), forward = new T.Vector3(0,0,1);
+  const halo = new T.Mesh(new T.TorusGeometry(.55,.04,6,24), new T.MeshBasicMaterial({color:0xffd15a}));
+  halo.rotation.x = Math.PI/2; halo.visible = false; scene.add(halo);
+  // Aros bajo los materiales propios que pide la etapa actual.
+  const wantedShape = new T.TorusGeometry(.5,.035,6,32);
+  const wanted = Array.from({length:4},() => {
+    const ring = new T.Mesh(wantedShape, halo.material);
+    ring.rotation.x = Math.PI/2; ring.visible = false; scene.add(ring); return ring;
+  });
   const avatars = new Map<string, ReturnType<typeof createAvatar>>();
   const loose = new Map<string,T.Mesh>();
   const furniture=new Map<string,T.Mesh>();
@@ -43,10 +55,23 @@ export function createPopulation(scene: T.Scene) {
     }
     for (const [id,mesh] of loose) {
       if (!state.props.some(prop => prop.id === id)) {
-        scene.remove(mesh); loose.delete(id);
+        scene.remove(mesh); loose.delete(id); motion.forget(id);
       }
     }
+    const empty = !state.props.some(prop => prop.holder === local.id) && !state.shop?.cargo[local.id];
+    const near = empty ? closest(local,state.props) : undefined;
+    const focus = near && near.distance < 1.7 ? near.prop.id : undefined;
+    halo.visible = false;
+    for (const ring of wanted) ring.visible = false;
+    const house = state.match?.houses.find(h => h.team === local.team);
+    const need = empty && house ? nextBaseStage(house.built)?.material : undefined;
+    let marked = 0;
     for (const prop of state.props) {
+      if (need && prop.material === need && !prop.holder && prop.id !== focus && marked < wanted.length
+        && prop.id.startsWith("material-" + local.team + "-")) {
+        const ring = wanted[marked++];
+        ring.visible = true; ring.position.set(prop.position.x,Math.max(.18,prop.position.y-.2),prop.position.z);
+      }
       let mesh = loose.get(prop.id);
       if (!mesh) {
         mesh = new T.Mesh(shapes[prop.kind],materials[prop.kind]);
@@ -58,12 +83,18 @@ export function createPopulation(scene: T.Scene) {
         scene.add(mesh); loose.set(prop.id,mesh);
       }
       if(prop.material) mesh.material=parcels[prop.material.toLowerCase()]??materials.brick;
-      mesh.position.copy(prop.position);
+      const target = prop.holder === local.id && !prop.item ? {
+        x: local.position.x-Math.sin(local.yaw)*.85+.3*Math.cos(local.yaw),
+        y: local.position.y+1.1, z: local.position.z-Math.cos(local.yaw)*.85-.3*Math.sin(local.yaw),
+      } : prop.position;
+      const carrier = prop.holder === local.id ? local : state.actors.find(actor => actor.id === prop.holder);
+      const pose = motion.pose(prop.id, {target, holder: prop.holder, floats: Boolean(prop.material), focused: prop.id === focus,
+        holderSpeed: carrier ? Math.hypot(carrier.velocity.x,carrier.velocity.z) : 0}, seconds, calm());
+      mesh.position.set(pose.x,pose.y,pose.z);
+      mesh.scale.set(pose.sx,pose.sy,pose.sz);
       mesh.quaternion.copy(prop.rotation);
-      if (prop.holder === local.id && !prop.item) {
-        mesh.position.set(local.position.x-Math.sin(local.yaw)*.85+.3*Math.cos(local.yaw),
-          local.position.y+1.1, local.position.z-Math.cos(local.yaw)*.85-.3*Math.sin(local.yaw));
-      }
+      if (pose.tilt) mesh.quaternion.multiply(tilt.setFromAxisAngle(forward,pose.tilt));
+      if (prop.id === focus) { halo.visible = true; halo.position.set(target.x,Math.max(.18,target.y-.2),target.z); }
     }
   }
   function closest(local: ActorState, props: PropState[]) {
@@ -73,6 +104,7 @@ export function createPopulation(scene: T.Scene) {
     })).sort((a,b) => a.distance-b.distance)[0];
   }
   function dispose() {
+    scene.remove(halo,...wanted); halo.geometry.dispose(); wantedShape.dispose(); halo.material.dispose();
     for (const avatar of avatars.values()) { scene.remove(avatar.root); avatar.dispose(); }
     for (const prop of loose.values()) scene.remove(prop);
     for (const material of Object.values(materials)) material.dispose();

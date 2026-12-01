@@ -10,7 +10,9 @@ export function plotPosition(team:number) {
   return { x: team % 2 ? 15 : -15, z: team < 2 ? -14 : 14 };
 }
 
-export function createPlots(scene:T.Scene,layout=defaultLayout) {
+const dropSeconds=.55;
+
+export function createPlots(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=()=>false) {
   const plots = colors.map((color,team) => {
     const root=new T.Group();
     const {x,z}=plotPosition(team);
@@ -67,14 +69,44 @@ export function createPlots(scene:T.Scene,layout=defaultLayout) {
     for(const facade of facades)batchNeighborhood(facade);
     const outlineMaterial=new T.MeshBasicMaterial({color:0xffea82,wireframe:true,transparent:true,opacity:.6});
     const socket=new T.Mesh(parts[0].geometry,outlineMaterial);socket.visible=false;root.add(socket);
-    return {root,parts,ghost,sign,bell,facades,socket};
+    const dust=new T.Mesh(new T.TorusGeometry(1,.09,5,28),new T.MeshBasicMaterial({color:0xe9dcc0,transparent:true,depthWrite:false}));
+    dust.rotation.x=Math.PI/2;dust.visible=false;root.add(dust);
+    const rest=parts.map(part=>part.position.y);
+    return {root,parts,ghost,sign,bell,facades,socket,dust,rest,shown:-1,drop:undefined as {index:number;at?:number}|undefined};
   });
-  return (houses:HouseState[], target:number, team:number, holding=false, position?:{x:number;z:number}) => {
+  function settle(plot:typeof plots[number]) {
+    if(plot.drop){const part=plot.parts[plot.drop.index];part.position.y=plot.rest[plot.drop.index];part.scale.set(1,1,1);}
+    plot.drop=undefined;plot.dust.visible=false;
+  }
+  /** La pieza recién colocada cae, rebota y levanta polvo. */
+  function frame(seconds:number) {
+    for(const plot of plots) {
+      const drop=plot.drop;if(!drop)continue;
+      drop.at??=seconds;
+      const t=(seconds-drop.at)/dropSeconds;
+      if(t>=1||t<0||calm()){settle(plot);continue;}
+      const part=plot.parts[drop.index],base=plot.rest[drop.index];
+      const fall=Math.min(1,t/.5),bounce=t<.5?0:Math.sin((t-.5)*Math.PI*4)*(1-t)*.5;
+      part.position.y=base+1.8*(1-fall*fall);
+      part.scale.set(1+bounce*.12,1-bounce*.28,1+bounce*.12);
+      plot.dust.visible=t>=.5;
+      plot.dust.position.set(part.position.x,.35,part.position.z);
+      plot.dust.scale.setScalar(.6+(t-.5)*4);
+      plot.dust.material.opacity=Math.max(0,1.6*(1-t));
+    }
+  }
+  const draw=(houses:HouseState[], target:number, team:number, holding=false, position?:{x:number;z:number}, instant=false) => {
     for (const [index,plot] of plots.entries()) {
       const own=houses.find(h=>h.team===index);
       const ratio=own?Math.min(1,own.built/target):0;
       const count=Math.min(plot.parts.length,Math.ceil(ratio*plot.parts.length));
       plot.parts.forEach((part,i)=>{part.visible=i<count;});
+      if(!instant){
+        // Solo se anima una colocación vista en vivo, no al entrar ni al volver de una repetición.
+        if(plot.shown>=0 && count>plot.shown && count-plot.shown<=2 && !calm()){settle(plot);plot.drop={index:count-1};}
+        else if(count<plot.shown)settle(plot);
+        plot.shown=count;
+      }
       plot.facades.forEach((facade,i)=>{facade.visible=Boolean(own && own.built>=6 && own.style===i);});
       placeLayer(plot.root,layout().plot(index),.3);
       const point=layout().site(index);
@@ -90,6 +122,7 @@ export function createPlots(scene:T.Scene,layout=defaultLayout) {
       plot.sign.material.color.set(index===team?0xffe197:0xffffff);
     }
   };
+  return Object.assign(draw,{frame});
 }
 
 

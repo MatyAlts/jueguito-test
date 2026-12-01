@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · Tienda</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+body{background:#b88a45}
+.scene{position:relative;min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:56px 12px 120px;background:linear-gradient(#b88a45 0 62%,#a4b45f 62%)}
+.card{width:min(340px,100%);background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4);margin-bottom:var(--space-4);animation:pop var(--dur-panel) var(--ease-pop)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.94)}}
+.card .top{display:flex;justify-content:space-between;gap:var(--space-3);align-items:start;margin-bottom:var(--space-2)}
+.card p{margin:var(--space-2) 0 0;font-size:var(--text-sm)}
+.card b.k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);display:block}
+.card .act{border-top:2px dashed var(--line-soft);padding-top:var(--space-2);font-weight:750}
+.shelves{display:flex;gap:clamp(8px,4vw,56px);align-items:flex-end;justify-content:center}
+.shelf{display:grid;justify-items:center;width:min(190px,29vw)}
+.item{width:56px;height:56px;border-radius:14px;background:var(--c);border:3px solid #0002}
+.table{width:100%;height:14px;background:#ab7751;border-radius:4px}
+.leg{width:16px;height:44px;background:#646f5f}
+.sign{margin-top:-30px;z-index:1;background:var(--paper);border:3px solid var(--line);border-radius:var(--radius-sm);padding:4px 6px;text-align:center;width:100%;font-weight:800;font-size:clamp(11px,1.4vw,15px);line-height:1.2}
+.sign span{display:block;font:900 clamp(16px,2vw,22px) var(--font-display);font-variant-numeric:tabular-nums}
+.shelf.on .item{transform:translateY(-16px) scale(1.2);box-shadow:0 0 0 5px var(--amber-bright)}
+.shelf.on .sign{background:var(--amber-bright)}
+.catalog{background:var(--paper);padding:56px 16px 24px;min-height:100dvh}
+.catalog table{border-collapse:collapse;width:100%;max-width:1000px;margin:var(--space-3) auto;font-size:var(--text-sm)}
+.catalog h2,.catalog p{max-width:1000px;margin-inline:auto}
+.catalog th,.catalog td{border-bottom:1px solid var(--line-soft);padding:6px 8px;text-align:left;vertical-align:top}
+.catalog td:nth-child(2){font-variant-numeric:tabular-nums;font-weight:800}
+.catalog caption{text-align:left;font:800 var(--text-lg) var(--font-display);padding:var(--space-3) 0}
+.catalog .scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<nav class="states"><a href="#defensa">Defensa</a><a href="#sabotaje">Sabotaje con descuento</a><a href="#herramienta">Herramienta</a><a href="#apuesta">Apuesta</a><a href="#textos">Todos los textos</a></nav>
+
+<div class="scene" data-show="defensa sabotaje herramienta apuesta">
+  <article class="card" data-show="defensa"><div class="top"><div><h2>Candado</h2><span class="tag">Defensa</span></div><span class="price">$22</span></div>
+    <p><b class="k">Para qué sirve</b>Colocalo en tu casa: evita que te bajen la térmica o te escondan una herramienta.</p>
+    <p><b class="k">Ojo</b>La llave de agua queda afuera.</p><p class="act"><kbd>Clic</kbd> agarrar y pagar en la caja</p></article>
+  <article class="card" data-show="sabotaje"><div class="top"><div><h2>Cáscara de banana</h2><span class="tag attack">Sabotaje</span></div><span class="price"><s>$8</s>$6</span></div>
+    <p><b class="k">Para qué sirve</b>Usala en una casa rival: hace caer a sus dueños cuando pasan por el frente. Dura 22 s.</p>
+    <p><b class="k">Se arregla</b>Barriendo la cáscara. Descuento porque tu pareja va última.</p><p class="act"><kbd>Clic</kbd> agarrar y pagar en la caja</p></article>
+  <article class="card" data-show="herramienta"><div class="top"><div><h2>Balde</h2><span class="tag tool">Herramienta</span></div><span class="price">$12</span></div>
+    <p><b class="k">Para qué sirve</b>Dejalo en tu casa: cada paquete de cemento que coloques vale por dos.</p>
+    <p><b class="k">Ojo</b>Un rival puede esconderlo.</p><p class="act"><kbd>Clic</kbd> agarrar y pagar en la caja</p></article>
+  <article class="card" data-show="apuesta"><div class="top"><div><h2>Tres Choripanes</h2><span class="tag bet">Apuesta</span></div><span class="price">$5</span></div>
+    <p><b class="k">Cómo funciona</b>12,5 % de chance de cobrar $32. Abre solo de noche, hasta 3 apuestas por pareja.</p><p class="act"><kbd>Clic</kbd> apostar $5</p></article>
+
+  <div class="shelves">
+    <div class="shelf"><div class="item" style="--c:#8a9a96"></div><div class="table"></div><div class="sign">Alarma de latas<span>$15</span></div><div class="leg"></div></div>
+    <div class="shelf on"><div class="item" style="--c:#e3614d"></div><div class="table"></div>
+      <div class="sign" data-show="defensa">Candado<span>$22</span></div><div class="sign" data-show="sabotaje">Cáscara de banana<span>$6</span></div><div class="sign" data-show="herramienta">Balde<span>$12</span></div><div class="sign" data-show="apuesta">Tres Choripanes<span>$5</span></div><div class="leg"></div></div>
+    <div class="shelf"><div class="item" style="--c:#6a9c58"></div><div class="table"></div><div class="sign">Perro guardián<span>$26</span></div><div class="leg"></div></div>
+  </div>
+</div>
+
+<div class="catalog" data-show="textos">
+  <h2>Textos de los carteles</h2>
+  <p>Escritos a partir de lo que hace el código. Los precios salen del catálogo del juego.</p>
+  <div class="scroll"><table><caption>Sabotajes (en una casa rival)</caption><tbody>
+    <tr><td>Bajar la térmica</td><td>$18</td><td>Le corta la luz a la casa.</td></tr>
+    <tr><td>Cerrar la llave de paso</td><td>$15</td><td>Sin agua: no puede colocar cemento hasta reabrirla.</td></tr>
+    <tr><td>Cáscara de banana</td><td>$8</td><td>Hace caer a los dueños cuando pasan por el frente.</td></tr>
+    <tr><td>Carta con resorte</td><td>$10</td><td>Buzón trampa: tumba al que lo abre de frente.</td></tr>
+    <tr><td>Volcar la basura</td><td>$12</td><td>Le resta puntos a la tasación hasta que la junten.</td></tr>
+    <tr><td>Bomba de pintura</td><td>$16</td><td>Le mancha la pared y le resta puntos hasta repintar.</td></tr>
+    <tr><td>Cemento fresco</td><td>$12</td><td>El dueño que lo pisa cae y tarda en levantarse.</td></tr>
+    <tr><td>Gansos a domicilio</td><td>$20</td><td>Un ganso persigue y tumba a los dueños.</td></tr>
+    <tr><td>Globo de helio</td><td>$10</td><td>La pareja rival habla con voz finita.</td></tr>
+    <tr><td>Esconder herramienta</td><td>$14</td><td>Les saca la última herramienta instalada.</td></tr>
+    <tr><td>40 pizzas</td><td>$18</td><td>Cajas que tapan el frente y anulan la puerta.</td></tr>
+    <tr><td>Cartel SE VENDE</td><td>$13</td><td>Le resta puntos a la tasación hasta arrancarlo.</td></tr>
+    <tr><td>Regador rebelde</td><td>$17</td><td>Empuja a los dueños y moja el cemento.</td></tr>
+    <tr><td>Gnomo espía</td><td>$22</td><td>Escuchás lo que se habla cerca del gnomo.</td></tr>
+    <tr><td>Denuncia anónima</td><td>$20</td><td>Multa de $15; se anula si la arreglan a tiempo.</td></tr>
+    <tr><td>Robo a mano</td><td>$9</td><td>Te llevás hasta $12 y les desviás un material.</td></tr>
+    <tr><td>Bomba de estruendo</td><td>$20</td><td>Estalla a los 5 s y revolea lo que haya cerca.</td></tr>
+    <tr><td>Barricada de porquerías</td><td>$16</td><td>Bloquea el paso frente a la casa.</td></tr>
+  </tbody></table></div>
+  <div class="scroll"><table><caption>Defensas (en tu casa)</caption><tbody>
+    <tr><td>Candado</td><td>$22</td><td>Frena la térmica y el robo de herramienta.</td></tr>
+    <tr><td>Alarma de latas</td><td>$15</td><td>Frena el robo a mano.</td></tr>
+    <tr><td>Perro guardián</td><td>$26</td><td>Frena los gansos y el gnomo espía.</td></tr>
+    <tr><td>Reja</td><td>$28</td><td>Frena la barricada y las 40 pizzas.</td></tr>
+    <tr><td>Cámara trucha</td><td>$12</td><td>Frena el cartel SE VENDE y la basura.</td></tr>
+    <tr><td>Ratonera gigante</td><td>$18</td><td>Frena la banana y el cemento fresco.</td></tr>
+    <tr><td>Sensor de luz</td><td>$19</td><td>Frena la bomba de estruendo y la pintura.</td></tr>
+  </tbody></table></div>
+  <div class="scroll"><table><caption>Herramientas (en tu casa)</caption><tbody>
+    <tr><td>Balde</td><td>$12</td><td>Cada paquete de cemento vale por dos.</td></tr>
+    <tr><td>Cuchara</td><td>$14</td><td>Cada paquete de ladrillos vale por dos.</td></tr>
+    <tr><td>Taladro</td><td>$22</td><td>Cada paquete de tejas vale por dos. Necesita luz en la casa.</td></tr>
+    <tr><td>Carretilla</td><td>$18</td><td>⚠ Hoy no tiene ningún efecto en el juego.</td></tr>
+    <tr><td>Zapatillas</td><td>$16</td><td>⚠ Hoy no tienen ningún efecto en el juego.</td></tr>
+  </tbody></table></div>
+</div>
+<script src="states.js"></script>
+</body>
+</html>

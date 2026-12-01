@@ -8,6 +8,9 @@ import { makeProduct } from "./products";
 import type { ActorState, Snapshot } from "../../../packages/shared/src/protocol";
 import { BETS, maxBetsPerRound, stake, shopPrice, stations } from "../../../packages/shared/src/content/shop";
 import { SABOTAGES } from "../../../packages/shared/src/content/sabotages";
+import { itemInfo } from "../../../packages/shared/src/content/item-info";
+import { createItemCard } from "./item-card";
+import { priceSign } from "./price-sign";
 
 
 function sign(text:string, width:number, height:number) {
@@ -21,7 +24,10 @@ function sign(text:string, width:number, height:number) {
   mesh.scale.set(width,height,1);return mesh;
 }
 
-export function createStore(scene:T.Scene,layout=defaultLayout) {
+export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=()=>false) {
+  const goods=new Map<string,{item:T.Mesh;sign:ReturnType<typeof priceSign>;lift:number}>();
+  const card=createItemCard();
+  const carriedAt=new Map<string,number>();
   const interior=new T.Scene();
   const fixtures=new T.Scene(), templates=new Map<string,T.Mesh>();
   const table=(sku:string)=>{
@@ -45,6 +51,10 @@ export function createStore(scene:T.Scene,layout=defaultLayout) {
       box(.10,.54,.10,0x646f5f,x,.38,z);
       const item=table(station.sku);item.position.set(x,.72,z);item.scale.setScalar(.8);
       interior.add(item);
+      const info=itemInfo(station.sku)!;
+      const sign=priceSign(.96,.42);sign.draw(info.name,"$"+info.price);
+      sign.mesh.position.set(x,.55,z+.29);interior.add(sign.mesh);
+      goods.set(station.sku,{item,sign,lift:0});
     } else if(station.kind==="cash") {
       checkout={x,z};
       box(.98,.79,.59,0xbf7956,x,.55,z);box(1.08,.12,.68,0xe6c19a,x,1,z);
@@ -53,9 +63,11 @@ export function createStore(scene:T.Scene,layout=defaultLayout) {
     } else {
       box(.58,.67,.5,0x744c4b,x,.47,z);box(.63,.12,.55,0xe8b351,x,.87,z);
       const bet=BETS.find(b=>b.id===station.sku)!;
-      const label=sign(bet.id==="neighbor"?"Tu casa primera":bet.name+" · "+100*bet.chance+"%",1.08,.23);
-      label.position.set(x,1.65,z);interior.add(label);
-
+      const label=priceSign(.5,.22);
+      label.draw(bet.id==="neighbor"?"Tu casa primera":bet.name,
+        "$"+stake+(bet.id==="neighbor"?"":" · "+String(100*bet.chance).replace(".",",")+" %"));
+      // En el frente de la mesa, hacia el pasillo: el juego de arriba queda a la vista.
+      label.mesh.position.set(x-.31,.56,z);label.mesh.rotation.y=-Math.PI/2;interior.add(label.mesh);
     }
   }
   for(const [name,x,y,z] of [["Convivencia vecinal",-2.2,2.4,-4.1],["Hogar y obra",-.8,2.34,-.3],["Dudosos",4.8,2.55,-2.1]] as const){
@@ -90,6 +102,25 @@ export function createStore(scene:T.Scene,layout=defaultLayout) {
     halo.visible=Boolean(station)&&inside;
     if(station)halo.position.set(station.x,.77,station.z);
     const shop=snapshot.shop;
+    const houses=snapshot.match?.houses;
+    const ease=1-Math.exp(-dt*14);
+    let phase=0;
+    for(const [sku,good] of goods){
+      const focused=inside&&station?.sku===sku;
+      const info=itemInfo(sku)!;
+      const price=houses?shopPrice(sku,local.team,houses):info.price;
+      good.sign.draw(info.name,"$"+price,focused);
+      // En espera flota suave; el apuntado sube y crece.
+      good.lift=calm()?Number(focused):T.MathUtils.lerp(good.lift,Number(focused),ease);
+      phase+=1.7;
+      const idle=calm()?0:.025+.025*Math.sin(now*.0026+phase);
+      good.item.position.y=.72+idle+.15*good.lift;
+      good.item.rotation.y=calm()?0:.12*Math.sin(now*.0013+phase);
+      good.item.scale.setScalar(.8*(1+.22*good.lift));
+    }
+    const price=station&&station.kind!=="cash"&&houses&&station.kind==="shelf"?shopPrice(station.sku,local.team,houses):undefined;
+    card(inside&&station&&station.kind!=="cash"&&snapshot.phase!=="appraisal"?station.sku:undefined,price,
+      !shop||!snapshot.match?"":station?.kind==="bet"?"apostar $"+stake:"agarrar y pagar en la caja");
     drawEffects(shop?.troubles??[],snapshot.tick,now);
     drawBets(shop?.betResult,now);
     const defended=new Set<string>();
@@ -109,12 +140,19 @@ export function createStore(scene:T.Scene,layout=defaultLayout) {
       let item=carried.get(id);
       if(!item||item.name!==cargo.sku){
         item?.removeFromParent();item=table(cargo.sku);item.name=cargo.sku;carried.set(id,item);scene.add(item);
+        carriedAt.set(id,now);
       }
       item.position.set(actor.position.x-.78*Math.sin(actor.yaw)+.28*Math.cos(actor.yaw),actor.position.y+.91,
         actor.position.z-.78*Math.cos(actor.yaw)-.28*Math.sin(actor.yaw));
       item.scale.setScalar(.85);item.rotation.y=actor.yaw;
+      const grab=calm()?1:Math.min(1,(now-(carriedAt.get(id)??now))/220);
+      if(grab<1){item.scale.multiplyScalar(.45+.55*grab);item.position.y+=.3*Math.sin(Math.PI*grab)-.4*(1-grab);}
+      else if(!calm()){
+        const stride=Math.min(1,Math.hypot(actor.velocity.x,actor.velocity.z)/5);
+        item.position.y+=.07*stride*Math.abs(Math.sin(now*.0084));item.rotation.z=.07*stride*Math.sin(now*.0084);
+      }
     }
-    for(const [id,item] of carried)if(!people.has(id)){item.removeFromParent();carried.delete(id);}
+    for(const [id,item] of carried)if(!people.has(id)){item.removeFromParent();carried.delete(id);carriedAt.delete(id);}
     const incidents=(shop?.troubles??[]).filter(t=>t.target===local.team).sort((a,b)=>b.warnedAt-a.warnedAt);
     const elapsed=snapshot.match?.elapsed??0;
     const current=incidents.map(incident=>{

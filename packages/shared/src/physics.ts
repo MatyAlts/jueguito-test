@@ -12,11 +12,14 @@ const initialized = RAPIER.init();
 const height = movement.radius + movement.capsuleHalfSegment;
 const zero = { x: 0, y: 0, z: 0 };
 const ticksPerSecond = 30;
+/** Tiempo que un paquete de corralón puede quedar abandonado antes de volver. */
+export const strandedSeconds = 20;
 
 interface ActorBody {
   body: RAPIER.RigidBody;
   intent?: InputIntent;
   jump: boolean;
+  groundedAt: number;
   action: InputIntent["action"];
   downUntil: number;
   protectedUntil: number;
@@ -102,6 +105,20 @@ export class NeighborhoodPhysics {
     }
   }
 
+  /** Un paquete olvidado lejos de todos los corralones vuelve al suyo; el robado se queda donde está. */
+  recoverMaterials() {
+    for(const [id,p] of this.objects){
+      if(!id.startsWith("material-") || !p.depot) continue;
+      const pos=p.body.translation();
+      const parked=p.holder || p.partner || [0,1,2,3].some(team=>{
+        const dock=this.layout.dock(team);return Math.hypot(pos.x-dock.x,pos.z-dock.z)<3.5;
+      });
+      if(parked){p.strandedSince=undefined;continue;}
+      p.strandedSince??=this.tick;
+      if(this.tick-p.strandedSince>=strandedSeconds*ticksPerSecond){p.strandedSince=undefined;this.resetProp(p,p.depot);}
+    }
+  }
+
   divertMaterial(from:number,to:number): string|undefined {
     for(const [id,p] of this.objects){
       if(!id.startsWith("material-"+from+"-") || p.holder || !p.depot) continue;
@@ -163,7 +180,7 @@ export class NeighborhoodPhysics {
     const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(position.x,position.y+height,position.z).lockRotations().setCcdEnabled(true));
     this.world.createCollider(RAPIER.ColliderDesc.capsule(movement.capsuleHalfSegment,movement.radius).setMass(8).setFriction(.1),body);
-    this.actors.set(id,{body,downUntil:0,protectedUntil:0,action:"none",jump:false,lastInput:0,chargeStarted:null});
+    this.actors.set(id,{body,downUntil:0,protectedUntil:0,action:"none",jump:false,lastInput:0,chargeStarted:null,groundedAt:-100});
   }
 
   private obstacles=new Map<string,RAPIER.Collider>();
@@ -311,11 +328,16 @@ export class NeighborhoodPhysics {
     const vx=fresh?speed*(input.strafe*cos-input.forward*sin):0;
     const vz=fresh?speed*(-input.forward*cos-input.strafe*sin):0;
     let vy=actor.body.linvel().y;
-    if(actor.jump && Math.abs(vy)<1.0) {
+    if(Math.abs(vy)<1.0) {
       const p=actor.body.translation();
       const hit=this.world.castRay(new RAPIER.Ray(p,{x:0,y:-1,z:0}),height+.13,true,
         RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,undefined,undefined,actor.body);
-      if(hit) vy=movement.jump;
+      if(hit) actor.groundedAt=this.tick;
+    }
+    // Un margen corto permite saltar apenas después de dejar un borde.
+    if(actor.jump && vy<1.0 && this.tick-actor.groundedAt<=movement.coyoteTicks) {
+      vy=movement.jump;
+      actor.groundedAt=-100;
     }
     actor.body.setLinvel({x:vx,y:vy,z:vz},true);
     if(actor.action==="grab") this.grab(id,actor);
