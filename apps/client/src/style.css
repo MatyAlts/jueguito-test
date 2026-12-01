@@ -12,8 +12,6 @@ button:disabled { opacity: .6; cursor: wait; }
 button span { margin-left: 18px; }
 #status { font-size: 14px; margin: 14px 0 0; }
 #status:empty { display: none; }
-#walk { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); background: #153e36ed; color: #fff5d9; padding: 12px 20px; border-radius: 10px; text-align: center; width: max-content; max-width: 90vw; }
-#walk span { display: block; font-size: 14px; }
 
 @media (pointer: coarse) and (max-width: 850px) {
   #walk { display: none; }
@@ -23,16 +21,11 @@ button span { margin-left: 18px; }
 #welcome label { display:block; font-weight:700; font-size:14px; margin-bottom:5px; }
 #welcome input { display:block; width:100%; margin-bottom:14px; border:2px solid #79917a; border-radius:6px; background:#fffbed; padding:9px; font:inherit; }
 #room-info { position:absolute; top:18px; left:18px; border-radius:9px; padding:8px 12px; background:#183f37ed; color:#fff4d2; font-weight:650; }
-#pause { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff3cb; color:#193b34; padding:28px; border:3px solid #204640; border-radius:14px; box-shadow:6px 7px #204640; text-align:center; }
-#pause h2 { margin:0; }
-#pause button { margin:4px; }
-#invite-status:empty { display:none; }
 #wheel { position:absolute; top:48%; right:4vw; transform:translateY(-50%); width:clamp(205px,20vw,280px); aspect-ratio:1; background:#193e36df; border:3px solid #f8dfae; border-radius:50%; color:#fff3cb; pointer-events:none; }
 #wheel b, #wheel span { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; }
 #wheel b { top:50%; left:50%; font-size:14px; }
 #wheel span { font-size:14px; font-weight:700; padding:4px 7px; border-radius:6px; }
 #wheel span.selected { background:#ffe5a3; color:#193e36; }
-#charge:not([hidden]) { display:block; width:100%; height:12px; margin:0 auto 8px; accent-color:#ffd15a; }
 #lobby, #match-hud { position:absolute; top:16px; right:16px; background:#193f37eb; color:#fff2ca; border-radius:10px; padding:12px 15px; max-width: min(370px,48vw); }
 #lobby label { display:block; font-weight:bold; font-size:14px; }
 #lobby select { background:#fff1ce; border:0; border-radius:4px; padding:4px; margin:5px 0; color:#183e36; width:100%; }

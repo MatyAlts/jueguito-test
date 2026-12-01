@@ -65,7 +65,7 @@ export function createMatchView(send:(kind:string,data:object)=>void,layout=defa
     const stage=nextBaseStage(house.built);
     ui("clock").textContent=phases[phase]+" · "+clock(match.duration-match.elapsed);
     ui("house").textContent=houseNames[local.team]+" · $"+house.money+" · Obra "+Math.min(house.built,BASE_COMPLETE)+"/"+BASE_COMPLETE;
-    ui("objective").textContent=stage?stage.name+" · Buscá "+stage.material+" en el corralón":"Casa lista · Sumá ambientes o tocá la campana";
+    ui("objective").textContent=stage?stage.name+" · Buscá "+stage.material+" en tu corralón":"Casa lista · Sumá ambientes o tocá la campana";
     ui("party").textContent=match.party?"¡Inaugura "+houseNames[match.party.team]+"! "+clock(match.party.ends-match.elapsed):"";
     if(appraisal && resultRound!==match.round) {
       resultRound=match.round;

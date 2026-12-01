@@ -15,7 +15,7 @@ import { neighborhoodItems } from "../../../packages/shared/src/content/props";
 
 import * as T from "three";
 import { Client, type Room } from "@colyseus/sdk";
-import { PROTOCOL_VERSION, type InputIntent, type Snapshot, type Vec3 } from "../../../packages/shared/src/protocol";
+import { PROTOCOL_VERSION, type ActorState, type InputIntent, type Snapshot, type Vec3 } from "../../../packages/shared/src/protocol";
 import { BASE_COMPLETE } from "../../../packages/shared/src/content/building";
 import { quantizeFace } from "../../../packages/shared/src/media";
 import { VoicePanel } from "./voice/panel";
@@ -40,7 +40,12 @@ import { LocalPrediction } from "./prediction";
 import { SnapshotBuffer } from "./snapshots";
 import { createNeighborhood } from "./world";
 import { createRenderProbe } from "./performance";
+import "../../../design-system/tokens.css";
 import "./style.css";
+import "./ui.css";
+import {createHand} from "./hand";
+import {createMaterialMarkers,planMarkers} from "./material-markers";
+import {nextBaseStage} from "../../../packages/shared/src/content/building";
 
 function element<E extends HTMLElement>(id:string) { return document.getElementById(id) as E; }
 const canvas=element<HTMLCanvasElement>("world");
@@ -54,14 +59,16 @@ function boot() {
   let activeLayout=new NeighborhoodLayout(builtinMaps[0]);
   const scene=createNeighborhood(activeLayout);
   let staticMeshes=scene.children.filter(n=>n instanceof T.Mesh),mapKey=JSON.stringify(builtinMaps[0]);
-  const population=createPopulation(scene);
   const layout=()=>activeLayout;
   const settings=createSettings(),tutorial=createTutorial(settings),sounds=createSoundscape(settings);
-  const effectsVolume=()=>settings.value.effects*(voice?.speaking ? .28 : 1);
+  const calm=()=>settings.value.calm;
+  const population=createPopulation(scene,calm);
+  const drawHand=createHand(settings),markers=createMaterialMarkers();
+  const effectsVolume=()=>settings.value.master*settings.value.effects*(voice?.speaking ? .28 : 1);
   const social=createSocialCues(scene,effectsVolume),district=createDistrictScene(scene,effectsVolume,sounds.announce),phone=createDistrictPanel(effectsVolume);
   let selfieUntil=0;
-  const drawPlots=createPlots(scene,layout);
-  const shop=createStore(scene,layout);
+  const drawPlots=createPlots(scene,layout,calm);
+  const shop=createStore(scene,layout,calm);
   const weather=createLighting(scene,layout), inspect=createInspection(scene,layout);
   const drawGuest=createGuest(scene);
   const drawChoices=createSiteChoices(scene,layout);
@@ -88,12 +95,26 @@ function boot() {
   function feedback(message:string) {
     context.textContent=message; feedbackEnd=performance.now()+650;
   }
+  let pausedAt=0, leaving=false;
+  function confirmLeave(asking:boolean) {
+    element("pause-main").hidden=asking; element("pause-confirm").hidden=!asking;
+    element(asking?"stay":"resume").focus();
+  }
+  function waitingHint(snapshot:Snapshot,own:ActorState) {
+    const house=snapshot.match?.houses.find(h=>h.team===own.team);
+    if(!house || snapshot.phase==="lobby")return snapshot.hostId===room?.sessionId
+      ?"Empezá la partida con Corta o Larga: ahí llegan los materiales":"Cuando empiece la partida llegan los materiales";
+    const stage=nextBaseStage(house.built);
+    if(!stage)return "Casa lista · Sumá ambientes o tocá la campana";
+    const dock=activeLayout.dock(own.team);
+    return "Buscá "+stage.material+" en tu corralón · "+Math.ceil(Math.hypot(own.position.x-dock.x,own.position.z-dock.z))+" m";
+  }
   function pause() {
     if (!room || latest?.phase==="appraisal") return;
     controls.enabled=false; controls.clear();
     if (document.pointerLockElement) document.exitPointerLock();
-    pauseMenu.hidden=false; hud.hidden=true;
-    element("resume").focus();
+    pauseMenu.hidden=false; hud.hidden=true; element("item-card").hidden=true;
+    pausedAt=performance.now(); confirmLeave(false);
   }
   const controls=new Controls(canvas,feedback,pause,kind=>{if(connected)room?.send("social",{kind});},settings);
   function resume() {
@@ -102,6 +123,26 @@ function boot() {
     canvas.requestPointerLock?.()?.catch(()=>{});
   }
   element("resume").onclick=resume;
+  element("leave").onclick=()=>confirmLeave(true);
+  element("stay").onclick=()=>{confirmLeave(false);element("leave").focus();};
+  element("leave-yes").onclick=async()=>{
+    leaving=true;
+    // Si la conexión está caída, la salida no espera al servidor.
+    await Promise.race([room?.leave(),new Promise(done=>setTimeout(done,1500))]).catch(()=>{});
+    const url=new URL(location.href);
+    for(const key of ["sala","mapa","municipio"])url.searchParams.delete(key);
+    location.assign(url);
+  };
+  // Con el menú abierto, la tecla de pausa vuelve un paso. Se atiende antes que los controles del juego.
+  window.addEventListener("keydown",event=>{
+    if(pauseMenu.hidden || event.repeat || settings.key(event.code)!=="Escape")return;
+    if(document.querySelector("dialog[open]") || document.body.dataset.cameraMode)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    // El mismo Esc que soltó el mouse no tiene que cerrar el menú recién abierto.
+    if(performance.now()-pausedAt<250)return;
+    if(!element("pause-confirm").hidden){confirmLeave(false);return;}
+    resume();feedback("Hacé clic para volver a mirar");
+  },true);
   document.addEventListener("pointerlockchange",()=>{
     if (!document.pointerLockElement && controls.enabled) pause();
   });
@@ -110,9 +151,9 @@ function boot() {
     try { await navigator.clipboard.writeText(location.href); field.textContent="¡Invitación copiada!"; }
     catch { field.textContent=location.href; }
   };
-  const highlights=createHighlights(canvas,camera,renderer,scene,team=>activeLayout.site(team),(state,actor,time)=>{
+  const highlights=createHighlights(canvas,camera,renderer,scene,team=>activeLayout.site(team),(state,actor,time,instant)=>{
     population.update(state,actor,true,time);
-    drawPlots(state.match?.houses??[],BASE_COMPLETE,actor.team,false,actor.position);
+    drawPlots(state.match?.houses??[],BASE_COMPLETE,actor.team,false,actor.position,instant);
   },pause);
   function receive(snapshot:Snapshot) {
     const local=snapshot.actors.find(actor=>actor.id===room?.sessionId);
@@ -135,11 +176,13 @@ function boot() {
     if(snapshot.phase==="appraisal" && room && snapshot.match)casting.reward(room.roomId+"-"+snapshot.match.round);
     drawGuest(snapshot.district ? undefined : snapshot.match);
     drawChoices(snapshot.match?.houses??[],local.team);
+    drawHand(snapshot,local,controls.charging);
     matchView.update(snapshot,local,()=>{
       controls.clear(); controls.enabled=false; if(document.pointerLockElement) document.exitPointerLock();
       hud.hidden=true;pauseMenu.hidden=true;
     },()=>{controls.enabled=true;hud.hidden=false;});
     info.textContent="Sala "+room!.roomId+" · "+snapshot.actors.length+" / 8"+(activeLayout.map?" · "+activeLayout.map.name:"");
+    element("pause-title").textContent=activeLayout.map?.name??"El barrio";
   }
   const backendPort=import.meta.env.VITE_SERVER_PORT??"2567";
   const api=import.meta.env.PROD?location.origin:location.protocol==="https:"?location.origin+"/salas":"http://"+location.hostname+":"+backendPort;
@@ -150,7 +193,6 @@ function boot() {
     const newPrediction=await LocalPrediction.create(map);
     if(mapKey!==key){
       activeLayout=new NeighborhoodLayout(map);
-      const heading=pauseMenu.querySelector('h2');if(heading)heading.textContent=map.name;
       canvas.setAttribute('aria-label','Vista de '+map.name);
       const base=createNeighborhood(activeLayout);
       for(const mesh of staticMeshes){
@@ -192,7 +234,8 @@ function boot() {
       const options={ protocol:PROTOCOL_VERSION, character:casting.value,outfit:casting.outfit, name:element<HTMLInputElement>("nickname").value.trim() };
       room=code ? await client.joinById(code.toUpperCase(),options) : chosen ? await client.create("barrio",{...options,...(chosenCode?{mapCode:chosenCode}:{map:chosen})}) : await client.joinOrCreate("barrio",options);
       query.searchParams.set("sala",room.roomId); history.replaceState(null,"",query);
-      element("invite-code").textContent="Invitá a tu pareja con el código "+room.roomId+".";
+      const roomCode=document.createElement("b");roomCode.textContent=room.roomId;
+      element("invite-code").replaceChildren("Código de sala ",roomCode);
       voice=new VoicePanel(room,debugNetwork,layout,settings);
       room.onMessage<BarrioMap>("map",data=>{void applyMap(validateMap(data)).catch(()=>feedback("No pudimos abrir el plano de esta sala."));});
       room.send("map-request",{});
@@ -208,10 +251,12 @@ function boot() {
       room.onDrop(()=>{roomPanel?.suspend();voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
       room.onReconnect(()=>{roomPanel?.resume();voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
       room.onLeave((code)=>{
+        if(leaving)return;
         roomPanel?.dispose();
         tutorial.hide();sounds.dispose();voice?.dispose();faceCamera.dispose();phone.update(undefined,"");connected=false;
         controls.clear(); controls.enabled=false;
-        for(const id of ["lobby","match-hud","appraisal"]) element(id).hidden=true;
+        for(const id of ["lobby","match-hud","appraisal","item-card"]) element(id).hidden=true;
+        markers.clear();
         hud.hidden=true; info.hidden=true; pauseMenu.hidden=true; welcome.hidden=false;
         status.textContent=code===4004?"La sala votó tu salida.":"Se cerró la sala. Actualizá para volver a entrar.";
         if(document.pointerLockElement) document.exitPointerLock();
@@ -263,6 +308,9 @@ function boot() {
         camera.rotation.set(controls.pitch,controls.yaw,down&&!settings.value.calm?.37:0);
       }
       const districtHint=district.frame(latest,own,now,dt),shopHint=shop(latest,own,now,dt);
+      drawPlots.frame(now/1000);
+      if(pauseMenu.hidden && !selfie)markers.frame(planMarkers(latest,own,activeLayout),camera);
+      else{markers.clear();element("item-card").hidden=true;}
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
       weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id,settings.value.calm);
       const charge=element<HTMLProgressElement>("charge");
@@ -273,7 +321,7 @@ function boot() {
         const nearby=population.closest(own,latest.props);
         const goal=matchView.objective(latest,own,carried);
         context.textContent=down?"¡Qué porrazo! Ya te levantás.":districtHint?districtHint:shopHint?shopHint:goal?goal:carried?"Tenés "+(carried.material??(carried.item?neighborhoodItems[carried.item].name:propNames[carried.kind]))+" · Mantené clic derecho y soltá para revolear":
-          nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??(nearby.prop.item?neighborhoodItems[nearby.prop.item].name:propNames[nearby.prop.kind])):"Acercate a los materiales de la rotonda";
+          nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??(nearby.prop.item?neighborhoodItems[nearby.prop.item].name:propNames[nearby.prop.kind])):waitingHint(latest,own);
       }
     }
     casting.frame(!welcome.hidden,now);

@@ -1,6 +1,6 @@
 import {yardRoute} from "./yard-route.js";
 export const movement = {
-  walk: 5, sprint: 8, jump: 6, gravity: -18, capsuleHalfSegment: 0.5, radius: 0.35,
+  walk: 5, sprint: 8, jump: 7.1, coyoteTicks: 4, gravity: -18, capsuleHalfSegment: 0.5, radius: 0.35,
 } as const;
 
 export const neighborhoodSolids = [

@@ -12,9 +12,11 @@ it("applies and remembers input, graphics and audio options during normal play",
  try{
   const page=await browser.newPage({viewport:{width:1366,height:768}}),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(game.origin+"/?debug=red");await page.locator("#welcome-settings").click();
-  await slider(page,"fov","End");await slider(page,"sensitivity","End");await slider(page,"text","End");
-  await page.locator("#pref-invert").check();await page.locator("#pref-calm").check();await page.locator("#pref-colors").check();
-  await page.selectOption("#pref-quality","low");await page.locator("#bind-KeyW").click();await page.keyboard.press("i");
+  await page.locator("#tab-screen").click();
+  await slider(page,"fov","End");await slider(page,"text","End");
+  await page.locator("#pref-calm").check();await page.locator("#pref-colors").check();await page.selectOption("#pref-quality","low");
+  await page.locator("#tab-mouse").click();await slider(page,"sensitivity","End");await page.locator("#pref-invert").check();
+  await page.locator("#tab-keys").click();await page.locator("#bind-KeyW").click();await page.keyboard.press("i");
   await page.locator("#options-close").click();await page.locator("#enter").click();await page.locator("#short").click();
   await page.waitForFunction(()=>(window as unknown as {vecinosNetwork?:Reading}).vecinosNetwork?.audio.phase==="morning");
   expect((await measurement(page)).fov).toBe(95);expect((await measurement(page)).pixelRatio).toBeCloseTo(.72);
@@ -30,7 +32,7 @@ it("applies and remembers input, graphics and audio options during normal play",
   expect((await measurement(page)).yaw).toBeCloseTo(before.yaw-.1,2);
   await expect.poll(async()=>(await measurement(page)).audio.rms).toBeGreaterThan(.0001);
   await page.keyboard.press("Space");await expect.poll(async()=>await page.locator("#directional-caption").textContent()).toContain("Salto");
-  await page.keyboard.press("Escape");await page.locator("#pause-settings").click();
+  await page.keyboard.press("Escape");await page.locator("#pause-settings").click();await page.locator("#tab-sound").click();
   await slider(page,"music","Home");await slider(page,"effects","Home");await page.locator("#pref-captions").uncheck();
   await page.locator("#options-close").click();await page.locator("#resume").click();
   await expect.poll(async()=>(await measurement(page)).audio.music).toBeLessThan(.0001);

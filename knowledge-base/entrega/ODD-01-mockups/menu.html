@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · Menú</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.veil{position:fixed;inset:0;background:#17362bcc;display:grid;place-items:center;padding:52px 16px 16px;overflow:auto}
+.menu{width:min(420px,100%)}
+.menu h2{font-size:var(--text-xl)}
+.room{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);margin:var(--space-2) 0 var(--space-4);font-size:var(--text-sm)}
+.room b{font:900 20px var(--font-display);letter-spacing:.08em}
+.room button{padding:6px 12px;font-size:var(--text-sm)}
+.col{display:grid;gap:var(--space-2)}
+.group{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:var(--space-4) 0 var(--space-2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.grid button{font-size:var(--text-sm);padding:9px 8px}
+.exit{margin-top:var(--space-4);padding-top:var(--space-4);border-top:2px dashed var(--line-soft)}
+
+.config{width:min(600px,100%);padding:0;display:flex;flex-direction:column;height:min(600px,calc(100dvh - 76px))}
+.config header{display:flex;justify-content:space-between;align-items:center;padding:var(--space-4) var(--space-5) var(--space-3)}
+.config header button{padding:7px 14px;font-size:var(--text-sm)}
+.tabs{display:flex;gap:2px;padding:0 var(--space-5);border-bottom:2px solid var(--line)}
+.tabs a{text-decoration:none;color:var(--ink-soft);font-weight:700;padding:8px 14px;border-radius:var(--radius-sm) var(--radius-sm) 0 0}
+.tabs a.on{background:var(--primary);color:#fff}
+.body{flex:1;overflow:auto;padding:var(--space-4) var(--space-5);display:grid;gap:var(--space-4);align-content:start}
+.setting{display:grid;grid-template-columns:1fr auto;gap:2px var(--space-3);font-weight:650}
+.setting output{font-variant-numeric:tabular-nums;font-weight:800}
+.setting input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--primary);height:26px}
+.setting small{grid-column:1/-1;color:var(--ink-soft);font-weight:400;font-size:var(--text-xs)}
+.check{display:flex;justify-content:space-between;align-items:center;font-weight:650}
+.check input{width:22px;height:22px;accent-color:var(--primary)}
+select{font:inherit;padding:6px;border:2px solid var(--line);border-radius:var(--radius-sm);background:var(--paper-soft)}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-2) var(--space-5)}
+.keys label{display:flex;justify-content:space-between;align-items:center;font-size:var(--text-sm)}
+.keys button{min-width:70px;padding:5px 10px;font-size:var(--text-sm)}
+.config footer{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-5);border-top:2px dashed var(--line-soft);font-size:var(--text-xs);color:var(--ink-soft)}
+.config footer button{padding:7px 12px;font-size:var(--text-sm)}
+</style>
+</head>
+<body>
+<nav class="states">
+  <a href="#pausa">Pausa</a><a href="#salir">Confirmar salida</a><a href="#sonido">Sonido</a><a href="#mouse">Mouse</a><a href="#pantalla">Pantalla</a><a href="#teclas">Teclas</a>
+</nav>
+<div class="veil">
+  <section class="panel menu" data-show="pausa salir">
+    <h2>La Rotonda</h2>
+    <div class="room"><span>Código de sala <b>636DY4</b></span><button class="secondary">Copiar invitación</button></div>
+
+    <div data-show="pausa">
+      <div class="col">
+        <button class="wide">Volver al barrio <kbd>Esc</kbd></button>
+        <button class="wide secondary" data-go="sonido">Configuración <span>Sonido · Mouse · Teclas</span></button>
+      </div>
+      <p class="group">Más cosas</p>
+      <div class="grid">
+        <button class="secondary">Cómo se juega</button><button class="secondary">Vecinos de la sala</button>
+        <button class="secondary">Modo foto</button><button class="secondary">Cámara chusma</button>
+        <button class="secondary">Cámara para gestos</button>
+      </div>
+      <div class="exit"><button class="wide danger" data-go="salir">Salir del barrio</button></div>
+    </div>
+
+    <div data-show="salir">
+      <h3>¿Salir de la sala?</h3>
+      <p>Dejás la partida en curso y volvés a la pantalla de inicio.</p>
+      <div class="col">
+        <button class="wide" data-go="pausa">No, me quedo</button>
+        <button class="wide confirm">Sí, salir de la sala</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel config" data-show="sonido mouse pantalla teclas">
+    <header><h2>Configuración</h2><button data-go="pausa">← Volver <kbd>Esc</kbd></button></header>
+    <div class="tabs" data-show="sonido"><a class="on" href="#sonido">Sonido</a><a href="#mouse">Mouse</a><a href="#pantalla">Pantalla</a><a href="#teclas">Teclas</a></div>
+    <div class="tabs" data-show="mouse"><a href="#sonido">Sonido</a><a class="on" href="#mouse">Mouse</a><a href="#pantalla">Pantalla</a><a href="#teclas">Teclas</a></div>
+    <div class="tabs" data-show="pantalla"><a href="#sonido">Sonido</a><a href="#mouse">Mouse</a><a class="on" href="#pantalla">Pantalla</a><a href="#teclas">Teclas</a></div>
+    <div class="tabs" data-show="teclas"><a href="#sonido">Sonido</a><a href="#mouse">Mouse</a><a href="#pantalla">Pantalla</a><a class="on" href="#teclas">Teclas</a></div>
+
+    <div class="body" data-show="sonido">
+      <label class="setting">Volumen general <output>100 %</output><input type="range" value="100"><small>Sube o baja todo junto.</small></label>
+      <label class="setting">Música <output>35 %</output><input type="range" value="35"></label>
+      <label class="setting">Efectos y ambiente <output>70 %</output><input type="range" value="70"></label>
+      <label class="setting">Voces de vecinos <output>100 %</output><input type="range" value="100"></label>
+      <label class="check">Subtítulos con dirección <input type="checkbox" checked></label>
+    </div>
+    <div class="body" data-show="mouse">
+      <label class="setting">Sensibilidad del mouse <output>1,00×</output><input type="range" min="35" max="250" value="100"><small>De 0,35× (lento) a 2,50× (rápido). Se aplica al instante.</small></label>
+      <label class="check">Invertir mirada vertical <input type="checkbox"></label>
+    </div>
+    <div class="body" data-show="pantalla">
+      <label class="setting">Campo de visión <output>54°</output><input type="range" min="45" max="95" value="54"></label>
+      <label class="setting">Tamaño de texto <output>100 %</output><input type="range" min="85" max="135" value="100"></label>
+      <label class="check">Calidad gráfica <select><option>Media</option></select></label>
+      <label class="check">Reducir sacudidas, destellos y animaciones <input type="checkbox"></label>
+      <label class="check">Colores distinguibles <input type="checkbox"></label>
+    </div>
+    <div class="body" data-show="teclas">
+      <div class="keys">
+        <label>Avanzar <button class="secondary">W</button></label><label>Retroceder <button class="secondary">S</button></label>
+        <label>Izquierda <button class="secondary">A</button></label><label>Derecha <button class="secondary">D</button></label>
+        <label>Saltar <button class="secondary">Espacio</button></label><label>Gestos <button class="secondary">Q</button></label>
+        <label>Mirada <button class="secondary">E</button></label><label>Voz <button class="secondary">V</button></label>
+        <label>Pausa <button class="secondary">Esc</button></label>
+      </div>
+      <p style="margin:0;font-size:var(--text-sm)">Mouse: clic izquierdo agarra o usa. Mantené clic derecho y soltá para revolear.</p>
+    </div>
+    <footer><span>Los cambios se guardan solos.</span><button class="secondary">Restablecer</button></footer>
+  </section>
+</div>
+<script src="states.js"></script>
+</body>
+</html>

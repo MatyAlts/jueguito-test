@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · Materiales</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+body{background:#a4b45f}
+.scene{position:relative;min-height:100dvh;background:linear-gradient(#c0dfda 0 38%,#a4b45f 38%)}
+.spot{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:6px}
+.pile{display:flex;gap:10px}
+.pile i{width:clamp(44px,7vw,96px);aspect-ratio:1.6;border-radius:8px;background:var(--c);box-shadow:inset 0 -10px 0 #0002}
+.pile.glow i{outline:4px solid var(--amber-bright);outline-offset:3px}
+.dock{background:var(--board);color:var(--on-board);border-radius:var(--radius-sm);padding:4px 10px;font-weight:800;font-size:var(--text-sm);white-space:nowrap}
+.dock.mine{background:var(--amber-bright);color:var(--ink);border:3px solid var(--line)}
+.edge{position:fixed;right:12px;top:46%;}
+.edge .plate::after{content:"→";font-size:22px;margin-left:4px}
+@media(max-width:700px){.rival{display:none}}
+</style>
+</head>
+<body>
+<nav class="states"><a href="#buscar">En el corralón</a><a href="#lejos">Fuera de la vista</a><a href="#entregar">Llevándolo</a></nav>
+<div class="scene">
+  <div data-show="buscar">
+    <div class="spot" style="left:50%;top:68%">
+      <div class="marker wanted"><div class="plate"><i style="--c:var(--mat-cemento)"></i><span>Cemento<small>Lo necesitás · 2 m</small></span></div><div class="arrow"></div></div>
+      <div class="pile glow"><i style="--c:var(--mat-cemento)"></i><i style="--c:var(--mat-cemento)"></i></div>
+      <span class="dock mine">Tu corralón · ◆ Los Ladrillos</span>
+    </div>
+    <div class="spot rival" style="left:16%;top:55%">
+      <div class="marker other"><div class="plate"><i style="--c:var(--mat-ladrillos)"></i><span>Ladrillos</span></div><div class="arrow"></div></div>
+      <div class="pile"><i style="--c:var(--mat-ladrillos)"></i></div><span class="dock">● Los Baldes</span>
+    </div>
+    <div class="spot rival" style="left:83%;top:52%">
+      <div class="marker other"><div class="plate"><i style="--c:var(--mat-tejas)"></i><span>Tejas</span></div><div class="arrow"></div></div>
+      <div class="pile"><i style="--c:var(--mat-tejas)"></i></div><span class="dock">▲ Las Tejas</span>
+    </div>
+  </div>
+  <div class="edge" data-show="lejos"><div class="marker wanted"><div class="plate"><i style="--c:var(--mat-cemento)"></i><span>Cemento<small>Tu corralón · 18 m</small></span></div></div></div>
+  <div data-show="entregar">
+    <div class="spot" style="left:50%;top:62%">
+      <div class="marker wanted"><div class="plate"><i style="--c:var(--mat-cemento)"></i><span>Dejalo acá<small>Tu obra · Cimientos 0 / 3 · 6 m</small></span></div><div class="arrow"></div></div>
+      <span class="dock mine">◆ Los Ladrillos</span>
+    </div>
+  </div>
+</div>
+<div class="bottom">
+  <div class="hand empty" data-show="buscar lejos"><div class="slot">✋</div><div><span class="label">En la mano</span><strong>Nada</strong><small>Buscá cemento en tu corralón</small></div></div>
+  <div class="hand" data-show="entregar"><div class="slot"><i style="--c:var(--mat-cemento)"></i></div><div><span class="label">En la mano</span><strong>Cemento</strong><small>Material de obra · para tus cimientos</small></div></div>
+</div>
+<script src="states.js"></script>
+</body>
+</html>

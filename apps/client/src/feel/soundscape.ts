@@ -27,7 +27,7 @@ export function createSoundscape(settings:GameSettings){
  const energy=new Float32Array(256);
  function unlock(){
    try{if(!audio){audio=new AudioContext();music=audio.createGain();effects=audio.createGain();meter=audio.createAnalyser();meter.fftSize=512;
-     music.gain.value=0;effects.gain.value=settings.value.effects;music.connect(meter);effects.connect(meter);meter.connect(audio.destination);}
+     music.gain.value=0;effects.gain.value=settings.value.master*settings.value.effects;music.connect(meter);effects.connect(meter);meter.connect(audio.destination);}
      void audio.resume().catch(()=>{});}catch{/* The caption track independently describes sounds. */}
  }
  function tone(bus:GainNode|undefined,hz:number,time:number,len:number,amp:number,type:OscillatorType,pan=0,end=hz){
@@ -66,7 +66,7 @@ export function createSoundscape(settings:GameSettings){
    listener=own;const ctx=audio,now=performance.now();if(!settings.value.captions||now>captionEnd)caption.hidden=true;
    if(!ctx||ctx.state!=="running"||!music||!effects)return;
    duck=hasVoice?.28:1;
-   const m=settings.value.music*duck,e=settings.value.effects*duck;
+   const m=settings.value.master*settings.value.music*duck,e=settings.value.master*settings.value.effects*duck;
    function level(param:AudioParam,target:number,fade:number){
      param.cancelScheduledValues(ctx!.currentTime);
      if(target===0){param.value=0;param.setValueAtTime(0,ctx!.currentTime);}

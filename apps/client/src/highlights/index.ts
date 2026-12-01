@@ -15,13 +15,13 @@ function download(blob:Blob,file:string) {
 }
 function png(canvas:HTMLCanvasElement,file:string){canvas.toBlob(blob=>{if(blob)download(blob,file);},"image/png");}
 export function createHighlights(canvas:HTMLCanvasElement, main:T.PerspectiveCamera, renderer:T.WebGLRenderer,scene:T.Scene,site:(team:number)=>Vec3,
-  pose:(state:Snapshot,actor:ActorState,seconds:number)=>void, pause:()=>void) {
+  pose:(state:Snapshot,actor:ActorState,seconds:number,instant?:boolean)=>void, pause:()=>void) {
   const archive=new Chronicle(), lens=new T.PerspectiveCamera().copy(main,false),director=createDirector(renderer,scene,site);
   const overlay=document.createElement("section");overlay.id="chusma";overlay.hidden=true;document.body.append(overlay);
   const header=document.createElement("header"),title=document.createElement("strong"),status=document.createElement("span");
   const actions=document.createElement("nav"),body=document.createElement("div");body.className="chusma-sheet";
   header.append(title,status);overlay.append(header,body,actions);
-  const pauseMenu=document.getElementById("pause")!,results=document.getElementById("appraisal")!;
+  const pauseMenu=document.getElementById("pause-extras")!,results=document.getElementById("appraisal")!;
   const toast=document.createElement("button");toast.id="moment-toast";toast.hidden=true;document.body.append(toast);
   let mode:"photo"|"replay"|"paper"|undefined, latest:Snapshot|undefined, focal="",started=0,end=0;
   let samples:Sample[]=[], saved:Sample[]=[], buffer=new SnapshotBuffer();
@@ -138,7 +138,7 @@ export function createHighlights(canvas:HTMLCanvasElement, main:T.PerspectiveCam
       if(pending && latest) {
         const actor=latest.actors.find(a=>a.id===pending!.actor);
         if(!actor){pending=undefined;return;}
-        pose(latest,actor,pending.at/1000);
+        pose(latest,actor,pending.at/1000,true);
         const image=director.photograph(latest,actor,pending);
         shots=shots.filter(shot=>shot.moment.title!==pending!.title);
         shots.push({moment:pending,image});

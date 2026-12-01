@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta · La mano</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.cross{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0007}
+.room{top:56px;left:14px}.match{top:56px;right:14px}
+.voice{left:14px;bottom:14px}.phone{right:14px;bottom:14px;background:var(--paper);color:var(--ink);border:2px solid var(--line)}
+@media(max-width:900px){.voice,.phone,.room{display:none}.match{left:14px;top:80px}}
+</style>
+</head>
+<body>
+<nav class="states">
+  <a href="#vacia">Vacía</a><a href="#material">Material</a><a href="#lanzar">Revoleando</a><a href="#sinpagar">Sin pagar</a><a href="#pago">Pago</a><a href="#pesado">Carga pesada</a>
+</nav>
+<div class="cross"></div>
+<div class="chip room">Sala 636DY4 · 8 / 8 · La Rotonda</div>
+<div class="chip match"><b>Mañana · 15:58</b><br>◆ Los Ladrillos · $28 · Obra 0/12<br>Cimientos · Buscá cemento en tu corralón</div>
+<div class="chip voice">Activar micrófono · Audio</div>
+<div class="chip phone">Vecinos Unidos 🏡</div>
+
+<div class="bottom">
+  <div class="prompt" data-show="vacia">Clic para agarrar cemento</div>
+  <div class="prompt" data-show="material">Llevalo a tu parcela · 14 m</div>
+  <div class="prompt" data-show="lanzar">Soltá para revolear</div>
+  <div class="prompt" data-show="sinpagar">Pasá por la caja de Don Tito</div>
+  <div class="prompt" data-show="pago">Clic para instalarlo frente a tu casa</div>
+  <div class="prompt" data-show="pesado">Pedí ayuda a tu pareja</div>
+
+  <div class="hand empty" data-show="vacia"><div class="slot">✋</div><div><span class="label">En la mano</span><strong>Nada</strong><small>No tenés ningún objeto seleccionado</small></div><div class="keys"><span><kbd>Clic</kbd> agarrar</span><span><kbd>Espacio</kbd> saltar</span></div></div>
+
+  <div class="hand" data-show="material"><div class="slot"><i style="--c:var(--mat-cemento)"></i></div><div><span class="label">En la mano</span><strong>Cemento</strong><small>Material de obra · para tus cimientos</small></div><div class="keys"><span><kbd>Clic</kbd> colocar o soltar</span><span><kbd>Clic der.</kbd> revolear</span></div></div>
+
+  <div class="hand" data-show="lanzar"><div class="slot"><i style="--c:var(--mat-cemento)"></i></div><div><span class="label">En la mano</span><strong>Cemento</strong><small>Fuerza del lanzamiento</small></div><div class="keys"><span>soltá <kbd>Clic der.</kbd></span></div><progress value=".65" max="1" aria-label="Fuerza del lanzamiento"></progress></div>
+
+  <div class="hand unpaid" data-show="sinpagar"><div class="slot">C</div><div><span class="label">En la mano</span><strong>Candado · $22</strong><small>⚠ Sin pagar. Si salís, queda anotado y hay recargo.</small></div><div class="keys"><span><kbd>Clic der.</kbd> devolver</span></div></div>
+
+  <div class="hand" data-show="pago"><div class="slot">C</div><div><span class="label">En la mano</span><strong>Candado</strong><small>Pago ✓ · Defensa para tu casa</small></div><div class="keys"><span><kbd>Clic</kbd> usar</span></div></div>
+
+  <div class="hand" data-show="pesado"><div class="slot">H</div><div><span class="label">En la mano</span><strong>Heladera</strong><small>Pesada: solo vas lento. De a dos, normal.</small></div><div class="keys"><span><kbd>Clic</kbd> soltar</span></div></div>
+</div>
+<script src="states.js"></script>
+</body>
+</html>

@@ -3,8 +3,7 @@ import type { HouseState, Vec3 } from "../protocol";
 
 export const TOOLS=[
   {id:"pail",name:"Balde",cost:12},{id:"trowel",name:"Cuchara",cost:14},
-  {id:"drill",name:"Taladro",cost:22},{id:"cart",name:"Carretilla",cost:18},
-  {id:"sneakers",name:"Zapatillas",cost:16},
+  {id:"drill",name:"Taladro",cost:22},
 ] as const;
 export const BETS=[
   {id:"chickens",name:"Carrera de gallinas",chance:.4,prize:11},

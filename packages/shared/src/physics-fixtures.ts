@@ -14,6 +14,8 @@ export interface PropBody {
   activeUntil: number;
   material?: string;
   depot?: Vec3;
+  /** Tick desde el que un paquete de corralón está tirado lejos de todos. */
+  strandedSince?: number;
 }
 
 export function createPhysicsFixtures(world:RAPIER.World,objects:Map<string,PropBody>,layout:NeighborhoodLayout) {

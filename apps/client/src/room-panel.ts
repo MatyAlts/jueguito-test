@@ -3,7 +3,7 @@ import type {Snapshot} from "../../../packages/shared/src/protocol";
 
 export function createRoomPanel(room:Room,debug:boolean){
   const panel=document.createElement("details"),heading=document.createElement("summary"),list=document.createElement("div");
-  heading.textContent="Vecinos de la sala";panel.append(heading,list);document.querySelector("#pause")!.append(panel);
+  panel.className="room-panel";heading.textContent="Vecinos de la sala";panel.append(heading,list);document.querySelector("#pause-extras")!.append(panel);
   let membership="",host=false,delay=0,lastInbound=0,lastOutbound=0,active=true,age=performance.now(),bytes=0,rtt=0,rate=0;
   const timers=new Set<number>();
   const stats=document.createElement("output");
