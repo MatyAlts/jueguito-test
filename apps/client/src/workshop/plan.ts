@@ -1,13 +1,14 @@
 ﻿import type {BarrioMap,MapPiece} from "../../../../packages/shared/src/workshop";
 import {symbols} from "./markup";
+import {mapHalf} from "../../../../packages/shared/src/content/bounds";
 const colors={plot:"#c89472",shop:"#528a70",depot:"#bb7957",spawn:"#54859b",resident:"#aa784d",secret:"#975877",wall:"#715f50",bench:"#8d724c",tree:"#678555",kiosk:"#b27552",lamp:"#bb8f3f"};
 export function createPlan(canvas:HTMLCanvasElement){
-  const g=canvas.getContext("2d")!;let radius=44,scale=canvas.width/(2*radius);
+  const g=canvas.getContext("2d")!;let radius=mapHalf+1,scale=canvas.width/(2*radius);
   const pixel=(n:number)=>canvas.width/2+n*scale;
   function draw(map:BarrioMap,selected:string){
-    radius=Math.min(44,Math.max(22,...map.pieces.map(p=>Math.max(Math.abs(p.x),Math.abs(p.z))+5)));scale=canvas.width/(2*radius);
+    radius=Math.min(mapHalf+1,Math.max(22,...map.pieces.map(p=>Math.max(Math.abs(p.x),Math.abs(p.z))+5)));scale=canvas.width/(2*radius);
     const width=canvas.width;g.fillStyle="#f2e8cc";g.fillRect(0,0,width,width);
-    for(let i=-40;i<=40;i+=5){
+    for(let i=-50;i<=50;i+=5){
       g.strokeStyle=i===0?"#9baf99":"#c6c5ab";g.lineWidth=i===0?2:1;g.beginPath();g.moveTo(pixel(i),0);g.lineTo(pixel(i),width);g.moveTo(0,pixel(i));g.lineTo(width,pixel(i));g.stroke();
       if(i%10===0 && i!==0 && Math.abs(i)<radius-4){g.font="14px system-ui";g.fillStyle="#667262";g.textAlign="center";g.fillText(String(i),pixel(i),18);g.fillText(String(i),17,pixel(i));}
     }

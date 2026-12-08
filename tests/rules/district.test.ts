@@ -109,7 +109,7 @@ it("moves gnomes when unwatched and varies clue locations by match seed",()=>{
 
 it("registers a witnessed incident, summons the patrol and remembers a dog's friend and truck detour",()=>{
   const witness=district.residents.find("porota")!;
-  Object.assign(witness.position,{x:19,y:0,z:-14});
+  Object.assign(witness.position,{x:24,y:0,z:-19});
   const culprit={...actor,team:2,name:"Elena"};
   stand(culprit,witness.position);
   for(const id of ["power","water","banana","paint","letter"] as const){
@@ -132,7 +132,7 @@ it("registers a witnessed incident, summons the patrol and remembers a dog's fri
 });
 
 it("keeps the installer's identity out of public alerts when nobody witnesses the placement",()=>{
-  const target={x:19,y:0,z:-14};
+  const target={x:24,y:0,z:-19};
   Object.assign(district.residents.find("porota")!.position,{x:-27,y:0,z:27});
   stand(actor,target);
   shop.state.cargo[actor.id]={sku:"sign",paid:true};

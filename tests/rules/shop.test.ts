@@ -25,9 +25,9 @@ it("charges at the register and keeps the item on failed placement",()=>{
   expect(clickAt("cash")).toBe(true);
   expect(shop.state.cargo[a.id].paid).toBe(true);
   expect(match.state.houses[0].money).toBe(funds-skuPrice("power"));
-  physics.correctActor(a.id,{x:-19,y:0,z:-14},a.velocity,0);
+  physics.correctActor(a.id,{x:-24,y:0,z:-19},a.velocity,0);
   shop.interact(a,"grab");expect(shop.state.cargo[a.id]).toBeDefined();
-  physics.correctActor(a.id,{x:19,y:0,z:-14},a.velocity,0);
+  physics.correctActor(a.id,{x:24,y:0,z:-19},a.velocity,0);
   shop.interact(a,"grab");shop.step(.1);
   expect(shop.state.cargo[a.id]).toBeUndefined();
   expect(shop.state.troubles[0]).toMatchObject({source:0,target:1,id:"power"});

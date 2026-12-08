@@ -24,6 +24,6 @@ export function batchNeighborhood(scene:T.Object3D) {
   if(!geometry) throw Error("Neighborhood geometry could not be combined");
   for(const mesh of originals) {scene.remove(mesh);mesh.geometry.dispose();}
   for(const material of materials) material.dispose();
-  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}));
+  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.82}));
   mesh.name="Barrio"; scene.add(mesh);
 }

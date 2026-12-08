@@ -5,7 +5,7 @@ export function editorMarkup(){
   return `<header><div><small>Municipalidad del barrio</small><h2>Modo Municipio</h2></div><div class="map-actions"><button id="editor-close">Volver</button><button id="map-play">Probar el barrio →</button></div></header>
   <div class="editor-body"><aside class="map-side"><label>Plano<select id="map-builtin"></select></label><label>Nombre del barrio<input id="map-name" maxlength="50"></label>
   <h3>Catálogo de piezas</h3><label>Pieza para colocar<select id="map-kind">${pieceKinds.map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")}</select></label><button id="piece-add">＋ Colocar pieza</button>
-  <label>Pieza seleccionada<select id="piece-select"></select></label><div class="map-fields"><label>Este (x)<input type="number" id="piece-x" min="-40" max="40" step=".5"></label><label>Sur (z)<input type="number" id="piece-z" min="-40" max="40" step=".5"></label>
+  <label>Pieza seleccionada<select id="piece-select"></select></label><div class="map-fields"><label>Este (x)<input type="number" id="piece-x" min="-49" max="49" step=".5"></label><label>Sur (z)<input type="number" id="piece-z" min="-49" max="49" step=".5"></label>
   <label>Giro<select id="piece-rotation"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></label><label>Escala<input type="number" id="piece-scale" min=".5" max="2" step=".1"></label></div>
   <label id="team-line">Pareja<select id="piece-team">${["Ladrillos","Baldes","Tejas","Planos"].map((t,i)=>'<option value="'+i+'">'+t+'</option>').join("")}</select></label>
   <div class="map-actions"><button id="piece-copy">Duplicar</button><button id="piece-delete">Quitar</button></div></aside>

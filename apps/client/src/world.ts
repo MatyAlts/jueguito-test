@@ -1,6 +1,9 @@
 import {NeighborhoodLayout} from "../../../packages/shared/src/layout";
 import {catalogueScenery,transformFixture} from "./workshop/scenery";
 ﻿import { supplyDock } from "../../../packages/shared/src/content/docks";
+import {mapHalf} from "../../../packages/shared/src/content/bounds";
+import {benchSpots,dockYard,lampSpots} from "../../../packages/shared/src/content/street";
+import {addDockYard,addPerimeter,addTree,addStreetLamp,addBench} from "./outdoors";
 import {addYardRoute} from "./yard-route";
 import {addStreetDetails} from "./district/scenery";
 import { batchNeighborhood } from "./batch-neighborhood";
@@ -45,9 +48,9 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
     const mesh = new T.Mesh(new T.PlaneGeometry(width,height), new T.MeshBasicMaterial({map:texture}));
     mesh.position.set(x,y,z); mesh.rotation.y = turn; scene.add(mesh);
   }
-  block(144,.3,144,0x93b57c,0,-.33,0);
-  block(98,.18,7,0xb6a095,0,-.08,0);
-  block(7,.19,98,0xb6a095,0,-.07,0);
+  block(mapHalf*2+60,.3,mapHalf*2+60,0x93b57c,0,-.33,0);
+  block(mapHalf*2+6,.18,7,0xb6a095,0,-.08,0);
+  block(7,.19,mapHalf*2+6,0xb6a095,0,-.07,0);
   disk(12,.08,0xb6a095,0,-.03,0);
   disk(8,.08,0xe1c9a0,0,-.01,0);
   disk(7.3,.08,0x98b36f,0,.01,0);
@@ -73,31 +76,22 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
       block(.48,.03,2,0xf3dfb8,side*(10+i*.82),.09,0);
       block(2,.03,.48,0xf3dfb8,0,.10,side*(10+i*.82));
     }
-    for (const z of [-17,17]) {
-      const x = side * 4.6;
-      disk(.14,3.7,0x52645c,x,1.82,z);
-      const lamp = prop(new T.SphereGeometry(.34,8,6),0xffeab7,x,3.75,z);
-      lamp.scale.y = .8;
-      disk(.41,.14,0x47645d,x,4.02,z);
-      block(2.2,.18,.65,0xa56c42,x+side*1.8,.65,z);
-      block(2.2,.52,.14,0xca9060,x+side*1.8,1.06,z+.37);
-      for (const offset of [-.8,.8]) block(.15,.62,.5,0x5d7465,x+side*1.8+offset,.3,z);
-    }
   }
+  for (const {x,z} of lampSpots) addStreetLamp(prop,x,z);
+  for (const {x,z} of benchSpots) addBench(prop,x,z);
   for (let i=0;i<4;i++) {
     const {x,z}=plotCenter(i);
     const plotStart=scene.children.length;
-    block(15,.35,13,0xdac198,x,.1,z);
+    block(15,.06,13,0xcdb089,x,0,z);
+    for(let j=0;j<22;j++)block(.18+j%3*.09,.03,.14+j%2*.08,j%2?0xb99b73:0xdcc7a2,x-6.8+(j*3.7)%13.6,.035,z-6+(j*5.3)%12);
     transformFixture(scene.children.slice(plotStart),layout.plot(i),x,z);
     const dockStart=scene.children.length;
     const {x:depotX,z:depotZ}=supplyDock(i);
-    // Piso del color de la pareja, a ras para no tapar los paquetes, y cartel alto de dos caras.
-    const middle=depotX+(i%2?.65:-.65),color=houseColors[i],name="Corralón "+houseNames[i].split(" ")[0];
-    block(4.4,.06,3.2,color,middle,.01,depotZ);
-    for(const side of [-1,1]) block(.18,3.4,.18,0x856545,middle+side*2.1,1.7,depotZ-1.5);
-    block(4.4,.9,.12,color,middle,3.05,depotZ-1.5);
-    sign(name,3.9,.72,middle,3.05,depotZ-1.43);
-    sign(name,3.9,.72,middle,3.05,depotZ-1.57,Math.PI);
+    const color=houseColors[i],name="Corralón "+houseNames[i];
+    const {middle,half,back}=dockYard(i),cx=depotX+middle,backZ=depotZ+back;
+    addDockYard(prop,block,color,cx,depotZ,half,backZ);
+    sign(name,half*2-.7,.72,cx,3.05,backZ+.08);
+    sign(name,half*2-.7,.72,cx,3.05,backZ-.08,Math.PI);
     const dock=layout.map?.pieces.find(p=>p.kind==="depot"&&p.team===i);
     if(dock)transformFixture(scene.children.slice(dockStart),dock,depotX,depotZ);
     const fenceStart=scene.children.length;
@@ -105,11 +99,8 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
     block(10.4,.16,.2,0xeed5a0,x-1,.83,z-5.6);
     transformFixture(scene.children.slice(fenceStart),layout.plot(i),x,z);
   }
-  for(const [i,{x,z}] of treeSpots.entries()) {
-    disk(.32,3.2,0x876448,x,1.6,z);
-    const crown = prop(new T.IcosahedronGeometry(2+i%3*.25,0),i%2 ? 0x739857 : 0x608f6b,x,3.65,z);
-    crown.scale.y=1.25;
-  }
+  for(const [i,{x,z}] of treeSpots.entries()) addTree(prop,x,z,i);
+  addPerimeter(block,mapHalf);
   addYardRoute(scene);addStreetDetails(scene,layout);
   for(const piece of layout.map?.pieces??[])catalogueScenery(scene,piece);
   batchNeighborhood(scene);

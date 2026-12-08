@@ -128,7 +128,7 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
       const key=team+":"+id;defended.add(key);
       if(!installed.has(key)){
         const item=table(id), plot=layout().plot(team);
-        item.scale.setScalar(1.75);item.position.copy(layout().piecePoint(plot,{x:-3.45+slot*1.03,y:.3,z:3.1}));
+        item.scale.setScalar(1.75);item.position.copy(layout().piecePoint(plot,{x:-3.45+slot*1.03,y:.05,z:3.1}));
         installed.set(key,item);scene.add(item);
       }
     }));

@@ -1,6 +1,7 @@
 import {plotCenter} from "../../../packages/shared/src/content/plots";
 import {defaultLayout,placeLayer} from "./mapped-layer";
 import {batchNeighborhood} from "./batch-neighborhood";
+import {detailHouse} from "./house-details";
 ﻿import * as T from "three";
 import type { HouseState } from "../../../packages/shared/src/protocol";
 
@@ -17,7 +18,7 @@ export function createPlots(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
   const plots = houseColors.map((color,team) => {
     const root=new T.Group();
     const {x,z}=plotPosition(team);
-    root.position.set(x,.3,z); scene.add(root);
+    root.position.set(x,.05,z); scene.add(root);
     const parts: T.Mesh[]=[];
     const ghost=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(8,2.8,5)),
       new T.LineBasicMaterial({color:0x406b72,transparent:true,opacity:.79}));
@@ -26,7 +27,7 @@ export function createPlots(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
       const mesh = new T.Mesh(geometry,new T.MeshStandardMaterial({color:tint,flatShading:true}));
       mesh.position.set(px,py,pz);root.add(mesh);parts.push(mesh);return mesh;
     };
-    for (let i=0;i<3;i++) add(new T.BoxGeometry(2.64,.24,5),0xbeb2a1,(i-1)*2.66,.12,0);
+    for (let i=0;i<3;i++) add(new T.BoxGeometry(2.64,.08,5),0xbeb2a1,(i-1)*2.66,.04,0);
     add(new T.BoxGeometry(8,2.7,.18),color,0,1.48,-2.44);
     add(new T.BoxGeometry(.18,2.7,5),color,-3.95,1.48,0);
     add(new T.BoxGeometry(.18,2.7,5),color,3.95,1.48,0);
@@ -35,6 +36,7 @@ export function createPlots(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
     add(new T.CylinderGeometry(.12,.12,2.25,8),0x829b90,3.24,1.35,2.62);
     add(new T.SphereGeometry(.23,8,6),0xf9da78,.9,2.22,2.66);
     add(new T.BoxGeometry(1.48,2.14,.16),0x486f60,0,1.2,2.5);
+    detailHouse(parts,color);
     for (const part of parts) part.visible=false;
     const bell=new T.Mesh(new T.ConeGeometry(.3,.5,8),new T.MeshStandardMaterial({color:0xdfaa44}));
     bell.position.set(0,1.35,4); root.add(bell);
@@ -109,7 +111,7 @@ export function createPlots(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
         plot.shown=count;
       }
       plot.facades.forEach((facade,i)=>{facade.visible=Boolean(own && own.built>=6 && own.style===i);});
-      placeLayer(plot.root,layout().plot(index),.3);
+      placeLayer(plot.root,layout().plot(index),.05);
       const point=layout().site(index);
       plot.socket.visible=Boolean(holding && index===team && count<plot.parts.length && position &&
         Math.hypot(position.x-point.x,position.z-point.z)<5);

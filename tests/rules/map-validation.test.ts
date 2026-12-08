@@ -28,7 +28,7 @@ it("rejects invalid versions, structural errors, out-of-bounds transforms and br
   const invalid:unknown[]=[
     null,[],{...map,schemaVersion:9},{...map,name:""},{...map,extraField:"unexpected"},
     {...map,pieces:[...map.pieces,piece]},
-    ...[{kind:"unknown"},{x:Infinity},{z:41},{rotation:1.5},{rotation:4},{scale:.49},{scale:2.01}].map(field=>
+    ...[{kind:"unknown"},{x:Infinity},{z:50},{rotation:1.5},{rotation:4},{scale:.49},{scale:2.01}].map(field=>
       ({...map,pieces:[{...piece,...field},...map.pieces.slice(1)]})),
     {...map,pieces:map.pieces.filter(p=>p.kind!=="depot")},
     {...map,pieces:map.pieces.filter(p=>p.kind!=="spawn")},
@@ -52,6 +52,6 @@ it("rejects a trapped spawn, remote depot and map data exceeding the workshop li
 
 it("checks the transformed partner spawn before indexing the navigation grid",()=>{
   const map=official(),spawn=map.pieces.find(p=>p.kind==="spawn" && p.team===0)!;
-  Object.assign(spawn,{x:40,z:0,rotation:1,scale:2});
+  Object.assign(spawn,{x:49,z:0,rotation:1,scale:2});
   expect(()=>validateMap(map)).toThrow(/terreno/);
 });

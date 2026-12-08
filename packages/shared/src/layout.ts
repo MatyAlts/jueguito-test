@@ -2,7 +2,8 @@
 import { safeRoute } from "./map-route.js";
 import type { BarrioMap,MapPiece,PieceKind } from "./workshop.js";
 import type { Vec3 } from "./protocol.js";
-import { supplyDock } from "./content/docks.js";
+import { dockSpacing,supplyDock } from "./content/docks.js";
+import { dockSolids,plotSolids,streetSolids } from "./content/street.js";
 import { plotCenter } from "./content/plots.js";
 import { nearestStation,troublePoint } from "./content/shop.js";
 import { neighborhoodSolids } from "./content/movement.js";
@@ -50,7 +51,9 @@ export class NeighborhoodLayout {
       const insideShop=Math.abs(s.x)<6 && Math.abs(s.z)<6 && s.width<20;
       this.solids.push(insideShop?this.solid(this.shop,s):s);
     }
-    for(const p of this.plots)this.solids.push(this.solid(p,{x:-1,y:.5,z:-5.6,width:10.4,height:1,depth:.24}));
+    this.solids.push(...streetSolids);
+    for(const p of this.plots)for(const s of plotSolids)this.solids.push(this.solid(p,s));
+    this.docks.forEach((p,team)=>{for(const s of dockSolids(team))this.solids.push(this.solid(p,s));});
     for(const p of pieces){
       const size=sizes[p.kind];
       if(size)this.solids.push(this.solid(p,{x:0,y:size[1]/2,z:0,width:size[0],height:size[1],depth:size[2]}));
@@ -71,7 +74,7 @@ export class NeighborhoodLayout {
   plot(team:number){return this.plots[team];}
   site(team:number,offset=0){return piecePoint(this.plot(team),{x:offset,y:0,z:4});}
   // Dos columnas; la segunda fila queda detrás.
-  dock(team:number,slot=0){return piecePoint(this.docks[team],{x:(team%2?1:-1)*(slot%2)*1.3,y:.4,z:slot>1?-.9:0});}
+  dock(team:number,slot=0){return piecePoint(this.docks[team],{x:(team%2?1:-1)*(slot%2)*dockSpacing.x,y:.4,z:slot>1?-dockSpacing.z:0});}
   spawn(team:number,slot=0) {
     const list=this.spawns[team],i=slot%list.length;
     return piecePoint(list[i],{x:0,y:0,z:Math.floor(slot/list.length)*3});

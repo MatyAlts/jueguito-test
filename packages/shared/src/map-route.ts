@@ -1,11 +1,12 @@
 ﻿import type {Solid} from "./layout.js";
 import type {Vec3} from "./protocol.js";
+import {mapHalf} from "./content/bounds.js";
 
-// The neighborhood is bounded to 84m across. Explore a one-metre grid with
+// The neighborhood is bounded by mapHalf. Explore a one-metre grid with
 // eight neighbors; disallow diagonal paths that clip the corner of a wall.
 export function safeRoute(from:Vec3,end:Vec3,solids:readonly Solid[]):Vec3[]{
   const barriers=solids.filter(s=>s.y+s.height/2>.4 && s.y-s.height/2<1.6);
-  const blocked=(x:number,z:number)=>Math.abs(x)>42 || Math.abs(z)>42 ||
+  const blocked=(x:number,z:number)=>Math.abs(x)>mapHalf-1 || Math.abs(z)>mapHalf-1 ||
     barriers.some(s=>Math.abs(s.x-x)<s.width/2+.37 && Math.abs(s.z-z)<s.depth/2+.37);
   function clear(a:Vec3,b:Vec3){
     const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)*3));
@@ -13,8 +14,9 @@ export function safeRoute(from:Vec3,end:Vec3,solids:readonly Solid[]):Vec3[]{
     return true;
   }
   if(clear(from,end))return [end];
-  const key=(x:number,z:number)=>(x+43)*87+z+43;
-  const point=(k:number)=>({x:Math.floor(k/87)-43,y:0,z:k%87-43});
+  const side=mapHalf*2+1;
+  const key=(x:number,z:number)=>(x+mapHalf)*side+z+mapHalf;
+  const point=(k:number)=>({x:Math.floor(k/side)-mapHalf,y:0,z:k%side-mapHalf});
   // Rounding an actor pressed against a fence can put the origin on its far side.
   const starts:Vec3[]=[];
   for(let x=Math.floor(from.x)-1;x<=Math.ceil(from.x)+1;x++)for(let z=Math.floor(from.z)-1;z<=Math.ceil(from.z)+1;z++){

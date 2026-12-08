@@ -48,7 +48,7 @@ async function move(page:Page,x:number,z:number) {
       if(Math.abs(delta)<0.15) break;
       const key=delta<0?negative:positive;
       await page.keyboard.down(key);
-      try { await page.waitForTimeout(Math.min(1000,Math.max(42,Math.abs(delta)*188))); }
+      try { await page.waitForTimeout(Math.min(1000,Math.max(34,Math.abs(delta)*150))); }
       finally { await page.keyboard.up(key); }
       await page.waitForTimeout(230);
     }

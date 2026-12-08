@@ -68,10 +68,10 @@ export class NeighborhoodDistrict {
     }
     if(id==="zonda" || id==="pigeons"){
       const origin={x:0,y:0,z:5};
-      this.physics.burst(origin,id==="zonda"?19:9,id==="zonda"?15:6);
+      this.physics.burst(origin,id==="zonda"?23:9,id==="zonda"?15:6);
       for(const actor of actors){
         const p=this.physics.actor(actor.id)?.position;
-        if(p && distance(p,origin)<(id==="zonda"?19:9))this.physics.push(actor.id,{x:5,y:7,z:-4});
+        if(p && distance(p,origin)<(id==="zonda"?23:9))this.physics.push(actor.id,{x:5,y:7,z:-4});
       }
     }
     if(id==="siesta")this.residents.calm();
