@@ -3,6 +3,7 @@ import { safeRoute } from "./map-route.js";
 import type { BarrioMap,MapPiece,PieceKind } from "./workshop.js";
 import type { Vec3 } from "./protocol.js";
 import { supplyDock } from "./content/docks.js";
+import { plotCenter } from "./content/plots.js";
 import { nearestStation,troublePoint } from "./content/shop.js";
 import { neighborhoodSolids } from "./content/movement.js";
 
@@ -36,7 +37,7 @@ export class NeighborhoodLayout {
     const changed=(a:MapPiece,b:MapPiece)=>a.x!==b.x || a.z!==b.z || a.rotation!==b.rotation || a.scale!==b.scale;
     let modified=changed(this.shop,fallback("shop",0,0));
     for(let team=0;team<4;team++){
-      const plot=fallback("plot",team%2?15:-15,team<2?-14:14,team);
+      const plot=fallback("plot",plotCenter(team).x,plotCenter(team).z,team);
       const depot=supplyDock(team),dock=fallback("depot",depot.x,depot.z,team);
       this.plots[team]=pieces.find(p=>p.kind==="plot" && p.team===team)??plot;
       this.docks[team]=pieces.find(p=>p.kind==="depot" && p.team===team)??dock;
@@ -69,7 +70,8 @@ export class NeighborhoodLayout {
   readonly localPoint=localPoint;
   plot(team:number){return this.plots[team];}
   site(team:number,offset=0){return piecePoint(this.plot(team),{x:offset,y:0,z:4});}
-  dock(team:number,slot=0){return piecePoint(this.docks[team],{x:(team%2?1:-1)*slot*1.3,y:.4,z:0});}
+  // Dos columnas; la segunda fila queda detrás.
+  dock(team:number,slot=0){return piecePoint(this.docks[team],{x:(team%2?1:-1)*(slot%2)*1.3,y:.4,z:slot>1?-.9:0});}
   spawn(team:number,slot=0) {
     const list=this.spawns[team],i=slot%list.length;
     return piecePoint(list[i],{x:0,y:0,z:Math.floor(slot/list.length)*3});
@@ -79,7 +81,7 @@ export class NeighborhoodLayout {
   station(pos:Vec3,yaw:number){return nearestStation(this.localShop(pos),yaw-this.shop.rotation*Math.PI/2);}
   trouble(id:string,team:number) {
     const p=troublePoint(id,team);
-    return piecePoint(this.plot(team),{x:p.x-(team%2?15:-15),y:p.y,z:p.z-(team<2?-14:14)});
+    return piecePoint(this.plot(team),{x:p.x-plotCenter(team).x,y:p.y,z:p.z-plotCenter(team).z});
   }
   solid(piece:MapPiece,s:Solid):Solid{
     const center=piecePoint(piece,s),odd=piece.rotation%2===1,k=piece.scale;

@@ -1,5 +1,6 @@
 ﻿import type {MapPiece} from "../workshop.js";
 import {localPoint} from "../layout.js";
+import {plotCenter} from "./plots.js";
 import type { HouseState, Vec3 } from "../protocol";
 import type { MatchHouse } from "../match";
 import { additions, BASE_COMPLETE, furnishings, rooms, styles } from "./building";
@@ -20,7 +21,7 @@ export function siteOptions(house: HouseState): Option[] {
   return options.slice(0,3);
 }
 export function choiceAtSite(house:HouseState, position:Vec3,plot?:MapPiece): Choice {
-  const centerX=house.team%2 ? 15 : -15;
+  const centerX=plotCenter(house.team).x;
   const localX=plot?localPoint(plot,position).x:position.x-centerX;
   const slot=Math.max(0,Math.min(2,Math.round(localX/2)+1));
   return siteOptions(house)[slot]?.choice ?? {};

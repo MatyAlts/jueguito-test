@@ -1,4 +1,5 @@
-﻿import type { Trouble, Vec3 } from "../protocol";
+import {plotFront} from "./plots.js";
+import type { Trouble, Vec3 } from "../protocol";
 
 const ids = ["power","water","banana","letter","trash","paint","cement","goose","helium","tool","pizza","sign","sprinkler","gnome","report","theft","bang","barricade"] as const;
 export type SabotageId = typeof ids[number];
@@ -61,7 +62,7 @@ export function sabotageVoice(troubles:readonly Trouble[], now:number, speakerTe
     if(now<t.activeAt || now>=t.ends) continue;
     if(t.id==="helium" && t.target===speakerTeam) pitchRatio=heliumPitchRatio;
     if(t.id==="gnome" && t.source===listenerTeam && t.source!==speakerTeam) {
-      const x=t.target%2 ? 15 : -15, z=t.target<2 ? -10 : 18;
+      const {x,z}=plotFront(t.target);
       if(Math.hypot(position.x-x,position.y,position.z-z)<=gnomeEarshotMeters) relayed=true;
     }
   }

@@ -64,6 +64,8 @@ export class NeighborhoodRoom extends Room {
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     this.roomId = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");
     this.physics = await NeighborhoodPhysics.create(this.map);
+    // Los materiales se ven desde la sala previa; cada ronda los vuelve a acomodar.
+    this.physics.stockMaterials();
     this.onMessage("map-request",(client,raw)=>{
       if(!fields(raw,[]) || this.physics.tick-(this.lastMapSend.get(client.sessionId)??-30)<30)return;
       this.lastMapSend.set(client.sessionId,this.physics.tick);client.send("map",this.map);
@@ -92,6 +94,15 @@ export class NeighborhoodRoom extends Room {
       if(interaction){
         this.physics.setIntent(actor.id,{...value,action:"none"});
         client.send("notice",interaction);return;
+      }
+      // En la sala previa los paquetes se miran: llevarlos no construye nada.
+      const pose=this.physics.actor(actor.id)?.position;
+      if(!this.match && value.action==="grab" && pose && [0,1,2,3].some(team=>{
+        const dock=this.physics.layout.dock(team);return Math.hypot(pose.x-dock.x,pose.z-dock.z)<3;
+      })){
+        this.physics.setIntent(actor.id,{...value,action:"none"});
+        client.send("notice",client.sessionId===this.hostId?"Para construir, empezá la partida arriba a la derecha":"La obra arranca cuando empiece la partida");
+        return;
       }
       const notice=applyAction(actor,value,this.physics,this.match,this.shop);
       if (notice) client.send("notice",notice);

@@ -1,3 +1,7 @@
+import { inDeliveryZone, requestedMaterial } from "../../../packages/shared/src/content/delivery";
+import { choiceAtSite } from "../../../packages/shared/src/content/sites";
+import { styles } from "../../../packages/shared/src/content/building";
+import type { NeighborhoodLayout } from "../../../packages/shared/src/layout";
 import { itemInfo } from "../../../packages/shared/src/content/item-info";
 import { neighborhoodItems } from "../../../packages/shared/src/content/props";
 import { nextBaseStage } from "../../../packages/shared/src/content/building";
@@ -19,7 +23,7 @@ export interface HandView {
 const stageUse = { foundation: "tus cimientos", walls: "tus paredes", roof: "tu techo", water: "tu agua corriente",
   power: "tu instalación eléctrica", door: "tu puerta de calle" } as const;
 
-export function describeHand(snapshot: Snapshot, local: ActorState, jumpKey: string, charging = false): HandView {
+export function describeHand(snapshot: Snapshot, local: ActorState, jumpKey: string, charging = false, layout?: NeighborhoodLayout): HandView {
   const cargo = snapshot.shop?.cargo[local.id];
   if (cargo) {
     const info = itemInfo(cargo.sku);
@@ -49,19 +53,25 @@ export function describeHand(snapshot: Snapshot, local: ActorState, jumpKey: str
   const name = capitalize(material ?? propNames[prop.kind]);
   const house = snapshot.match?.houses.find(h => h.team === local.team);
   const stage = house ? nextBaseStage(house.built) : undefined;
+  const atSite = Boolean(material && house && layout && inDeliveryZone(layout, local.team, local.position));
+  const placing = atSite && material === requestedMaterial(house!.built);
+  const spot = placing ? choiceAtSite(house!, local.position, layout!.plot(local.team)) : undefined;
+  const choice = spot?.style !== undefined ? styles[spot.style] : spot?.room ?? spot?.furnishing ?? spot?.addition;
   const detail = !material ? "Objeto para revolear"
+    : placing ? "Colocar acá" + (choice ? " · " + choice : "")
+    : atSite ? "Acá hace falta " + requestedMaterial(house!.built)
     : stage && stage.material === material ? "Material de obra · para " + stageUse[stage.id] : "Material de obra";
   return { state: "held", name, initial: name.charAt(0), color: materialColors[material?.toLowerCase() ?? ""],
     detail: charging ? "Fuerza del lanzamiento" : detail,
-    keys: charging ? [["Clic der.", "soltar y lanzar"]] : [["Clic", material ? "colocar o soltar" : "soltar"], ["Clic der.", "revolear"]] };
+    keys: charging ? [["Clic der.", "soltar y lanzar"]] : [["Clic", placing ? "colocar" : "soltar"], ["Clic der.", "revolear"]] };
 }
 
 export function createHand(settings: GameSettings) {
   const el = (id: string) => document.getElementById(id)!;
   const root = el("hand"), slot = el("hand-slot"), keys = el("hand-keys");
   let last = "";
-  return (snapshot: Snapshot, local: ActorState, charging = false) => {
-    const view = describeHand(snapshot, local, keyText(settings.value.keys.Space), charging);
+  return (snapshot: Snapshot, local: ActorState, charging = false, layout?: NeighborhoodLayout) => {
+    const view = describeHand(snapshot, local, keyText(settings.value.keys.Space), charging, layout);
     const signature = JSON.stringify(view);
     if (signature === last) return;
     last = signature;

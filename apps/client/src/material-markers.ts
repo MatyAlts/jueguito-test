@@ -34,7 +34,7 @@ export function planMarkers(snapshot: Snapshot, local: ActorState, layout: Neigh
     const house = match?.houses.find(h => h.team === team);
     if (!house) {
       if (own) markers.push({ id: "dock-" + team, title: "Tu corralón", material: "cemento", wanted: true,
-        detail: "Los materiales llegan al empezar · " + meters, at: above });
+        detail: "Acá se retiran los materiales · " + meters, at: above });
       continue;
     }
     const stage = nextBaseStage(house.built);

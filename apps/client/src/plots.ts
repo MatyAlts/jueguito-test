@@ -1,19 +1,20 @@
+import {plotCenter} from "../../../packages/shared/src/content/plots";
 import {defaultLayout,placeLayer} from "./mapped-layer";
 import {batchNeighborhood} from "./batch-neighborhood";
 ﻿import * as T from "three";
 import type { HouseState } from "../../../packages/shared/src/protocol";
 
 export const houseNames = ["◆ Los Ladrillos", "● Los Baldes", "▲ Las Tejas", "★ Los Planos"];
-const colors = [0xde765a, 0x709dad, 0xdda84e, 0x9d83a2];
+export const houseColors = [0xde765a, 0x709dad, 0xdda84e, 0x9d83a2];
 
 export function plotPosition(team:number) {
-  return { x: team % 2 ? 15 : -15, z: team < 2 ? -14 : 14 };
+  return plotCenter(team);
 }
 
 const dropSeconds=.55;
 
 export function createPlots(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=()=>false) {
-  const plots = colors.map((color,team) => {
+  const plots = houseColors.map((color,team) => {
     const root=new T.Group();
     const {x,z}=plotPosition(team);
     root.position.set(x,.3,z); scene.add(root);

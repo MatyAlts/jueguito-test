@@ -1,4 +1,5 @@
 ﻿import RAPIER from "@dimforge/rapier3d-compat";
+import { treeSpots } from "./content/plots.js";
 import type { PropState,Vec3 } from "./protocol.js";
 import { neighborhoodItems,type NeighborhoodItem } from "./content/props.js";
 import type { NeighborhoodLayout } from "./layout.js";
@@ -23,10 +24,9 @@ export function createPhysicsFixtures(world:RAPIER.World,objects:Map<string,Prop
       world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z));
     for (const s of layout.solids) wall(s.x,s.y,s.z,s.width,s.height,s.depth);
 
-    for (let i=0;i<32;i++) {
-      const angle=i*2.4, r=25+(i%7)*2;
+    for (const {x,z} of treeSpots) {
       world.createCollider(RAPIER.ColliderDesc.cylinder(1.6,0.32)
-        .setTranslation(Math.sin(angle)*r,1.6,Math.cos(angle)*r));
+        .setTranslation(x,1.6,z));
     }
     for(const [id,item] of Object.entries(neighborhoodItems)){
       const p=layout.shopPoint({x:item.x,y:0,z:item.z});

@@ -15,8 +15,8 @@ export const mysteries:readonly MysteryDefinition[]=[
     {when:"inspect",label:"Enano del casco",hint:"Cuando lleguen los tres a la rotonda, tocá el casco.",locations:[[-9,14],[12,15]],condition:"converged"},
   ]},
   {id:"ernesto",title:"La obra de Don Ernesto",reward:24,action:"award",steps:[
-    {when:"inspect",label:"Permiso de obra vencido",hint:"En la quinta parcela quedó una caja pesada. Buscá ayuda para abrirla.",locations:[[-23,-17],[-24,-21]]},
-    {when:"inspect",label:"Caja de Ernesto",hint:"Dos vecinos juntos levantan la tapa y encuentran los planos.",locations:[[-26,-19],[-26,-17]],condition:"together"},
+    {when:"inspect",label:"Permiso de obra vencido",hint:"En la quinta parcela quedó una caja pesada. Buscá ayuda para abrirla.",locations:[[-30,-17],[-31,-21]]},
+    {when:"inspect",label:"Caja de Ernesto",hint:"Dos vecinos juntos levantan la tapa y encuentran los planos.",locations:[[-33,-19],[-33,-17]],condition:"together"},
   ]},
   {id:"phone",title:"El teléfono del chusma",reward:14,action:"award",steps:[
     {when:"inspect",label:"Teléfono que suena",hint:"El teléfono anuncia un sabotaje y te da la esquina para encontrar la prueba.",locations:[[2.2,7]]},
