@@ -10,21 +10,21 @@ interface MysteryDefinition {
 }
 export const mysteries:readonly MysteryDefinition[]=[
   {id:"gnomes",title:"Los enanos de jardín",reward:18,action:"award",steps:[
-    {when:"inspect",label:"Enano del mate",hint:"Mientras nadie los ve, avanzan hacia la rotonda.",locations:[[-16,6],[-12,1]]},
-    {when:"inspect",label:"Enano del balde",hint:"Reuní a los tres cerca del súper. Date vuelta para que caminen.",locations:[[15,9],[13,2]]},
-    {when:"inspect",label:"Enano del casco",hint:"Cuando lleguen los tres a la rotonda, tocá el casco.",locations:[[-9,14],[12,15]],condition:"converged"},
+    {when:"inspect",label:"Enano del mate",hint:"Mientras nadie los ve, avanzan hacia la rotonda.",locations:[[-21,8],[-16,1]]},
+    {when:"inspect",label:"Enano del balde",hint:"Reuní a los tres cerca del súper. Date vuelta para que caminen.",locations:[[20,12],[17,2]]},
+    {when:"inspect",label:"Enano del casco",hint:"Cuando lleguen los tres a la rotonda, tocá el casco.",locations:[[-12,19],[16,20]],condition:"converged"},
   ]},
   {id:"ernesto",title:"La obra de Don Ernesto",reward:24,action:"award",steps:[
-    {when:"inspect",label:"Permiso de obra vencido",hint:"En la quinta parcela quedó una caja pesada. Buscá ayuda para abrirla.",locations:[[-30,-17],[-31,-21]]},
-    {when:"inspect",label:"Caja de Ernesto",hint:"Dos vecinos juntos levantan la tapa y encuentran los planos.",locations:[[-33,-19],[-33,-17]],condition:"together"},
+    {when:"inspect",label:"Permiso de obra vencido",hint:"En la quinta parcela quedó una caja pesada. Buscá ayuda para abrirla.",locations:[[-39,-21],[-40,-25]]},
+    {when:"inspect",label:"Caja de Ernesto",hint:"Dos vecinos juntos levantan la tapa y encuentran los planos.",locations:[[-42,-23],[-42,-21]],condition:"together"},
   ]},
   {id:"phone",title:"El teléfono del chusma",reward:14,action:"award",steps:[
     {when:"inspect",label:"Teléfono que suena",hint:"El teléfono anuncia un sabotaje y te da la esquina para encontrar la prueba.",locations:[[2.2,7]]},
-    {when:"inspect",label:"Recibo del próximo sabotaje",hint:"La letra del recibo coincide con la voz del teléfono.",locations:[[-20,7],[19,6],[21,-8]]},
+    {when:"inspect",label:"Recibo del próximo sabotaje",hint:"La letra del recibo coincide con la voz del teléfono.",locations:[[-26,9],[25,8],[27,-10]]},
   ]},
   {id:"tunnel",title:"El túnel bajo la rotonda",reward:20,action:"passage",steps:[
-    {when:"inspect",label:"Rejilla de entrada",hint:"Hay aire debajo de la calle. Buscá la otra rejilla con un vecino.",locations:[[-18,7],[-19,-7]]},
-    {when:"inspect",label:"Rejilla de salida",hint:"Hagan palanca entre dos. Las rejillas conectan los patios.",locations:[[18,-7],[19,7]],condition:"together"},
+    {when:"inspect",label:"Rejilla de entrada",hint:"Hay aire debajo de la calle. Buscá la otra rejilla con un vecino.",locations:[[-23,9],[-25,-9]]},
+    {when:"inspect",label:"Rejilla de salida",hint:"Hagan palanca entre dos. Las rejillas conectan los patios.",locations:[[23,-9],[25,9]],condition:"together"},
   ]},
   {id:"tito-light",title:"La luz del depósito",reward:22,action:"award",steps:[
     {when:"inspect",label:"Factura de luz",hint:"Alguien deja una lámpara encendida en el depósito. Volvé de noche.",locations:[[3.7,-3.9],[-3.8,-4.1]]},

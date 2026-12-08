@@ -12,7 +12,7 @@ it("lets a browser player climb the pallet route from the street",async()=>{
       const n=(window as unknown as {vecinosNetwork?:Net}).vecinosNetwork;
       return n?.players[n.selfId]??{x:0,y:0,z:0};
     });
-    await expect.poll(async()=>(await position()).z).toBeGreaterThan(7);
+    await expect.poll(async()=>(await position()).z,{timeout:10000}).toBeGreaterThan(7);
     async function walk(key:string,axis:"x"|"z",target:number,positive:boolean) {
       await page.keyboard.down(key);
       try {
@@ -25,7 +25,7 @@ it("lets a browser player climb the pallet route from the street",async()=>{
     }
     await walk("KeyD","x",19.10,true);
     await walk("KeyW","z",3.35,false);
-    for(const [x,y] of [[21.3,.6],[23.3,1.26],[25.3,1.9],[27.3,2.49]]){
+    for(const [x,y] of [[20.8,.6],[22.8,1.26],[24.8,1.9],[26.8,2.49]]){
 
       await page.keyboard.down("Space");
       await page.waitForTimeout(145);

@@ -24,7 +24,7 @@ export function createDeliveryZone(scene: T.Scene) {
     zone.visible = Boolean(house);
     if (!house) return;
     const at = layout.site(local.team);
-    zone.position.set(at.x, .3, at.z);
+    zone.position.set(at.x, .07, at.z);
     zone.rotation.y = layout.plot(local.team).rotation * Math.PI / 2;
     const ready = snapshot.props.some(p => p.holder === local.id && p.material === requestedMaterial(house.built));
     const pulse = calm || !ready ? 0 : Math.sin(seconds * 5) * .12;

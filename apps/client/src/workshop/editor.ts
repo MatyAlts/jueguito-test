@@ -4,6 +4,7 @@ import {mapLimits,type BarrioMap,type MapPiece,type MapTrigger,type PieceKind} f
 import {LocalWorkshopProvider,GalleryWorkshopProvider} from "./providers";
 import {editorMarkup,labels} from "./markup";
 import {createPlan} from "./plan";
+import {mapHalf} from "../../../../packages/shared/src/content/bounds";
 import "./style.css";
 
 const el=<E extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as E;
@@ -50,7 +51,7 @@ export function createEditor(endpoint:string,play:(map:BarrioMap,code:string)=>v
   function add(copy?:MapPiece){
     const kind=copy?.kind??field("map-kind").value as PieceKind;let n=1;
     while(draft.pieces.some(p=>p.id===kind+"-"+n))n++;
-    const p:MapPiece=copy?{...copy,id:kind+"-"+n,x:Math.min(40,copy.x+2),z:Math.min(40,copy.z+2)}:{id:kind+"-"+n,kind,x:2,z:12,rotation:0,scale:1};
+    const p:MapPiece=copy?{...copy,id:kind+"-"+n,x:Math.min(mapHalf-3,copy.x+2),z:Math.min(mapHalf-3,copy.z+2)}:{id:kind+"-"+n,kind,x:2,z:12,rotation:0,scale:1};
     if(teamed(kind))p.team??=0;
     if(draft.pieces.length>=mapLimits.pieces)throw Error("Llegaste al límite de piezas.");
     change(()=>{draft.pieces.push(p);selected=p.id;});

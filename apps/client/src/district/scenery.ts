@@ -2,6 +2,7 @@ import {plotCenter} from "../../../../packages/shared/src/content/plots";
 import type {NeighborhoodLayout} from "../../../../packages/shared/src/layout";
 import {transformFixture} from "../workshop/scenery";
 import * as T from "three";
+import {abandonedHouse,poleSpots,standSpots} from "../../../../packages/shared/src/content/street";
 
 export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
   const palette={wood:0x936844,tile:0xb86950,cream:0xf7ddad,green:0x407b64,blue:0x638f9a,brick:0xcf805a,metal:0x76867c};
@@ -22,9 +23,9 @@ export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
   }
   // Shallow counters leave the shopfronts open to pedestrians.
   for(const [x,z,wall,awning,name] of [
-    [-25,1,palette.blue,0xc05748,"KIOSCO LA YAPA"],[0,25,0xe6b87b,palette.green,"CLUB DE BOCHAS"],
+    [standSpots.kiosk.x,standSpots.kiosk.z,palette.blue,0xc05748,"KIOSCO LA YAPA"],[standSpots.club.x,standSpots.club.z,0xe6b87b,palette.green,"CLUB DE BOCHAS"],
   ] as const){
-    box(6,.18,4.6,0xc1b393,x,.10,z);
+    box(6,.06,4.6,0xc1b393,x,.0,z);
     box(5.8,2.4,.24,wall,x,1.4,z-2);
     for(const side of [-1,1]){box(.21,2.5,4,wall,x+side*2.75,1.4,z);cylinder(.09,2.6,palette.wood,x+side*2.66,1.4,z+2);}
     for(let j=0;j<9;j++){
@@ -36,12 +37,15 @@ export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
     poster(name,4.4,.76,x,3.4,z+2.48,"#376c5c");
   }
   // The unfinished fifth property has an exposed doorway and bricked-up windows.
-  box(6,.15,5,palette.wood,-33,.15,-19);
-  for(const x of [-35.3,-30.7])box(1.42,2.7,.33,palette.brick,x,1.5,-18);
-  box(6,.42,.33,palette.brick,-33,2.96,-18);
-  for(const x of [-35.9,-30.1])box(.28,2.65,4.6,palette.brick,x,1.5,-20);
-  for(let j=0;j<5;j++)box(.13,1.65,.15,0x767165,-35.6+j*1.33,3.42,-21.9);
-  poster("OBRA SUSPENDIDA",3.5,.61,-33,2.82,-17.8,"#945441");
+  const {x:ax,z:az}=abandonedHouse;
+  box(6,.06,5,palette.wood,ax,.02,az);
+  for(const side of [-1,1]){
+    box(1.42,2.7,.33,palette.brick,ax+side*2.3,1.5,az+1);
+    box(.28,2.65,4.6,palette.brick,ax+side*2.9,1.5,az-1);
+  }
+  box(6,.42,.33,palette.brick,ax,2.96,az+1);
+  for(let j=0;j<5;j++)box(.13,1.65,.15,0x767165,ax-2.6+j*1.33,3.42,az-2.9);
+  poster("OBRA SUSPENDIDA",3.5,.61,ax,2.82,az+1.2,"#945441");
   // The four clotheslines use the colors of the corresponding houses.
   for(let team=0;team<4;team++){
     const start=scene.children.length;
@@ -57,24 +61,25 @@ export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
     // Garden pots, mailbox, hose spool and a backyard water tank.
     for(let j=0;j<3;j++){
       const px=x+5+j*.7;
-      cylinder(.22,.37,0xb77551,px,.50,z+3.4);
-      const shrub=piece(new T.IcosahedronGeometry(.3,0),0x66844b,px,.84,z+3.4);shrub.scale.y=1.4;
+      cylinder(.22,.37,0xb77551,px,.215,z+1.6);
+      cylinder(.25,.07,0xa4633f,px,.4,z+1.6);
+      const shrub=piece(new T.IcosahedronGeometry(.3,0),0x66844b,px,.6,z+1.6);shrub.scale.y=1.4;
     }
-    cylinder(.08,1.25,palette.wood,x-4.4,.87,z+4.4);
-    box(.56,.35,.39,0x558570,x-4.4,1.54,z+4.4);
-    box(.30,.055,.035,0x38433c,x-4.4,1.57,z+4.61);
-    for(const side of [-1,1])box(.09,2.2,.1,0x847261,x+5.1+side*.6,1.3,z-4.1);
-    cylinder(.76,1.08,0x728e96,x+5.1,2.8,z-4.1);
-    cylinder(.80,.12,0x596e79,x+5.1,3.4,z-4.1);
+    cylinder(.08,1.25,palette.wood,x-6.6,.62,z+5.9);
+    box(.56,.35,.39,0x558570,x-6.6,1.29,z+5.9);
+    box(.30,.055,.035,0x38433c,x-6.6,1.32,z+6.11);
+    for(const side of [-1,1])box(.09,2.3,.1,0x847261,x+5.1+side*.6,1.15,z-4.1);
+    cylinder(.76,1.08,0x728e96,x+5.1,2.72,z-4.1);
+    cylinder(.80,.12,0x596e79,x+5.1,3.32,z-4.1);
     transformFixture(scene.children.slice(start),layout.plot(team),x,z);
   }
-  for(let i=0;i<4;i++){
-    const z=-31+i*17,x=-6.4;
+  for(const [i,{x,z}] of poleSpots.entries()){
     cylinder(.13,6.3,palette.wood,x,3.15,z);
     box(2,.15,.15,palette.metal,x,6.1,z);
-    if(i<3)for(const dx of [-.7,.7])box(.025,.025,17,0x475451,x+dx,6.14,z+8.5);
+    const next=poleSpots[i+1];
+    if(next)for(const dx of [-.7,.7])box(.025,.025,next.z-z,0x475451,x+dx,6.14,(z+next.z)/2);
   }
-  poster("HOY NO SE BALDEA",2.5,.45,-5,1.6,17.45,"#986442");
+  poster("HOY NO SE BALDEA",2.5,.45,-5,1.6,22.45,"#986442");
   const postersStart=scene.children.length;
   poster("OFERTA DE AYER",2,.39,-3.5,2.5,-4.80,"#a4523e");
   poster("FIADO CON TESTIGO",2,.39,2.6,2.4,-4.80,"#415e55");

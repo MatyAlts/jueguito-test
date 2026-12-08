@@ -29,7 +29,7 @@ interface ActorBody {
 }
 export class NeighborhoodPhysics {
   private readonly world = new RAPIER.World({ x: 0, y: movement.gravity, z: 0 });
-  private readonly builtStages = new Map<number,number>();
+  private readonly builtStages = new Map<number,string>();
   private readonly walls = new Map<string,RAPIER.Collider>();
   private readonly events = new RAPIER.EventQueue(true);
   private readonly actors = new Map<string, ActorBody>();
@@ -46,21 +46,25 @@ export class NeighborhoodPhysics {
     createPhysicsFixtures(this.world,this.objects,this.layout);
   }
 
-  syncConstruction(houses: readonly {team:number;built:number}[]) {
-    for (const {team,built} of houses) {
-      if (this.builtStages.get(team) === built) continue;
-      this.builtStages.set(team,built);
+  syncConstruction(houses: readonly {team:number;built:number;style?:number}[]) {
+    for (const {team,built,style} of houses) {
+      const stage=built+":"+style;
+      if (this.builtStages.get(team) === stage) continue;
+      this.builtStages.set(team,stage);
       const plot=this.layout.plot(team),x=0,z=0;
       const segments = [
-        [4,x,1.78,z-2.44,8,2.7,.18], [5,x-3.95,1.78,z,.18,2.7,5],
-        [6,x+3.95,1.78,z,.18,2.7,5], [12,x,1.5,z+2.5,1.48,2.14,.16],
+        [4,x,1.53,z-2.44,8,2.7,.18], [5,x-3.95,1.53,z,.18,2.7,5],
+        [6,x+3.95,1.53,z,.18,2.7,5], [12,x,1.25,z+2.5,1.48,2.14,.16],
+        // Frentes de cada estilo: chapa de la casilla y postigos del chalet.
+        [6,-2.22,1.4,2.48,2.7,2.5,.12,0], [6,-2.35,1.34,2.51,1.45,1.02,.16,2], [6,2.35,1.34,2.51,1.45,1.02,.16,2],
       ];
-      for (const [at,cx,cy,cz,w,h,d] of segments) {
-        const key = team+"-"+at, collider = this.walls.get(key);
-        if (built >= at && !collider) {
+      for (const [index,[at,cx,cy,cz,w,h,d,only]] of segments.entries()) {
+        const key = team+"-"+index, collider = this.walls.get(key);
+        const standing = built >= at && (only === undefined || only === style);
+        if (standing && !collider) {
           const s=this.layout.solid(plot,{x:cx,y:cy,z:cz,width:w,height:h,depth:d});
           this.walls.set(key,this.world.createCollider(RAPIER.ColliderDesc.cuboid(s.width/2,s.height/2,s.depth/2).setTranslation(s.x,s.y,s.z)));
-        } else if (built < at && collider) {
+        } else if (!standing && collider) {
           this.world.removeCollider(collider,true);
           this.walls.delete(key);
         }
@@ -272,6 +276,7 @@ export class NeighborhoodPhysics {
       prop.holder=null;
       prop.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);
       prop.body.collider(0).setSensor(false);
+      this.keepOnThisSide(actor,prop);
       const yaw=actor.intent?.yaw??0;
       const charge = actor.chargeStarted === null ? 0 : Math.min(1, (this.tick - actor.chargeStarted) / ticksPerSecond);
       const speed = 8 + 10 * charge;
@@ -284,6 +289,19 @@ export class NeighborhoodPhysics {
       return true;
     }
     return false;
+  }
+
+  /** La mano va 1,1 m adelante: sin esto, soltar contra una pared deja el objeto del otro lado. */
+  private keepOnThisSide(actor:ActorBody,prop:PropBody) {
+    const from=actor.body.translation(), to=prop.body.translation();
+    const length=Math.hypot(to.x-from.x,to.z-from.z);
+    if(length<.01)return;
+    const dir={x:(to.x-from.x)/length,y:0,z:(to.z-from.z)/length};
+    const hit=this.world.castRay(new RAPIER.Ray({x:from.x,y:to.y,z:from.z},dir),length,true,
+      RAPIER.QueryFilterFlags.ONLY_FIXED|RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
+    if(!hit)return;
+    const reach=Math.max(0,hit.timeOfImpact-.3);
+    prop.body.setTranslation({x:from.x+dir.x*reach,y:to.y,z:from.z+dir.z*reach},true);
   }
 
   private grab(id:string,actor:ActorBody) {

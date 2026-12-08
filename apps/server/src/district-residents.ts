@@ -8,11 +8,11 @@ import { distance } from "./district-mysteries.js";
 import type { DistrictEventId } from "../../../packages/shared/src/content/district-events.js";
 
 const routes={
-  porota:[[8,7],[20,22],[7,22],[7,-14],[19,-14],[7,-14],[7,7]],
-  inspector:[[-7,7],[-7,-14],[-19,-14],[-7,-14],[-7,22],[-19,22],[-7,22]],
-  rulo:[[-8,23],[8,23],[8,-22],[-8,-22]],
-  chorizo:[[2,5],[7,7],[15,9],[7,15],[-7,15],[-16,7],[-7,5]],
-  patrol:[[0,25],[8,25],[8,-21],[-7,-21],[-7,25]],
+  porota:[[8,7],[25,27],[9,27],[9,-19],[24,-19],[9,-19],[8,7]],
+  inspector:[[-9,7],[-9,-19],[-24,-19],[-9,-19],[-9,27],[-24,27],[-9,27]],
+  rulo:[[-11,29],[11,29],[11,-28],[-11,-28]],
+  chorizo:[[2,5],[8,8],[19,11],[9,19],[-9,19],[-20,9],[-9,5]],
+  patrol:[[0,29],[11,29],[11,-27],[-9,-27],[-9,29]],
 } as const;
 const activities={porota:"espía desde la vereda",inspector:"revisa permisos",rulo:"reparte materiales",chorizo:"olfatea la calle",patrol:"vigila la cuadra"};
 type Say=(author:string,text:string,style?:"chat"|"audio"|"sticker"|"chain")=>void;

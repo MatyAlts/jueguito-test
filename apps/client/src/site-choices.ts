@@ -28,10 +28,10 @@ function makeSign() {
 export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
   const plots=Array.from({length:4},(_,team)=>{
     const root=new T.Group(), pos=plotPosition(team);
-    root.position.set(pos.x,.3,pos.z);scene.add(root);
+    root.position.set(pos.x,.05,pos.z);scene.add(root);
     const signs=Array.from({length:3},(_,i)=>{
       const label=makeSign();
-      label.sign.position.set((i-1)*2,.2,5.7);root.add(label.sign);
+      label.sign.position.set((i-1)*2,.45,5.7);root.add(label.sign);
       return label;
     });
     const extra=new T.Group();root.add(extra);
@@ -48,7 +48,7 @@ export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
   }
   return (houses:HouseState[],localTeam:number,choosing=false)=>{
     for(const [team,plot] of plots.entries()) {
-      placeLayer(plot.root,layout().plot(team),.3);
+      placeLayer(plot.root,layout().plot(team),.05);
       const h=houses.find(house=>house.team===team) as MatchHouse|undefined;
       // Solo mientras llevás un paquete: es cuando elegís según dónde te parás.
       const options=h && choosing && team===localTeam ? siteOptions(h) : [];

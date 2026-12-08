@@ -1,5 +1,7 @@
 import {NeighborhoodLayout} from "./layout.js";
 ﻿import {mapLimits,pieceKinds,type BarrioMap,type MapPiece,type MapTrigger} from "./workshop.js";
+import {mapHalf} from "./content/bounds.js";
+const edge=mapHalf-1;
 type Dict=Record<string,unknown>;
 function reject(text:string):never {throw new Error(text);}
 function record(x:unknown):Dict {
@@ -21,7 +23,7 @@ function piece(raw:unknown):MapPiece {
   const p=record(raw);keys(p,["id","kind","x","z","rotation","scale","team"]);
   const id=words(p.id,40),kind=p.kind as MapPiece["kind"];
   if(!/^[a-zA-Z0-9_-]+$/.test(id)||!pieceKinds.includes(kind))reject("Pieza fuera de catálogo.");
-  const x=number(p.x,-40,40),z=number(p.z,-40,40),rotation=number(p.rotation,0,3),scale=number(p.scale,.5,2);
+  const x=number(p.x,-mapHalf+3,mapHalf-3),z=number(p.z,-mapHalf+3,mapHalf-3),rotation=number(p.rotation,0,3),scale=number(p.scale,.5,2);
   if(!Number.isInteger(rotation))reject("Elegí uno de los cuatro giros.");
   if(["spawn","depot","plot"].includes(kind)){
     const team=number(p.team,0,3);
@@ -74,11 +76,11 @@ export function validateMap(input:unknown):BarrioMap {
 }
 function checkAccess(map:BarrioMap){
   const pieces=map.pieces,layout=new NeighborhoodLayout(map);
-  const size=85,cells=new Uint8Array(size*size);
-  const offset=(x:number,z:number)=>(z+42)*size+x+42;
+  const size=edge*2+1,cells=new Uint8Array(size*size);
+  const offset=(x:number,z:number)=>(z+edge)*size+x+edge;
   const block=(x:number,z:number,w:number,d:number)=>{
-    for(let iz=Math.max(-42,Math.ceil(z-d/2-.35));iz<=Math.min(42,Math.floor(z+d/2+.35));iz++)
-      for(let ix=Math.max(-42,Math.ceil(x-w/2-.35));ix<=Math.min(42,Math.floor(x+w/2+.35));ix++)
+    for(let iz=Math.max(-edge,Math.ceil(z-d/2-.35));iz<=Math.min(edge,Math.floor(z+d/2+.35));iz++)
+      for(let ix=Math.max(-edge,Math.ceil(x-w/2-.35));ix<=Math.min(edge,Math.floor(x+w/2+.35));ix++)
         cells[offset(ix,iz)]=1;
   };
   for(const solid of layout.solids){
@@ -86,12 +88,12 @@ function checkAccess(map:BarrioMap){
   }
   const buildings=pieces.filter(p=>p.kind==="plot" || p.kind==="shop");
   for(const [i,p] of buildings.entries()){
-    if(Math.abs(p.x)+4*p.scale>42 || Math.abs(p.z)+4*p.scale>42)reject("Una construcci?n sale del terreno.");
+    if(Math.abs(p.x)+4*p.scale>edge || Math.abs(p.z)+4*p.scale>edge)reject("Una construcci?n sale del terreno.");
     for(const q of buildings.slice(0,i))if(Math.hypot(q.x-p.x,q.z-p.z)<3*(p.scale+q.scale))reject("Hay construcciones superpuestas.");
   }
   const points=pieces.filter(p=>["spawn","shop","depot","plot","secret","resident"].includes(p.kind));
   const cell=(p:{x:number;z:number})=>{
-    if(Math.abs(p.x)>42 || Math.abs(p.z)>42)reject("Un punto de juego quedó fuera del terreno.");
+    if(Math.abs(p.x)>edge || Math.abs(p.z)>edge)reject("Un punto de juego quedó fuera del terreno.");
     return offset(Math.round(p.x),Math.round(p.z));
   };
   const start=cell(points.find(p=>p.kind==="spawn")!);

@@ -42,7 +42,7 @@ export function createTroubleEffects(scene:T.Scene, product:(sku:string)=>T.Mesh
       let e=active.get(key);
       if(!e){e=add(issue);active.set(key,e);}
       const position=issue.position??layout().trouble(issue.id,issue.target);
-      e.root.position.set(position.x,position.y+.24,position.z);
+      e.root.position.set(position.x,position.y+.03,position.z);
       e.item.position.y=.06+.09*Math.abs(Math.sin(now*.007));
       e.item.rotation.y=issue.yaw??Math.sin(now*.002)*.3;
       e.flies.forEach((fly,i)=>fly.position.set(Math.sin(now*.008+i)*.54,.75+Math.sin(now*.009+i)*.24,Math.cos(now*.007+i*.4)*.46));

@@ -1,3 +1,4 @@
+import { dockSpacing } from "../../packages/shared/src/content/docks";
 import { describe, expect, it } from "vitest";
 import { NeighborhoodPhysics, strandedSeconds } from "../../packages/shared/src/physics";
 import { itemInfo } from "../../packages/shared/src/content/item-info";
@@ -67,7 +68,8 @@ describe("stranded materials", () => {
       for (let i = 0; i < strandedSeconds * 30 - 30; i++) { physics.step(); physics.recoverMaterials(); }
       expect(away()).toBeGreaterThan(3.5);
       for (let i = 0; i < 90; i++) { physics.step(); physics.recoverMaterials(); }
-      expect(away()).toBeLessThan(1);
+      // Vuelve a su lugar de la tarima, que puede ser el de la fila de atrás.
+      expect(away()).toBeLessThan(dockSpacing.z + .2);
     } finally { physics.dispose(); }
   });
 });
