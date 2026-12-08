@@ -46,9 +46,9 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
   block(144,.3,144,0x93b57c,0,-.33,0);
   block(98,.18,7,0xb6a095,0,-.08,0);
   block(7,.19,98,0xb6a095,0,-.07,0);
-  disk(12,.3,0xb6a095,0,.01,0);
-  disk(8,.44,0xe1c9a0,0,.06,0);
-  disk(7.3,.48,0x98b36f,0,.1,0);
+  disk(12,.08,0xb6a095,0,-.03,0);
+  disk(8,.08,0xe1c9a0,0,-.01,0);
+  disk(7.3,.08,0x98b36f,0,.01,0);
   const shopStart=scene.children.length;
   block(11,.12,7.5,0xd4c5a7,0,.08,-1.25);
   block(11,3.75,.22,0xdfad67,0,1.95,-5);
@@ -89,9 +89,9 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
     transformFixture(scene.children.slice(plotStart),layout.plot(i),x,z);
     const dockStart=scene.children.length;
     const {x:depotX,z:depotZ}=supplyDock(i);
-    block(3.8,.1,2.1,0xa4815c,depotX+(i%2?.65:-.65),.02,depotZ);
-    block(.12,1.8,.12,0x856545,depotX-.95,.9,depotZ-.9);
-    sign("Corralón",2.05,.54,depotX-.95,1.97,depotZ-.82);
+    block(3.8,.1,2.1,0xa4815c,depotX+(i%2?.65:-.65),.16,depotZ);
+    block(.12,1.8,.12,0x856545,depotX-.95,1.05,depotZ-.9);
+    sign("Corralón",2.05,.54,depotX-.95,2.1,depotZ-.82);
     const dock=layout.map?.pieces.find(p=>p.kind==="depot"&&p.team===i);
     if(dock)transformFixture(scene.children.slice(dockStart),dock,depotX,depotZ);
     const fenceStart=scene.children.length;
