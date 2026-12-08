@@ -1,6 +1,7 @@
 ﻿import type {ActorState,Snapshot} from "../../../../packages/shared/src/protocol";
 import type {NeighborhoodLayout} from "../../../../packages/shared/src/layout";
 import {nextBaseStage} from "../../../../packages/shared/src/content/building";
+import {inDeliveryZone} from "../../../../packages/shared/src/content/delivery";
 import type {GameSettings} from "./settings";
 import {keyText} from "./settings";
 
@@ -23,11 +24,13 @@ export function createTutorial(settings:GameSettings){
    if(start===undefined||round!==m.round||restart){start=m.elapsed;round=m.round;hadMaterial=false;delivered=false;oldBuilt=h.built;restart=false;}
    const elapsed=m.elapsed-start,held=s.props.find(p=>p.holder===local.id&&p.material);
    const site=layout.site(local.team);
-   if(hadMaterial&&!held&&h.built>oldBuilt&&Math.hypot(local.position.x-site.x,local.position.z-site.z)<3)delivered=true;
+   if(hadMaterial&&!held&&h.built>oldBuilt&&inDeliveryZone(layout,local.team,local.position))delivered=true;
    oldBuilt=h.built;hadMaterial=!!held;
-   if(elapsed>=90||(delivered&&elapsed>=60)){finish();return;}
+   // Queda aprendida recién al colocar un paquete; si no, vuelve en la próxima partida.
+   if(delivered&&elapsed>=60){finish();return;}
+   if(elapsed>=90){panel.hidden=true;return;}
    panel.hidden=false;progress.value=elapsed;const stage=nextBaseStage(h.built);
-   const action=delivered?"¡Ahí encastró! Arrimá otro paquete o llamá a tu pareja con "+keyText(settings.value.keys.KeyQ)+" y clic.":held?"Traé "+held.material+" al plano de tu casa, "+bearing(local,site)+". Hacé clic sobre el hueco marcado.":
+   const action=delivered?"¡Ahí encastró! Arrimá otro paquete o llamá a tu pareja con "+keyText(settings.value.keys.KeyQ)+" y clic.":held?"Traé "+held.material+" a tu parcela, "+bearing(local,site)+". Pisá la zona amarilla y hacé clic.":
      elapsed<12?"Movete con "+["KeyW","KeyA","KeyS","KeyD"].map(k=>keyText(settings.value.keys[k as "KeyW"])).join(" / ")+". Girá con el mouse y buscá el cartel Corralón.":
      "Buscá "+(stage?.material??"material")+" en el corralón, "+bearing(local,layout.dock(local.team))+". Acercate y hacé clic para levantar el paquete.";
    line.textContent=action;

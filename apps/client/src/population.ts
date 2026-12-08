@@ -90,8 +90,10 @@ export function createPopulation(scene: T.Scene, calm: () => boolean = () => fal
       const carrier = prop.holder === local.id ? local : state.actors.find(actor => actor.id === prop.holder);
       const pose = motion.pose(prop.id, {target, holder: prop.holder, floats: Boolean(prop.material), focused: prop.id === focus,
         holderSpeed: carrier ? Math.hypot(carrier.velocity.x,carrier.velocity.z) : 0}, seconds, calm());
-      mesh.position.set(pose.x,pose.y,pose.z);
-      mesh.scale.set(pose.sx,pose.sy,pose.sz);
+      // Los paquetes sueltos se agrandan para verlos de lejos (solo la imagen, no la física).
+      const size = prop.material && !prop.holder ? 1.7 : 1;
+      mesh.position.set(pose.x,pose.y+(size-1)*.19,pose.z);
+      mesh.scale.set(pose.sx*size,pose.sy*size,pose.sz*size);
       mesh.quaternion.copy(prop.rotation);
       if (pose.tilt) mesh.quaternion.multiply(tilt.setFromAxisAngle(forward,pose.tilt));
       if (prop.id === focus) { halo.visible = true; halo.position.set(target.x,Math.max(.18,target.y-.2),target.z); }

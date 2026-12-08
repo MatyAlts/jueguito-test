@@ -54,13 +54,15 @@ describe("stranded materials", () => {
     const physics = await NeighborhoodPhysics.create();
     try {
       physics.stockMaterials();
-      const parcel = () => physics.props().find(p => p.id === "material-0-0")!;
+      let held = "";
+      const parcel = () => physics.props().find(p => p.id === held)!;
       const dock = physics.layout.dock(0);
       const away = () => Math.hypot(parcel().position.x - dock.x, parcel().position.z - dock.z);
       // Un perro lo deja tirado lejos de todos los corralones.
       physics.addActor("A", { x: dock.x, y: 0, z: dock.z });
       physics.setIntent("A", { ...input, action: "grab" }); physics.step();
-      for (let i = 1; i < 60; i++) { physics.setIntent("A", { ...input, sequence: i + 1, forward: 1, yaw: Math.PI }); physics.step(); physics.recoverMaterials(); }
+      held = physics.props().find(p => p.holder === "A")!.id;
+      for (let i = 1; i < 60; i++) { physics.setIntent("A", { ...input, sequence: i + 1, forward: 1, yaw: -Math.PI / 2 }); physics.step(); physics.recoverMaterials(); }
       physics.drop("A");
       for (let i = 0; i < strandedSeconds * 30 - 30; i++) { physics.step(); physics.recoverMaterials(); }
       expect(away()).toBeGreaterThan(3.5);

@@ -5,6 +5,8 @@ import {addYardRoute} from "./yard-route";
 import {addStreetDetails} from "./district/scenery";
 import { batchNeighborhood } from "./batch-neighborhood";
 import * as T from "three";
+import {plotCenter,treeSpots} from "../../../packages/shared/src/content/plots";
+import {houseColors,houseNames} from "./plots";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export function createNeighborhood(layout=new NeighborhoodLayout()) {
@@ -32,7 +34,7 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
   function disk(r: number,h: number,c: number,x: number,y: number,z: number) {
     return prop(new T.CylinderGeometry(r,r,h,40),c,x,y,z);
   }
-  function sign(label: string, width: number, height: number, x: number,y: number,z: number) {
+  function sign(label: string, width: number, height: number, x: number,y: number,z: number, turn = 0) {
     const canvas = document.createElement("canvas");
     canvas.width = 512; canvas.height = 128;
     const ctx = canvas.getContext("2d")!;
@@ -41,14 +43,14 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
     ctx.fillText(label,256,89,485);
     const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace;
     const mesh = new T.Mesh(new T.PlaneGeometry(width,height), new T.MeshBasicMaterial({map:texture}));
-    mesh.position.set(x,y,z); scene.add(mesh);
+    mesh.position.set(x,y,z); mesh.rotation.y = turn; scene.add(mesh);
   }
   block(144,.3,144,0x93b57c,0,-.33,0);
   block(98,.18,7,0xb6a095,0,-.08,0);
   block(7,.19,98,0xb6a095,0,-.07,0);
-  disk(12,.3,0xb6a095,0,.01,0);
-  disk(8,.44,0xe1c9a0,0,.06,0);
-  disk(7.3,.48,0x98b36f,0,.1,0);
+  disk(12,.08,0xb6a095,0,-.03,0);
+  disk(8,.08,0xe1c9a0,0,-.01,0);
+  disk(7.3,.08,0x98b36f,0,.01,0);
   const shopStart=scene.children.length;
   block(11,.12,7.5,0xd4c5a7,0,.08,-1.25);
   block(11,3.75,.22,0xdfad67,0,1.95,-5);
@@ -83,15 +85,19 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
     }
   }
   for (let i=0;i<4;i++) {
-    const x = i%2 ? 15 : -15, z = i<2 ? -14 : 14;
+    const {x,z}=plotCenter(i);
     const plotStart=scene.children.length;
     block(15,.35,13,0xdac198,x,.1,z);
     transformFixture(scene.children.slice(plotStart),layout.plot(i),x,z);
     const dockStart=scene.children.length;
     const {x:depotX,z:depotZ}=supplyDock(i);
-    block(3.8,.1,2.1,0xa4815c,depotX+(i%2?.65:-.65),.02,depotZ);
-    block(.12,1.8,.12,0x856545,depotX-.95,.9,depotZ-.9);
-    sign("Corralón",2.05,.54,depotX-.95,1.97,depotZ-.82);
+    // Piso del color de la pareja, a ras para no tapar los paquetes, y cartel alto de dos caras.
+    const middle=depotX+(i%2?.65:-.65),color=houseColors[i],name="Corralón "+houseNames[i].split(" ")[0];
+    block(4.4,.06,3.2,color,middle,.01,depotZ);
+    for(const side of [-1,1]) block(.18,3.4,.18,0x856545,middle+side*2.1,1.7,depotZ-1.5);
+    block(4.4,.9,.12,color,middle,3.05,depotZ-1.5);
+    sign(name,3.9,.72,middle,3.05,depotZ-1.43);
+    sign(name,3.9,.72,middle,3.05,depotZ-1.57,Math.PI);
     const dock=layout.map?.pieces.find(p=>p.kind==="depot"&&p.team===i);
     if(dock)transformFixture(scene.children.slice(dockStart),dock,depotX,depotZ);
     const fenceStart=scene.children.length;
@@ -99,9 +105,7 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
     block(10.4,.16,.2,0xeed5a0,x-1,.83,z-5.6);
     transformFixture(scene.children.slice(fenceStart),layout.plot(i),x,z);
   }
-  for(let i=0;i<32;i++) {
-    const angle = i*2.4, r = 25+(i%7)*2;
-    const x = Math.sin(angle)*r, z = Math.cos(angle)*r;
+  for(const [i,{x,z}] of treeSpots.entries()) {
     disk(.32,3.2,0x876448,x,1.6,z);
     const crown = prop(new T.IcosahedronGeometry(2+i%3*.25,0),i%2 ? 0x739857 : 0x608f6b,x,3.65,z);
     crown.scale.y=1.25;

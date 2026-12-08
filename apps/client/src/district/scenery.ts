@@ -1,4 +1,5 @@
-﻿import type {NeighborhoodLayout} from "../../../../packages/shared/src/layout";
+import {plotCenter} from "../../../../packages/shared/src/content/plots";
+import type {NeighborhoodLayout} from "../../../../packages/shared/src/layout";
 import {transformFixture} from "../workshop/scenery";
 import * as T from "three";
 
@@ -35,16 +36,16 @@ export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
     poster(name,4.4,.76,x,3.4,z+2.48,"#376c5c");
   }
   // The unfinished fifth property has an exposed doorway and bricked-up windows.
-  box(6,.15,5,palette.wood,-26,.15,-19);
-  for(const x of [-28.3,-23.7])box(1.42,2.7,.33,palette.brick,x,1.5,-18);
-  box(6,.42,.33,palette.brick,-26,2.96,-18);
-  for(const x of [-28.9,-23.1])box(.28,2.65,4.6,palette.brick,x,1.5,-20);
-  for(let j=0;j<5;j++)box(.13,1.65,.15,0x767165,-28.6+j*1.33,3.42,-21.9);
-  poster("OBRA SUSPENDIDA",3.5,.61,-26,2.82,-17.8,"#945441");
+  box(6,.15,5,palette.wood,-33,.15,-19);
+  for(const x of [-35.3,-30.7])box(1.42,2.7,.33,palette.brick,x,1.5,-18);
+  box(6,.42,.33,palette.brick,-33,2.96,-18);
+  for(const x of [-35.9,-30.1])box(.28,2.65,4.6,palette.brick,x,1.5,-20);
+  for(let j=0;j<5;j++)box(.13,1.65,.15,0x767165,-35.6+j*1.33,3.42,-21.9);
+  poster("OBRA SUSPENDIDA",3.5,.61,-33,2.82,-17.8,"#945441");
   // The four clotheslines use the colors of the corresponding houses.
   for(let team=0;team<4;team++){
     const start=scene.children.length;
-    const x=team%2?15:-15,z=team<2?-14:14,line=z-5.3;
+    const {x,z}=plotCenter(team),line=z-5.3;
     for(const side of [-1,1])cylinder(.075,2.5,palette.wood,x+side*2.6,1.35,line);
     box(5.2,.025,.025,0x595951,x,2.49,line);
     for(let j=0;j<5;j++){

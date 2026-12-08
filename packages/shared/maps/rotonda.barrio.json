@@ -13,8 +13,8 @@
     {
       "id": "casa-0",
       "kind": "plot",
-      "x": -15,
-      "z": -14,
+      "x": -19,
+      "z": -18,
       "rotation": 0,
       "scale": 1,
       "team": 0
@@ -22,8 +22,8 @@
     {
       "id": "corralon-0",
       "kind": "depot",
-      "x": -9,
-      "z": 2,
+      "x": -12,
+      "z": -6.5,
       "rotation": 0,
       "scale": 1,
       "team": 0
@@ -40,8 +40,8 @@
     {
       "id": "casa-1",
       "kind": "plot",
-      "x": 15,
-      "z": -14,
+      "x": 19,
+      "z": -18,
       "rotation": 0,
       "scale": 1,
       "team": 1
@@ -49,8 +49,8 @@
     {
       "id": "corralon-1",
       "kind": "depot",
-      "x": 9,
-      "z": 2,
+      "x": 12,
+      "z": -6.5,
       "rotation": 0,
       "scale": 1,
       "team": 1
@@ -67,8 +67,8 @@
     {
       "id": "casa-2",
       "kind": "plot",
-      "x": -15,
-      "z": 14,
+      "x": -19,
+      "z": 18,
       "rotation": 0,
       "scale": 1,
       "team": 2
@@ -76,8 +76,8 @@
     {
       "id": "corralon-2",
       "kind": "depot",
-      "x": -9,
-      "z": 6,
+      "x": -12,
+      "z": 6.5,
       "rotation": 0,
       "scale": 1,
       "team": 2
@@ -94,8 +94,8 @@
     {
       "id": "casa-3",
       "kind": "plot",
-      "x": 15,
-      "z": 14,
+      "x": 19,
+      "z": 18,
       "rotation": 0,
       "scale": 1,
       "team": 3
@@ -103,8 +103,8 @@
     {
       "id": "corralon-3",
       "kind": "depot",
-      "x": 9,
-      "z": 6,
+      "x": 12,
+      "z": 6.5,
       "rotation": 0,
       "scale": 1,
       "team": 3
@@ -130,15 +130,15 @@
       "id": "banco",
       "kind": "bench",
       "x": 9,
-      "z": 22,
+      "z": 26,
       "rotation": 0,
       "scale": 1
     },
     {
       "id": "farol",
       "kind": "lamp",
-      "x": 12,
-      "z": 6,
+      "x": 9,
+      "z": 11,
       "rotation": 0,
       "scale": 1
     },
@@ -161,7 +161,7 @@
     {
       "id": "bench-1",
       "kind": "bench",
-      "x": 21,
+      "x": 29,
       "z": 19,
       "rotation": 0,
       "scale": 1

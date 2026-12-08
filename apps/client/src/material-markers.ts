@@ -28,13 +28,13 @@ export function planMarkers(snapshot: Snapshot, local: ActorState, layout: Neigh
     const near = own || distance <= rivalRange;
     if (near) markers.push({ id: "label-" + team, label: true, material: "", detail: "", wanted: own,
       title: own ? "Tu corralón · " + houseNames[team] : houseNames[team],
-      at: { x: (dock.x + second.x) / 2, y: 0, z: (dock.z + second.z) / 2 } });
+      at: { x: (dock.x + second.x) / 2, y: .4, z: (dock.z + second.z) / 2 } });
     const meters = Math.round(distance) + " m";
-    const above = { x: dock.x, y: 1.35, z: dock.z };
+    const above = { x: dock.x, y: 1.8, z: dock.z };
     const house = match?.houses.find(h => h.team === team);
     if (!house) {
       if (own) markers.push({ id: "dock-" + team, title: "Tu corralón", material: "cemento", wanted: true,
-        detail: "Los materiales llegan al empezar · " + meters, at: above });
+        detail: "Acá se retiran los materiales · " + meters, at: above });
       continue;
     }
     const stage = nextBaseStage(house.built);

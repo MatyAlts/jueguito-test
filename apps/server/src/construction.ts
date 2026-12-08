@@ -1,18 +1,19 @@
-﻿import { BotErrands, errandRoute } from "./bot-errands.js";
+import {plotFront} from "../../../packages/shared/src/content/plots.js";
+import { BotErrands, errandRoute } from "./bot-errands.js";
 import type { NeighborhoodShop } from "./shop.js";
 import { building, BASE_COMPLETE } from "../../../packages/shared/src/content/building.js";
 
 import { choiceAtSite } from "../../../packages/shared/src/content/sites.js";
-import { nextBaseStage } from "../../../packages/shared/src/content/building.js";
+import { inDeliveryZone, progressNotice, requestedMaterial } from "../../../packages/shared/src/content/delivery.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import type { ActorState, InputIntent, PropState, Vec3 } from "../../../packages/shared/src/protocol.js";
 import type { MatchEngine } from "../../../packages/shared/src/match.js";
 
 export function site(team: number) {
-  return { x: team % 2 ? 15 : -15, y: 0, z: team < 2 ? -10 : 18 };
+  return plotFront(team);
 }
 
-export const requestedMaterial = (built:number) => nextBaseStage(built)?.material ?? "pintura";
+export { requestedMaterial };
 
 export function applyAction(actor: ActorState, input: InputIntent, physics: NeighborhoodPhysics, match?: MatchEngine, shop?:NeighborhoodShop) {
   if (shop && (input.action==="grab" || input.action==="throw") && shop.interact(actor,input.action)) {
@@ -21,12 +22,7 @@ export function applyAction(actor: ActorState, input: InputIntent, physics: Neig
   }
   const pose = physics.actor(actor.id);
   if (match && pose && pose.downUntil <= physics.tick && input.action === "grab" && match.state.phase !== "appraisal") {
-    const location = physics.layout.site(actor.team);
-    const near = [-2,0,2].some(offset=>{
-      const target=physics.layout.site(actor.team,offset);
-      return Math.hypot(pose.position.x-target.x,pose.position.z-target.z)<2.5;
-    });
-    if (near && Math.abs(pose.position.y-location.y)<2) {
+    if (inDeliveryZone(physics.layout,actor.team,pose.position)) {
       const held = physics.held(actor.id);
       if (held) {
         const requested = requestedMaterial(match.state.houses[actor.team].built);
@@ -34,7 +30,7 @@ export function applyAction(actor: ActorState, input: InputIntent, physics: Neig
         if (!match.contribute(actor.team,choiceAtSite(match.state.houses[actor.team],pose.position,physics.layout.plot(actor.team)))) return "Ya completaste las mejoras que podés pagar.";
         physics.deliver(actor.id);
         physics.setIntent(actor.id, {...input,action:"none"});
-        return;
+        return progressNotice(match.state.houses[actor.team].built);
       }
       if (match.ring(actor.team)) {
         physics.setIntent(actor.id, {...input,action:"none"});

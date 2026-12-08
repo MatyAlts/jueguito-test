@@ -12,7 +12,7 @@ function makeSign() {
   const ctx=canvas.getContext("2d")!;
   const texture=new T.CanvasTexture(canvas); texture.colorSpace=T.SRGBColorSpace;
   const sign=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));
-  sign.scale.set(2,.39,1);
+  sign.scale.set(1.5,.29,1);
   let last="";
   return {sign, write(label:string) {
     sign.visible=Boolean(label);
@@ -31,7 +31,7 @@ export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
     root.position.set(pos.x,.3,pos.z);scene.add(root);
     const signs=Array.from({length:3},(_,i)=>{
       const label=makeSign();
-      label.sign.position.set((i-1)*2,.9,4.2);root.add(label.sign);
+      label.sign.position.set((i-1)*2,.2,5.7);root.add(label.sign);
       return label;
     });
     const extra=new T.Group();root.add(extra);
@@ -46,11 +46,12 @@ export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
     transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.updateMatrix();
     parts.push({matrix:transform.matrix.clone(),color:palette[color]});
   }
-  return (houses:HouseState[],localTeam:number)=>{
+  return (houses:HouseState[],localTeam:number,choosing=false)=>{
     for(const [team,plot] of plots.entries()) {
       placeLayer(plot.root,layout().plot(team),.3);
       const h=houses.find(house=>house.team===team) as MatchHouse|undefined;
-      const options=h && team===localTeam ? siteOptions(h) : [];
+      // Solo mientras llevás un paquete: es cuando elegís según dónde te parás.
+      const options=h && choosing && team===localTeam ? siteOptions(h) : [];
       plot.signs.forEach((s,i)=>s.write(options[i]?.label??""));
       const key=h?[h.style,h.rooms,h.expansions,h.furniture.map(f=>f.id)].join("|"):"";
       if(key===plot.key) continue;

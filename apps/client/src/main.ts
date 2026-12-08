@@ -24,6 +24,7 @@ import { createExpressionController } from "./expressions";
 import { createCasting } from "./casting";
 import { createGuest } from "./guest";
 import { createSiteChoices } from "./site-choices";
+import {createDeliveryZone} from "./delivery-zone";
 import { createMatchView } from "./match-view";
 import { createLighting } from "./lighting";
 import { createInspection } from "./inspection";
@@ -71,7 +72,7 @@ function boot() {
   const shop=createStore(scene,layout,calm);
   const weather=createLighting(scene,layout), inspect=createInspection(scene,layout);
   const drawGuest=createGuest(scene);
-  const drawChoices=createSiteChoices(scene,layout);
+  const drawChoices=createSiteChoices(scene,layout),deliveryZone=createDeliveryZone(scene);
   drawPlots([],BASE_COMPLETE,-1); drawChoices([],-1);
   const camera=new T.PerspectiveCamera(54,1,.08,170);
   scene.add(camera);
@@ -92,8 +93,8 @@ function boot() {
   let connected=false;
   let previous=performance.now(), budget=0, feedbackEnd=0;
   const matchView=createMatchView((kind,data)=>room?.send(kind,data),layout);
-  function feedback(message:string) {
-    context.textContent=message; feedbackEnd=performance.now()+650;
+  function feedback(message:string,milliseconds=650) {
+    context.textContent=message; feedbackEnd=performance.now()+milliseconds;
   }
   let pausedAt=0, leaving=false;
   function confirmLeave(asking:boolean) {
@@ -103,7 +104,7 @@ function boot() {
   function waitingHint(snapshot:Snapshot,own:ActorState) {
     const house=snapshot.match?.houses.find(h=>h.team===own.team);
     if(!house || snapshot.phase==="lobby")return snapshot.hostId===room?.sessionId
-      ?"Empezá la partida con Corta o Larga: ahí llegan los materiales":"Cuando empiece la partida llegan los materiales";
+      ?"Para construir, empezá la partida arriba a la derecha":"La obra arranca cuando empiece la partida";
     const stage=nextBaseStage(house.built);
     if(!stage)return "Casa lista · Sumá ambientes o tocá la campana";
     const dock=activeLayout.dock(own.team);
@@ -175,8 +176,8 @@ function boot() {
     drawPlots(snapshot.match?.houses??[],BASE_COMPLETE,local.team,snapshot.props.some(p=>p.holder===local.id && p.material),local.position);
     if(snapshot.phase==="appraisal" && room && snapshot.match)casting.reward(room.roomId+"-"+snapshot.match.round);
     drawGuest(snapshot.district ? undefined : snapshot.match);
-    drawChoices(snapshot.match?.houses??[],local.team);
-    drawHand(snapshot,local,controls.charging);
+    drawChoices(snapshot.match?.houses??[],local.team,snapshot.props.some(p=>p.holder===local.id && p.material));
+    drawHand(snapshot,local,controls.charging,activeLayout);
     matchView.update(snapshot,local,()=>{
       controls.clear(); controls.enabled=false; if(document.pointerLockElement) document.exitPointerLock();
       hud.hidden=true;pauseMenu.hidden=true;
@@ -246,7 +247,7 @@ function boot() {
         social.receive(event);population.signal(event);if(["cry","laugh","gesture"].includes(event.kind))sounds.announce(event.text,event.position);
         if(event.actorId===room?.sessionId && ["gesture","cry","laugh"].includes(event.kind))selfieUntil=performance.now()+1200;
       });
-      room.onMessage<string>("notice",message=>feedback(message));
+      room.onMessage<string>("notice",message=>feedback(message,2500));
       connected=true;
       room.onDrop(()=>{roomPanel?.suspend();voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
       room.onReconnect(()=>{roomPanel?.resume();voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
@@ -309,6 +310,7 @@ function boot() {
       }
       const districtHint=district.frame(latest,own,now,dt),shopHint=shop(latest,own,now,dt);
       drawPlots.frame(now/1000);
+      deliveryZone.frame(latest,own,activeLayout,now/1000,calm());
       if(pauseMenu.hidden && !selfie)markers.frame(planMarkers(latest,own,activeLayout),camera);
       else{markers.clear();element("item-card").hidden=true;}
       inspect(latest.phase==="appraisal",now,latest.tick,camera);

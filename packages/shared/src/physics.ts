@@ -1,5 +1,6 @@
 ﻿import { builtinMaps } from "./maps.js";
 import { createPhysicsFixtures,type PropBody } from "./physics-fixtures.js";
+import { parcelsPerDock } from "./content/docks.js";
 import { neighborhoodItems } from "./content/props.js";
 import { NeighborhoodLayout } from "./layout.js";
 import type { BarrioMap } from "./workshop.js";
@@ -68,7 +69,7 @@ export class NeighborhoodPhysics {
   }
 
   stockMaterials() {
-    for (let team = 0; team < 4; team++) for (let slot = 0; slot < 2; slot++) {
+    for (let team = 0; team < 4; team++) for (let slot = 0; slot < parcelsPerDock; slot++) {
       const id = `material-${team}-${slot}`;
       const depot = this.layout.dock(team,slot);
       const previous = this.objects.get(id);
@@ -97,7 +98,7 @@ export class NeighborhoodPhysics {
   }
 
   supply(team: number, requested: string) {
-    for (const slot of [0, 1]) {
+    for (let slot = 0; slot < parcelsPerDock; slot++) {
       const p = this.objects.get(`material-${team}-${slot}`);
       if (!p || p.holder || !p.depot || p.material === requested) continue;
       const pos = p.body.translation();

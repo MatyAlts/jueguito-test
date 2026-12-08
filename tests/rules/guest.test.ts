@@ -9,7 +9,7 @@ it("shows the guest walking from Tito, waiting at the closed door and entering t
   expect(m.state.guest!.position).not.toEqual(start);
   expect(h.guests).toBe(0);
   h.door=false;m.advance(36);
-  expect(m.state.guest!.position.z).toBe(18);
+  expect(m.state.guest!.position.z).toBe(22);
   expect(m.state.guest!.inside).toBe(false);
   h.door=true;m.advance(1);
   expect(m.state.guest!.inside).toBe(true);

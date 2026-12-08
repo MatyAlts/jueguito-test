@@ -6,7 +6,7 @@ const input:InputIntent={sequence:1,action:"none",strafe:0,forward:0,sprint:fals
 it("two carriers share a beam and travel faster than a solo carrier",async()=>{
   const world=await NeighborhoodPhysics.create();
   try {
-    world.addActor("a",{x:-11,y:0,z:9});
+    world.addActor("a",{x:-11,y:0,z:11});
     for(let i=0;i<12;i++)world.step();
     world.setIntent("a",{...input,action:"grab"});world.step();
     expect(world.props().find(p=>p.item==="beam")?.holder).toBe("a");

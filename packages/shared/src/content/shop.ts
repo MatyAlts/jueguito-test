@@ -1,4 +1,5 @@
-﻿import { SABOTAGES, DEFENSES, laggingDiscount } from "./sabotages";
+import {plotFront} from "./plots.js";
+import { SABOTAGES, DEFENSES, laggingDiscount } from "./sabotages";
 import type { HouseState, Vec3 } from "../protocol";
 
 export const TOOLS=[
@@ -45,5 +46,5 @@ export function nearestStation(p:Vec3,yaw:number):Station|undefined {
 
 export function troublePoint(id:string,team:number):Vec3 {
   const index=SABOTAGES.findIndex(item=>item.id===id), angle=index*Math.PI*2/SABOTAGES.length;
-  return {x:(team%2?15:-15)+Math.sin(angle)*1.25,y:0,z:(team<2?-10:18)+Math.cos(angle)*.92};
+  return {x:plotFront(team).x+Math.sin(angle)*1.25,y:0,z:plotFront(team).z+Math.cos(angle)*.92};
 }
