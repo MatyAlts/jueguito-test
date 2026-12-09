@@ -5,6 +5,7 @@ import { NeighborhoodShop } from "../../apps/server/src/shop";
 import { NeighborhoodDistrict } from "../../apps/server/src/district";
 import { districtEvents,eventInterval } from "../../packages/shared/src/content/district-events";
 import { mysteries } from "../../packages/shared/src/content/mysteries";
+import { checkout } from "../../packages/shared/src/content/shop";
 import type { ActorState,InputIntent,Vec3 } from "../../packages/shared/src/protocol";
 
 let physics:NeighborhoodPhysics,match:MatchEngine,shop:NeighborhoodShop,district:NeighborhoodDistrict;
@@ -41,7 +42,7 @@ it("rotates the complete event deck with effective blackouts, physical deliverie
       if(event.id==="truck" || event.id==="delivery")expect(physics.props().some(p=>p.id.startsWith("delivery-"))).toBe(true);
       if(event.id==="sale"){
         shop.state.cargo[actor.id]={paid:false,sku:"banana"};
-        stand(actor,{x:2.25,y:0,z:1.65});
+        stand(actor,{...checkout,y:0});
         expect(district.interact(actor,click,[actor])).toContain("devolvió tres pesos");
         expect(shop.state.cargo[actor.id]?.paid).toBe(true);
         delete shop.state.cargo[actor.id];

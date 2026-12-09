@@ -6,7 +6,7 @@ import { createBetGames } from "./bet-games";
 import { createTroubleEffects } from "./trouble-effects";
 import { makeProduct } from "./products";
 import type { ActorState, Snapshot } from "../../../packages/shared/src/protocol";
-import { BETS, maxBetsPerRound, stake, shopPrice, stations } from "../../../packages/shared/src/content/shop";
+import { BETS, SHOP_SECTIONS, maxBetsPerRound, stake, shopPrice, skuPrice, stations } from "../../../packages/shared/src/content/shop";
 import { SABOTAGES } from "../../../packages/shared/src/content/sabotages";
 import { itemInfo } from "../../../packages/shared/src/content/item-info";
 import { createItemCard } from "./item-card";
@@ -22,6 +22,41 @@ function sign(text:string, width:number, height:number) {
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   const mesh=new T.Sprite(new T.SpriteMaterial({map:texture}));
   mesh.scale.set(width,height,1);return mesh;
+}
+
+/** Cartel colgado de una sección: fondo de color, borde blanco y nombre; se lee de los dos lados. */
+function sectionSign(text:string,color:string,width:number,height:number) {
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=Math.round(512*height/width);
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle="#ffffff";ctx.lineWidth=10;ctx.strokeRect(5,5,canvas.width-10,canvas.height-10);
+  ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font="800 "+Math.round(canvas.height*.52)+"px system-ui";ctx.fillText(text,256,canvas.height/2+2,470);
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));
+}
+
+/** Pizarrón de la vereda con cada sección: flecha, dónde queda, para qué es y el rango de precios. */
+function directoryBoard(width:number,height:number) {
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=Math.round(512*height/width);
+  const ctx=canvas.getContext("2d")!,rows=SHOP_SECTIONS.length,top=78,row=(canvas.height-top-14)/rows;
+  ctx.fillStyle="#183f37";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle="#f2bc69";ctx.lineWidth=12;ctx.strokeRect(6,6,canvas.width-12,canvas.height-12);
+  ctx.fillStyle="#ffd15a";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 46px Georgia";
+  ctx.fillText("¿Qué buscás?",256,46);
+  SHOP_SECTIONS.forEach((section,i)=>{
+    const y=top+i*row;
+    ctx.fillStyle="#24554a";ctx.fillRect(24,y+4,464,row-8);
+    ctx.fillStyle=section.color;ctx.fillRect(24,y+4,14,row-8);
+    ctx.textAlign="center";ctx.fillStyle="#fff3ce";ctx.font="bold 30px system-ui";ctx.fillText(section.arrow,66,y+row/2);
+    ctx.textAlign="left";ctx.font="bold 25px system-ui";ctx.fillText(section.name,92,y+row*.36,280);
+    ctx.fillStyle="#c9d8bd";ctx.font="17px system-ui";ctx.fillText(section.where,92,y+row*.72,280);
+    const prices=(section.items??[]).map(item=>skuPrice(item.id));
+    ctx.textAlign="right";ctx.fillStyle="#ffd15a";ctx.font="bold 24px system-ui";
+    ctx.fillText(prices.length?"$"+Math.min(...prices)+"–"+Math.max(...prices):"$"+stake,476,y+row/2,110);
+  });
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture}));
 }
 
 export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=()=>false) {
@@ -40,20 +75,23 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
   }
   const roof=new T.Mesh(new T.BoxGeometry(11.5,.28,8),new T.MeshStandardMaterial({color:0x965a3d,transparent:true}));
   roof.position.set(0,3.97,-1.25);interior.add(roof);
-  const post=new T.Mesh(new T.CylinderGeometry(.16,.23,1.1,12),new T.MeshStandardMaterial({color:0xf1b348}));
-  post.position.set(0,.69,1.5);fixtures.add(post);
-  box(.45,.15,.45,0x364e44,0,1.15,1.5);
   let checkout={x:0,z:0};
+  // Hacia dónde mira cada góndola: el cartel de precio queda del lado del pasillo.
+  const normal={"+x":[1,0],"-x":[-1,0],"+z":[0,1],"-z":[0,-1]} as const;
   for (const station of stations) {
     const {x,z}=station;
     if(station.kind==="shelf"){
-      box(.60,.1,.48,0xab7751,x,.67,z);
+      const [nx,nz]=normal[station.facing??"+z"],across=nx!==0;
+      const color=new T.Color(SHOP_SECTIONS.find(s=>s.id===station.section)?.color??"#ab7751").getHex();
+      box(across?.48:.6,.1,across?.6:.48,0xab7751,x,.67,z);
       box(.10,.54,.10,0x646f5f,x,.38,z);
-      const item=table(station.sku);item.position.set(x,.72,z);item.scale.setScalar(.8);
+      // Canto del color de la sección, del lado del pasillo.
+      box(across?.04:.6,.1,across?.6:.04,color,x+nx*.25,.67,z+nz*.25);
+      const item=table(station.sku);item.position.set(x,.72,z);item.scale.setScalar(.8);item.rotation.y=Math.atan2(nx,nz);
       interior.add(item);
       const info=itemInfo(station.sku)!;
       const sign=priceSign(.96,.42);sign.draw(info.name,"$"+info.price);
-      sign.mesh.position.set(x,.55,z+.29);interior.add(sign.mesh);
+      sign.mesh.position.set(x+nx*.29,.55,z+nz*.29);sign.mesh.rotation.y=Math.atan2(nx,nz);interior.add(sign.mesh);
       goods.set(station.sku,{item,sign,lift:0});
     } else if(station.kind==="cash") {
       checkout={x,z};
@@ -70,9 +108,27 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
       label.mesh.position.set(x-.31,.56,z);label.mesh.rotation.y=-Math.PI/2;interior.add(label.mesh);
     }
   }
-  for(const [name,x,y,z] of [["Convivencia vecinal",-2.2,2.4,-4.1],["Hogar y obra",-.8,2.34,-.3],["Dudosos",4.8,2.55,-2.1]] as const){
-    const label=sign(name,2.1,.39);label.position.set(x,y,z);interior.add(label);
+  // Muebles de cada sección: respaldos contra las paredes, la isla baja del medio y franjas en el piso.
+  box(.12,1.7,6.0,0x8d6141,-5.3,.85,-1.1);
+  box(8.2,1.7,.12,0x8d6141,0,.85,-4.9);
+  box(.12,1.7,2.5,0x8d6141,5.3,.85,.35);
+  box(5.5,.6,1.0,0x9b6a47,0,.3,-1.9);
+  const stripe=(id:string,x:number,z:number,w:number,d:number)=>{
+    const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:SHOP_SECTIONS.find(s=>s.id===id)!.color,transparent:true,opacity:.42}));
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.15,z);interior.add(mesh);
+  };
+  stripe("casa",-4.25,-1.5,.7,5.6);stripe("bromas",0,-4.03,8,.45);stripe("obra",0,-2.58,5.5,.35);
+  stripe("mugre",0,-1.08,5.5,.35);stripe("herr",4.3,.33,.6,2.55);stripe("timba",4.3,-2.9,.7,3);
+  // Carteles colgados a la vista desde la puerta, con el color de cada sección (los dos lados se leen).
+  for(const [id,x,y,z,w] of [["bromas",0,3.55,-4.5,3.2],["obra",-1.5,2.65,-2.6,2.2],["mugre",1.9,2.45,-1.2,1.9],
+    ["casa",-4.1,2.7,-3,1.8],["timba",4.6,3.5,-3.6,1.5],["herr",3.9,2.2,-.9,1.4]] as const){
+    const section=SHOP_SECTIONS.find(s=>s.id===id)!;
+    const hanging=sectionSign(section.name,section.color,w,.4);hanging.position.set(x,y,z);interior.add(hanging);
+    for(const side of [-1,1])box(.02,3.83-y-.2,.02,0x333333,x+side*w*.3,(3.83+y+.2)/2,z);
   }
+  // Pizarrón «¿Qué buscás?» en la vereda, al lado de la puerta.
+  const board=directoryBoard(1.7,1.4);board.position.set(3.35,1.2,3.05);board.rotation.x=-.08;interior.add(board);
+  for(const side of [-1,1])box(.07,1.9,.07,0x5a4632,3.35+side*.8,.95,3.0);
   batchNeighborhood(fixtures);
   interior.add(...[...fixtures.children]);
   const tito=createAvatar("Don Tito",1);

@@ -19,10 +19,11 @@ beforeEach(async () => {
 afterEach(() => world.dispose());
 
 describe("authoritative neighborhood physics", () => {
-  it("keeps the actor outside Tito when walking into the shop", () => {
-    for (let i = 0; i < 120; i++) command("A", {forward: 1, sprint: true});
-    expect(world.actor("A")!.position.z).toBeGreaterThan(1.75);
-    expect(world.actor("A")!.position.z).toBeLessThan(2.3);
+  it("walks into Tito through the open door and stops at the back wall", () => {
+    // ODD-05: ya no hay poste en la puerta; la pared del fondo (z = −5) sigue frenando.
+    for (let i = 0; i < 160; i++) command("A", {forward: 1, sprint: true});
+    expect(world.actor("A")!.position.z).toBeGreaterThan(-4.9);
+    expect(world.actor("A")!.position.z).toBeLessThan(-4.3);
   });
   it("jumps from the ground and lands under gravity", () => {
     command("A", {jump: true});

@@ -7,6 +7,7 @@ import { DialogueDeck } from "../../../packages/shared/src/content/dialogue.js";
 import { BASE_COMPLETE,nextBaseStage } from "../../../packages/shared/src/content/building.js";
 import { seededChoice } from "../../../packages/shared/src/content/mysteries.js";
 import { SABOTAGES } from "../../../packages/shared/src/content/sabotages.js";
+import { checkout } from "../../../packages/shared/src/content/shop.js";
 import type { MatchEngine } from "../../../packages/shared/src/match.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import type { NeighborhoodShop } from "./shop.js";
@@ -147,7 +148,7 @@ export class NeighborhoodDistrict {
       const dest=this.physics.layout.site(actor.team);
       if(distance(p,dest)<3){this.physics.drop(actor.id);this.credits.add(actor.id);return "¡Se mojó la mezcla! Levantala y arrimala bajo techo.";}
     }
-    if(event==="sale" && this.shop?.state.cargo[actor.id] && !this.credits.has(actor.id) && distance(p,this.physics.layout.shopPoint({x:2.25,y:0,z:1.65}))<1.6){
+    if(event==="sale" && this.shop?.state.cargo[actor.id] && !this.credits.has(actor.id) && distance(p,this.physics.layout.shopPoint({...checkout,y:0}))<1.6){
       if(this.shop.interact(actor,"grab")){
         if(this.shop.state.cargo[actor.id]?.paid){house.money+=3;this.credits.add(actor.id);return "Tito te devolvió tres pesos por la oferta.";}
         return "Tito anotó tu paso por la caja.";

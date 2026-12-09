@@ -44,6 +44,7 @@ import { LocalPrediction } from "./prediction";
 import { SnapshotBuffer } from "./snapshots";
 import { createNeighborhood } from "./world";
 import { createRenderProbe } from "./performance";
+import { createWarmup } from "./warmup";
 import "../../../design-system/tokens.css";
 import "./style.css";
 import "./ui.css";
@@ -60,6 +61,8 @@ const context=element("context"), info=element("room-info"), pauseMenu=element("
 function boot() {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+  // Revisar el log de cada shader frena el cuadro hasta que termina de compilar: solo en desarrollo.
+  renderer.debug.checkShaderErrors=import.meta.env.DEV;
   let activeLayout=new NeighborhoodLayout(builtinMaps[0]);
   const scene=createNeighborhood(activeLayout);
   let staticMeshes=scene.children.filter(n=>n instanceof T.Mesh),mapKey=JSON.stringify(builtinMaps[0]);
@@ -82,6 +85,7 @@ function boot() {
   applyViewSettings(settings,renderer,camera,scene);
   const casting=createCasting(camera);
   const measureRender=createRenderProbe(renderer,scene,camera);
+  const warmup=createWarmup(renderer,scene,camera,()=>highlights.warm());
   camera.rotation.order="YXZ";
   camera.position.set(23,18,35); camera.lookAt(-4,.7,2);
   const buffer=new SnapshotBuffer();
@@ -180,7 +184,7 @@ function boot() {
     try { await navigator.clipboard.writeText(location.href); field.textContent="¡Invitación copiada!"; }
     catch { field.textContent=location.href; }
   };
-  const highlights=createHighlights(canvas,camera,renderer,scene,team=>activeLayout.site(team),(state,actor,time,instant)=>{
+  const highlights=createHighlights(canvas,camera,renderer,scene,layout,(state,actor,time,instant)=>{
     population.update(state,actor,true,time);
     drawPlots(state.match?.houses??[],BASE_COMPLETE,actor.team,false,actor.position,instant);
   },pause);
@@ -358,6 +362,7 @@ function boot() {
       }
     }
     casting.frame(!welcome.hidden,now);
+    warmup(now);
     renderer.render(scene,highlights.frame(now));
     highlights.afterRender();
     measureRender(latest);

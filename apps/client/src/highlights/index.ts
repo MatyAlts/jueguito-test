@@ -1,6 +1,7 @@
 ﻿import {createDirector} from "./director";
+import type {NeighborhoodLayout} from "../../../../packages/shared/src/layout";
 import * as T from "three";
-import type {ActorState,Snapshot,Vec3} from "../../../../packages/shared/src/protocol";
+import type {ActorState,Snapshot} from "../../../../packages/shared/src/protocol";
 import {SnapshotBuffer} from "../snapshots";
 import {Chronicle,type Moment,type Sample} from "./chronicle";
 import {newspaper,type Shot} from "./paper";
@@ -14,9 +15,9 @@ function download(blob:Blob,file:string) {
   setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 function png(canvas:HTMLCanvasElement,file:string){canvas.toBlob(blob=>{if(blob)download(blob,file);},"image/png");}
-export function createHighlights(canvas:HTMLCanvasElement, main:T.PerspectiveCamera, renderer:T.WebGLRenderer,scene:T.Scene,site:(team:number)=>Vec3,
+export function createHighlights(canvas:HTMLCanvasElement, main:T.PerspectiveCamera, renderer:T.WebGLRenderer,scene:T.Scene,layout:()=>NeighborhoodLayout,
   pose:(state:Snapshot,actor:ActorState,seconds:number,instant?:boolean)=>void, pause:()=>void) {
-  const archive=new Chronicle(), lens=new T.PerspectiveCamera().copy(main,false),director=createDirector(renderer,scene,site);
+  const archive=new Chronicle(), lens=new T.PerspectiveCamera().copy(main,false),director=createDirector(renderer,scene,layout);
   const overlay=document.createElement("section");overlay.id="chusma";overlay.hidden=true;document.body.append(overlay);
   const header=document.createElement("header"),title=document.createElement("strong"),status=document.createElement("span");
   const actions=document.createElement("nav"),body=document.createElement("div");body.className="chusma-sheet";
@@ -133,20 +134,24 @@ export function createHighlights(canvas:HTMLCanvasElement, main:T.PerspectiveCam
       if(saveAt && at>=saveAt){saved=archive.clip().filter(s=>s.at>=saveAt-6500);savedMoment=selected;saveAt=0;}
     },
     frame,
+    warm:()=>director.warm(),
     afterRender(){
       if(photoRequest){photoRequest=false;png(canvas,"foto-del-barrio.png");}
       if(pending && latest) {
         const actor=latest.actors.find(a=>a.id===pending!.actor);
         if(!actor){pending=undefined;return;}
         pose(latest,actor,pending.at/1000,true);
-        const image=director.photograph(latest,actor,pending);
-        shots=shots.filter(shot=>shot.moment.title!==pending!.title);
-        shots.push({moment:pending,image});
-        if(shots.length>4){
-          const lowest=Math.min(...shots.map(s=>s.moment.rank));
-          shots.splice(shots.findIndex(s=>s.moment.rank===lowest),1);
-        }
-        pending=undefined;
+        const moment=pending,taken=round;pending=undefined;
+        void director.photograph(latest,actor,moment).then(image=>{
+          // Si mientras se leía la foto empezó otra ronda o se cerró la sala, se descarta.
+          if(disposed || taken!==round)return;
+          shots=shots.filter(shot=>shot.moment.title!==moment.title);
+          shots.push({moment,image});
+          if(shots.length>4){
+            const lowest=Math.min(...shots.map(s=>s.moment.rank));
+            shots.splice(shots.findIndex(s=>s.moment.rank===lowest),1);
+          }
+        }).catch(()=>undefined);
       }
     },
     dispose(){director.dispose();disposed=true;hide();events.abort();archive.clear();shots=[];samples=[];saved=[];overlay.remove();toast.remove();}
