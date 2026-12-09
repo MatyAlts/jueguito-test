@@ -1,7 +1,7 @@
 ﻿import * as T from "three";
 import type {Snapshot} from "../../../packages/shared/src/protocol";
 
-interface RenderReading {calls:number;triangles:number;geometries:number;textures:number}
+interface RenderReading {calls:number;triangles:number;geometries:number;textures:number;programs:number}
 export interface RenderProbe {
   frame:RenderReading;
   actors:number;
@@ -21,7 +21,7 @@ const views=[
 ];
 export function createRenderProbe(renderer:T.WebGLRenderer, scene:T.Scene,camera:T.PerspectiveCamera){
   if(new URLSearchParams(location.search).get("debug")!=="render")return ()=>{};
-  const read=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory});
+  const read=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,...renderer.info.memory,programs:renderer.info.programs?.length??0});
   const probe:RenderProbe={frame:read(),actors:0,houses:[],event:"",round:0,survey(){
     const original=camera.clone();
     try{return views.map(([x,y,z,tx,ty,tz])=>{
