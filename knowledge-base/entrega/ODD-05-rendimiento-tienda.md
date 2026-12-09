@@ -39,7 +39,9 @@ Medido con Chromium sin ventana sobre la GPU real (Intel Iris Xe, ANGLE D3D11), 
 - typecheck y lint aprobados.
 - `tests/rules` + G7: 172 de 173. Falla «rotates the complete event deck…» de `district.test.ts` por tiempo: tarda 6–7 s con la máquina cargada y el límite es 5 s. Sola pasa en 1 s. **La misma prueba falla igual sobre el código de ODD-04 sin estos cambios** (se comprobó con `git stash`), así que es la carga de la máquina y no esta entrega.
 - `tests/m7/highlights.test.ts` pasa.
-- G10: la primera corrida se superpuso con la edición de la tienda y venció esperando que los bots terminaran las cuatro casas. Se vuelve a correr al cierre.
+- G10, segunda corrida: los bots terminaron las cuatro casas y la memoria quedó estable en diez revanchas. Pero la vista más cargada llegó a 338 llamadas de dibujo, contra un límite de 300. La causa eran las dos ruletas de ODD-04 (unas 35 mallas por puesto, 20 de ellas lamparitas), que no se habían medido con G10, más las franjas nuevas de la tienda.
+- Arreglo: las piezas fijas de cada puesto y la rueda se juntan con `batchNeighborhood`; las lamparitas pasan a un `InstancedMesh` con color por instancia, de 35 a 7 llamadas por puesto; y las franjas del piso son opacas y se juntan con los muebles.
+- G10, tercera corrida: aprobada, con 273 llamadas en la vista más cargada. Una captura de la ruleta después del cambio se ve igual que antes.
 
 ## Pendiente
 - Prueba manual del usuario: la sensación al girar la cámara en su equipo y moverse por la tienda nueva.

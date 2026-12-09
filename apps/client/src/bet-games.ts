@@ -1,4 +1,5 @@
 ﻿import * as T from "three";
+import { batchNeighborhood } from "./batch-neighborhood";
 import { stations, stake } from "../../../packages/shared/src/content/shop";
 import { PRIZES, ROULETTE_STAND, type PrizeKind, type RouletteSpot } from "../../../packages/shared/src/content/roulette";
 import type { ShopState } from "../../../packages/shared/src/protocol";
@@ -33,8 +34,10 @@ function createRoulette(scene:T.Scene,calm:()=>boolean,spot:RouletteSpot,index:n
   const stand=new T.Group();stand.position.set(spot.x,0,spot.z);stand.rotation.y=spot.rotation;scene.add(stand);
   const wood=new T.MeshStandardMaterial({color:0x7a4a32,flatShading:true});
   const trim=new T.MeshStandardMaterial({color:0xe8b351,flatShading:true});
+  // Las piezas fijas se juntan en una sola malla al final (menos llamadas de dibujo); los carteles con textura quedan aparte.
+  const fixed=new T.Group();stand.add(fixed);
   const part=(geometry:T.BufferGeometry,material:T.Material,px:number,py:number,pz:number)=>{
-    const mesh=new T.Mesh(geometry,material);mesh.position.set(px,py,pz);mesh.castShadow=true;stand.add(mesh);return mesh;
+    const mesh=new T.Mesh(geometry,material);mesh.position.set(px,py,pz);fixed.add(mesh);return mesh;
   };
   for(const side of [-1,1])part(new T.BoxGeometry(.2,3.2,.2),wood,side*1.25,1.6,0);
   part(new T.BoxGeometry(2.9,.16,.24),wood,0,3.25,0);
@@ -79,17 +82,20 @@ function createRoulette(scene:T.Scene,calm:()=>boolean,spot:RouletteSpot,index:n
   const rim=new T.Mesh(new T.CylinderGeometry(radius+.05,radius+.05,.12,48),trim);rim.rotation.x=Math.PI/2;wheel.add(rim);
   const hub=new T.Mesh(new T.CylinderGeometry(.13,.13,.24,16),new T.MeshStandardMaterial({color:0x3b3b3b}));
   hub.rotation.x=Math.PI/2;hub.position.z=.1;wheel.add(hub);
+  batchNeighborhood(wheel);
   part(new T.BoxGeometry(2.5,.12,.12),wood,0,axle,-.16);
   // Aguja fija arriba: marca el premio.
   const needle=part(new T.ConeGeometry(.12,.34,4),new T.MeshStandardMaterial({color:0xfff3d0,emissive:0x664400}),0,axle+radius+.12,.26);
   needle.rotation.z=Math.PI;
-  // Lamparitas alrededor de la rueda: titilan de noche y corren mientras gira.
-  const bulbs:T.MeshStandardMaterial[]=[];
-  for(let i=0;i<20;i++){
-    const a=i/20*Math.PI*2,material=new T.MeshStandardMaterial({color:0xfff2b0,emissive:0xffcc55,emissiveIntensity:.6});
-    const bulb=new T.Mesh(new T.SphereGeometry(.05,8,6),material);
-    bulb.position.set(Math.cos(a)*(radius+.2),axle+Math.sin(a)*(radius+.2),.16);stand.add(bulb);bulbs.push(material);
+  batchNeighborhood(fixed);
+  // Lamparitas alrededor de la rueda, todas en una sola llamada de dibujo: titilan y corren mientras gira.
+  const count=20,bulbs=new T.InstancedMesh(new T.SphereGeometry(.05,8,6),new T.MeshBasicMaterial({color:0xffffff}),count);
+  const place=new T.Object3D(),glow=new T.Color(),bulbColor=new T.Color(0xffd76a);
+  for(let i=0;i<count;i++){
+    const a=i/count*Math.PI*2;place.position.set(Math.cos(a)*(radius+.2),axle+Math.sin(a)*(radius+.2),.16);place.updateMatrix();
+    bulbs.setMatrixAt(i,place.matrix);bulbs.setColorAt(i,bulbColor);
   }
+  stand.add(bulbs);
   let angle=0,from=0,to=0,start=-1,sequence=-1;
   const duration=3200;
   const frame=(result:ShopState["betResult"],now:number)=>{
@@ -113,10 +119,11 @@ function createRoulette(scene:T.Scene,calm:()=>boolean,spot:RouletteSpot,index:n
       angle=calm()?to:from+(to-from)*(1-(1-t)**3);
     } else if(start>=0){angle=to;start=-1;}
     wheel.rotation.z=angle;
-    bulbs.forEach((bulb,i)=>{
-      const lit=calm()?1:spinning?Number(Math.floor(now/70+i)%4===0)+.3:.75+.25*Math.sin(now*.004+i*1.3);
-      bulb.emissiveIntensity=.6*lit;
-    });
+    for(let i=0;i<count;i++){
+      const lit=calm()?1:spinning?(Math.floor(now/70+i)%4===0?1:.45):.75+.25*Math.sin(now*.004+i*1.3);
+      bulbs.setColorAt(i,glow.copy(bulbColor).multiplyScalar(lit));
+    }
+    bulbs.instanceColor!.needsUpdate=true;
   };
   return {frame,dispose:()=>stand.removeFromParent()};
 }
