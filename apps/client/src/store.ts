@@ -113,10 +113,10 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
   box(8.2,1.7,.12,0x8d6141,0,.85,-4.9);
   box(.12,1.7,2.5,0x8d6141,5.3,.85,.35);
   box(5.5,.6,1.0,0x9b6a47,0,.3,-1.9);
-  const stripe=(id:string,x:number,z:number,w:number,d:number)=>{
-    const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:SHOP_SECTIONS.find(s=>s.id===id)!.color,transparent:true,opacity:.42}));
-    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.15,z);interior.add(mesh);
-  };
+  // Franjas opacas (color de la sección mezclado con el piso): así se juntan con el resto de los muebles.
+  const floor=new T.Color(0xd4c5a7);
+  const stripe=(id:string,x:number,z:number,w:number,d:number)=>
+    box(w,.01,d,floor.clone().lerp(new T.Color(SHOP_SECTIONS.find(s=>s.id===id)!.color),.42).getHex(),x,.145,z);
   stripe("casa",-4.25,-1.5,.7,5.6);stripe("bromas",0,-4.03,8,.45);stripe("obra",0,-2.58,5.5,.35);
   stripe("mugre",0,-1.08,5.5,.35);stripe("herr",4.3,.33,.6,2.55);stripe("timba",4.3,-2.9,.7,3);
   // Carteles colgados a la vista desde la puerta, con el color de cada sección (los dos lados se leen).
