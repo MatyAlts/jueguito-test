@@ -1,9 +1,10 @@
 ﻿/// <reference types="vite/client" />
 import { createHighlights } from "./highlights/index";
-import {createSettings} from "./feel/settings";
+import {createSettings,keyText} from "./feel/settings";
 import {createTutorial} from "./feel/tutorial";
 import {applyViewSettings,roomFailure} from "./feel/view";
 import {createSoundscape} from "./feel/soundscape";
+import {createGait} from "./feel/gait";
 import "./feel/style.css";
 import {builtinMaps} from "../../../packages/shared/src/maps";
 import {validateMap} from "../../../packages/shared/src/map-validation";
@@ -15,7 +16,7 @@ import { neighborhoodItems } from "../../../packages/shared/src/content/props";
 
 import * as T from "three";
 import { Client, type Room } from "@colyseus/sdk";
-import { PROTOCOL_VERSION, type ActorState, type InputIntent, type Snapshot, type Vec3 } from "../../../packages/shared/src/protocol";
+import { PROTOCOL_VERSION, type ActorState, type InputIntent, type Snapshot, type Vec3, type ZapEvent } from "../../../packages/shared/src/protocol";
 import { BASE_COMPLETE } from "../../../packages/shared/src/content/building";
 import { quantizeFace } from "../../../packages/shared/src/media";
 import { VoicePanel } from "./voice/panel";
@@ -36,6 +37,8 @@ import {createDistrictPanel} from "./district/phone";
 import type {Clue} from "../../../packages/shared/src/district";
 import { Controls } from "./controls";
 import { createStore } from "./store";
+import { createExtras } from "./extras";
+import { TASER } from "../../../packages/shared/src/content/roulette";
 import { createPopulation, propNames } from "./population";
 import { LocalPrediction } from "./prediction";
 import { SnapshotBuffer } from "./snapshots";
@@ -69,7 +72,7 @@ function boot() {
   const social=createSocialCues(scene,effectsVolume),district=createDistrictScene(scene,effectsVolume,sounds.announce),phone=createDistrictPanel(effectsVolume);
   let selfieUntil=0;
   const drawPlots=createPlots(scene,layout,calm);
-  const shop=createStore(scene,layout,calm);
+  const shop=createStore(scene,layout,calm), extras=createExtras(scene,layout,calm);
   const weather=createLighting(scene,layout), inspect=createInspection(scene,layout);
   const drawGuest=createGuest(scene);
   const drawChoices=createSiteChoices(scene,layout),deliveryZone=createDeliveryZone(scene);
@@ -82,7 +85,7 @@ function boot() {
   camera.rotation.order="YXZ";
   camera.position.set(23,18,35); camera.lookAt(-4,.7,2);
   const buffer=new SnapshotBuffer();
-  const view=new T.Vector3();
+  const view=new T.Vector3(), gait=createGait();
   const pending:InputIntent[]=[];
   const debugNetwork=new URLSearchParams(location.search).get("debug")==="red";
   let room: Room | undefined, prediction: LocalPrediction | undefined;
@@ -124,6 +127,31 @@ function boot() {
     canvas.requestPointerLock?.()?.catch(()=>{});
   }
   element("resume").onclick=resume;
+  // El taser va por un mensaje aparte: no viaja en cada paquete de movimiento.
+  window.addEventListener("keydown",event=>{
+    if(event.repeat || !controls.enabled || settings.key(event.code)!=="KeyF")return;
+    if(document.querySelector("dialog[open]") || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)return;
+    if(connected)room?.send("taser",{});
+  });
+  const taserHud=element("taser"), knockout=element("knockout");
+  function flash(){
+    if(settings.value.calm)return;
+    knockout.classList.remove("zapped");void knockout.offsetWidth;knockout.classList.add("zapped");
+  }
+  function drawTaser(snapshot:Snapshot,own:ActorState){
+    const gun=snapshot.shop?.tasers?.[own.id];
+    taserHud.hidden=!gun || snapshot.phase==="appraisal";
+    if(gun){
+      const wait=Math.max(0,Math.ceil((gun.readyAt-snapshot.tick)/30));
+      taserHud.dataset.ready=String(wait===0);
+      element("taser-uses").textContent=gun.uses+(gun.uses===1?" uso":" usos");
+      element("taser-state").textContent=wait?"Recargando "+Math.floor(wait/60)+":"+String(wait%60).padStart(2,"0"):"Listo · tecla "+keyText(settings.value.keys.KeyF);
+      element<HTMLProgressElement>("taser-charge").value=wait?1-wait/TASER.rechargeSeconds:1;
+    }
+    const left=(own.downUntil-snapshot.tick)/30;
+    knockout.hidden=left<=3;
+    if(left>3)element("knockout-time").textContent=String(Math.ceil(left));
+  }
   element("leave").onclick=()=>confirmLeave(true);
   element("stay").onclick=()=>{confirmLeave(false);element("leave").focus();};
   element("leave-yes").onclick=async()=>{
@@ -167,7 +195,7 @@ function boot() {
     latest=snapshot; buffer.push(snapshot,performance.now());
     while (pending.length && pending[0].sequence<=local.acknowledged) pending.shift();
     prediction.syncConstruction(snapshot.match?.houses??[]);
-    prediction.reset(local.position,local.velocity.y);
+    prediction.reset(local.position,local.velocity);
     predicted=local.position;
     if (local.downUntil<=snapshot.tick) {
       for (const input of pending) predicted=prediction.step(input,1/30);
@@ -247,7 +275,8 @@ function boot() {
         social.receive(event);population.signal(event);if(["cry","laugh","gesture"].includes(event.kind))sounds.announce(event.text,event.position);
         if(event.actorId===room?.sessionId && ["gesture","cry","laugh"].includes(event.kind))selfieUntil=performance.now()+1200;
       });
-      room.onMessage<string>("notice",message=>feedback(message,2500));
+      room.onMessage<string>("notice",message=>feedback(message,message.length>60?4200:2500));
+      room.onMessage<ZapEvent>("zap",event=>{extras.zap(event);if(event.target===room?.sessionId)flash();});
       connected=true;
       room.onDrop(()=>{roomPanel?.suspend();voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
       room.onReconnect(()=>{roomPanel?.resume();voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
@@ -256,7 +285,7 @@ function boot() {
         roomPanel?.dispose();
         tutorial.hide();sounds.dispose();voice?.dispose();faceCamera.dispose();phone.update(undefined,"");connected=false;
         controls.clear(); controls.enabled=false;
-        for(const id of ["lobby","match-hud","appraisal","item-card"]) element(id).hidden=true;
+        for(const id of ["lobby","match-hud","appraisal","item-card","taser","knockout"]) element(id).hidden=true;
         markers.clear();
         hud.hidden=true; info.hidden=true; pauseMenu.hidden=true; welcome.hidden=false;
         status.textContent=code===4004?"La sala votó tu salida.":"Se cerró la sala. Actualizá para volver a entrar.";
@@ -301,14 +330,16 @@ function boot() {
         fov:camera.fov,pixelRatio:renderer.getPixelRatio(),yaw:own.yaw,pitch:controls.pitch,audio:sounds.stats(),mapName:activeLayout.map?.name,tick:latest.tick,acknowledged:actor.acknowledged,faces:Object.fromEntries(state.actors.map(a=>[a.id,{...a.face}])),
       }});
       const down=actor.downUntil>latest.tick;
+      const sway=gait.frame(view,dt,down||settings.value.calm);
       if (selfie) {
         camera.position.set(view.x-Math.sin(controls.yaw)*2.4,view.y+1.8,view.z-Math.cos(controls.yaw)*2.4);
         camera.lookAt(view.x,view.y+1.42,view.z);
       } else {
-        camera.position.set(view.x,view.y+(down&&!settings.value.calm?.67:1.62),view.z);
-        camera.rotation.set(controls.pitch,controls.yaw,down&&!settings.value.calm?.37:0);
+        camera.position.set(view.x+sway.side*Math.cos(controls.yaw),view.y+(down&&!settings.value.calm?.67:1.62)+sway.lift,view.z-sway.side*Math.sin(controls.yaw));
+        camera.rotation.set(controls.pitch+sway.nod,controls.yaw,down&&!settings.value.calm?.37:sway.roll);
       }
-      const districtHint=district.frame(latest,own,now,dt),shopHint=shop(latest,own,now,dt);
+      const districtHint=district.frame(latest,own,now,dt),shopHint=shop(latest,own,now,dt),eggHint=extras.frame(latest,own,now);
+      drawTaser(latest,actor);
       drawPlots.frame(now/1000);
       deliveryZone.frame(latest,own,activeLayout,now/1000,calm());
       if(pauseMenu.hidden && !selfie)markers.frame(planMarkers(latest,own,activeLayout),camera);
@@ -322,7 +353,7 @@ function boot() {
         const carried=latest.props.find(prop=>prop.holder===own.id);
         const nearby=population.closest(own,latest.props);
         const goal=matchView.objective(latest,own,carried);
-        context.textContent=down?"¡Qué porrazo! Ya te levantás.":districtHint?districtHint:shopHint?shopHint:goal?goal:carried?"Tenés "+(carried.material??(carried.item?neighborhoodItems[carried.item].name:propNames[carried.kind]))+" · Mantené clic derecho y soltá para revolear":
+        context.textContent=down?(actor.downUntil-latest.tick>90?"Estás inconsciente":"¡Qué porrazo! Ya te levantás."):districtHint?districtHint:shopHint?shopHint:eggHint?eggHint:goal?goal:carried?"Tenés "+(carried.material??(carried.item?neighborhoodItems[carried.item].name:propNames[carried.kind]))+" · Mantené clic derecho y soltá para revolear":
           nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??(nearby.prop.item?neighborhoodItems[nearby.prop.item].name:propNames[nearby.prop.kind])):waitingHint(latest,own);
       }
     }

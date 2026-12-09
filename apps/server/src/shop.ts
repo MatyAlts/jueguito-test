@@ -2,7 +2,9 @@
 import { SABOTAGES, DEFENSES, type SabotageId } from "../../../packages/shared/src/content/sabotages.js";
 import { TOOLS,BETS,maxBetsPerRound,stake,shopPrice } from "../../../packages/shared/src/content/shop.js";
 import { BASE_COMPLETE,nextBaseStage } from "../../../packages/shared/src/content/building.js";
-import type { ActorState, ShopState, Trouble, Vec3 } from "../../../packages/shared/src/protocol.js";
+import { COSMETICS, DECOR, PRIZES, TASER, rollPrize } from "../../../packages/shared/src/content/roulette.js";
+import { EASTER_EGGS, nearestEgg } from "../../../packages/shared/src/content/easter-eggs.js";
+import type { ActorState, ShopState, Trouble, Vec3, ZapEvent } from "../../../packages/shared/src/protocol.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import type { MatchEngine } from "../../../packages/shared/src/match.js";
 
@@ -22,10 +24,95 @@ export class NeighborhoodShop {
   private readonly diverted=new Map<number,string>();
   private readonly hiddenTools=new Map<number,string>();
   private seed:number;
-  constructor(private readonly match:MatchEngine, private readonly physics:NeighborhoodPhysics,seed:number,gambling=true) {
+  constructor(private readonly match:MatchEngine, private readonly physics:NeighborhoodPhysics,seed:number,gambling=true,
+    private readonly whisper:(id:string,text:string)=>void=()=>{}) {
     this.seed=seed>>>0;
     this.sabotage=new SabotageSystem(match,{effect:(id,target,source,active)=>this.effect(id,target,source,active)});
-    this.state={cargo:{},troubles:[],notices:[],defenses:this.sabotage.state.defenses,tools:[[],[],[],[]],gambling,debts:[0,0,0,0]};
+    this.state={cargo:{},troubles:[],notices:[],defenses:this.sabotage.state.defenses,tools:[[],[],[],[]],gambling,debts:[0,0,0,0],
+      tasers:{},eggs:{},freeSpins:[]};
+  }
+  private pick<T>(list:readonly T[]):T {return list[Math.min(list.length-1,Math.floor(this.random()*list.length))];}
+  /** Ruleta del barrio: plata, un producto de la góndola, un adorno, un accesorio o el taser. */
+  private spin(actor:ActorState,stand:number) {
+    const house=this.match.state.houses[actor.team];
+    const kind=rollPrize(this.random());
+    let prize="nada";
+    const cash=(amount:number,label:string)=>{house.money+=amount;prize=label;};
+    if(kind==="small" || kind==="big") cash(PRIZES.find(p=>p.kind===kind)!.money!,"$"+PRIZES.find(p=>p.kind===kind)!.money);
+    if(kind==="item"){
+      const item=this.pick([...SABOTAGES,...DEFENSES,...TOOLS]);
+      if(!this.state.cargo[actor.id] && !this.physics.held(actor.id)){
+        this.state.cargo[actor.id]={sku:item.id,paid:true};prize=item.name+" (ya pago)";
+      } else cash(Math.ceil(item.cost/2),item.name+", cambiado por $"+Math.ceil(item.cost/2)+" porque tenías las manos ocupadas");
+    }
+    if(kind==="decor"){
+      const missing=DECOR.filter(d=>!house.decor.includes(d.id));
+      if(missing.length){
+        const decor=this.pick(missing);house.decor.push(decor.id);this.match.reassess(actor.team);
+        prize=decor.name+" para tu casa";
+      } else cash(12,"$12 (ya tenías todos los adornos)");
+    }
+    if(kind==="cosmetic"){
+      const cosmetic=this.pick(COSMETICS.filter(c=>c.id!==actor.cosmetic));
+      actor.cosmetic=cosmetic.id;prize=cosmetic.name;
+    }
+    if(kind==="taser"){
+      const previous=this.state.tasers![actor.id];
+      this.state.tasers![actor.id]={uses:TASER.uses,readyAt:previous?.readyAt??0};
+      prize="¡"+TASER.name.toUpperCase()+"!";
+    }
+    this.state.betResult={seq:(this.state.betResult?.seq??0)+1,id:"sausage",team:actor.team,won:kind!=="nothing",actor:actor.id,prize,kind,stand};
+    this.say(actor.name+" · Ruleta del barrio: "+(kind==="nothing"?"salió el casillero vacío.":prize+(prize.endsWith("!")?"":".")));
+    this.whisper(actor.id,kind==="nothing"?"Ruleta: casillero vacío. Otra vez será.":kind==="taser"
+      ?"¡Te ganaste la pistola taser! Apuntá y apretá F · "+TASER.uses+" usos":"Ruleta: ¡"+prize+"!");
+  }
+  /** Dispara el taser hacia donde mira el vecino. */
+  taser(actor:ActorState,others:readonly ActorState[]):{notice?:string;zap?:ZapEvent} {
+    const gun=this.state.tasers![actor.id];
+    if(!gun) return {notice:"No tenés taser. Probá suerte de noche en la Ruleta del barrio."};
+    const pose=this.physics.actor(actor.id), tick=this.physics.tick;
+    if(!pose || pose.downUntil>tick || this.match.state.phase==="appraisal") return {};
+    if(tick<gun.readyAt) return {notice:"El taser se está recargando · "+Math.ceil((gun.readyAt-tick)/30)+" s"};
+    const aimX=-Math.sin(actor.yaw), aimZ=-Math.cos(actor.yaw);
+    const from={x:pose.position.x,y:pose.position.y+1.15,z:pose.position.z};
+    let best:{actor:ActorState;to:Vec3;score:number}|undefined;
+    for(const other of others){
+      if(other.id===actor.id || other.team===actor.team) continue;
+      const target=this.physics.actor(other.id);
+      if(!target || target.downUntil>tick) continue;
+      const dx=target.position.x-from.x, dz=target.position.z-from.z, distance=Math.hypot(dx,dz);
+      if(distance>TASER.range || distance<.2) continue;
+      const facing=(dx*aimX+dz*aimZ)/distance;
+      if(facing<TASER.aim) continue;
+      const to={x:target.position.x,y:target.position.y+1,z:target.position.z};
+      const score=distance*(2-facing);
+      if(best && best.score<=score) continue;
+      if(this.physics.clearShot(from,to)) best={actor:other,to,score};
+    }
+    if(!best) return {notice:"No tenés a nadie a tiro · alcance "+TASER.range+" m, apuntá con la mira"};
+    this.physics.knockOut(best.actor.id,TASER.knockoutSeconds*30);
+    gun.uses--;gun.readyAt=tick+TASER.rechargeSeconds*30;
+    if(gun.uses<=0) delete this.state.tasers![actor.id];
+    this.say(actor.name+" le dio con el taser a "+best.actor.name+". Queda inconsciente "+TASER.knockoutSeconds+" s.");
+    this.whisper(best.actor.id,"¡"+actor.name+" te dio con el taser! Quedás inconsciente "+TASER.knockoutSeconds+" segundos.");
+    return {notice:gun.uses>0?"¡Zap! Te queda "+gun.uses+" uso · recarga en "+TASER.rechargeSeconds+" s":"¡Zap! Era el último: se terminó el taser.",
+      zap:{from,to:best.to,shooter:actor.id,target:best.actor.id}};
+  }
+  /** Huevos de pascua del barrio oficial: uno por vecino y por ronda. */
+  private findEgg(actor:ActorState,position:Vec3) {
+    if(this.layout.custom) return false;
+    const egg=nearestEgg(position);
+    if(!egg) return false;
+    const found=this.state.eggs![actor.id]??=[];
+    if(found.includes(egg.id)){this.whisper(actor.id,egg.name+" · ya lo encontraste esta ronda");return true;}
+    found.push(egg.id);
+    const reward=egg.reward;
+    if("money" in reward) this.match.state.houses[actor.team].money+=reward.money;
+    if("freeSpin" in reward && !this.state.freeSpins!.includes(actor.id)) this.state.freeSpins!.push(actor.id);
+    if("boostSeconds" in reward) this.physics.boost(actor.id,reward.boostSeconds*30);
+    this.whisper(actor.id,egg.message+" ("+found.length+"/"+EASTER_EGGS.length+")");
+    this.say(actor.name+" encontró un secreto del barrio: "+egg.name+".");
+    return true;
   }
   get layout(){return this.physics.layout;}
   private say(message:string) {
@@ -71,13 +158,19 @@ export class NeighborhoodShop {
       return Math.hypot(p.x-a.x,p.z-a.z)<3.4 && Math.abs(p.y)<2;
     })?.team;
   }
-  private gamble(actor:ActorState,sku:string) {
+  private gamble(actor:ActorState,sku:string,stand=0) {
     const bet=BETS.find(b=>b.id===sku)!;
     const house=this.match.state.houses[actor.team];
     if(!this.state.gambling){this.say("Tito guardó la timba.");return;}
-    if(this.match.state.phase!=="night"){this.say("El pasillo Dudosos abre de noche.");return;}
+    if(this.match.state.phase!=="night"){this.say(bet.id==="sausage"?"La Ruleta del barrio abre de noche.":"El pasillo Dudosos abre de noche.");return;}
+    const free=bet.id==="sausage" && this.state.freeSpins!.includes(actor.id);
+    if(free){
+      // La tirada del gato del kiosco no cuenta para el tope ni cobra.
+      this.state.freeSpins=this.state.freeSpins!.filter(id=>id!==actor.id);this.spin(actor,stand);return;
+    }
     if(house.money<stake || this.bets[actor.team]>=maxBetsPerRound){this.say("Tito: por hoy, basta de timba.");return;}
     this.bets[actor.team]++;house.money-=stake;
+    if(bet.id==="sausage"){this.spin(actor,stand);return;}
     if(bet.id==="neighbor"){
       if(this.match.state.houses.some(h=>h.built>=BASE_COMPLETE)){
         this.bets[actor.team]--;house.money+=stake;this.say("Ya hay casa lista. Se cerró la apuesta.");return;
@@ -99,9 +192,10 @@ export class NeighborhoodShop {
       if(!cargo) return false;
       delete this.state.cargo[actor.id];this.say(actor.name+" dejó un paquete para devolución.");return true;
     }
+    if(this.findEgg(actor,pose.position)) return true;
     const station=this.layout.station(pose.position,actor.yaw);
     if(station){
-      if(station.kind==="bet"){this.gamble(actor,station.sku);return true;}
+      if(station.kind==="bet"){this.gamble(actor,station.sku,station.stand);return true;}
       if(station.kind==="cash"){
         if(!cargo){
           const payment=Math.min(house.money,this.state.debts[actor.team]);

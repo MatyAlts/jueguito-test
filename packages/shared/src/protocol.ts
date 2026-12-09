@@ -25,12 +25,16 @@ export interface ActorState {
   face: Face;
   acknowledged: number;
   downUntil: number;
+  /** Accesorio ganado en la ruleta (sombrero, lentes…). */
+  cosmetic?: string;
 }
 export interface Rotation extends Vec3 { w: number }
 export interface PropState { battery?:number; item?:import("./content/props").NeighborhoodItem; partner?:string; material?:string; rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }
 export interface HouseState {
   team:number; money:number; built:number; power:boolean; water:boolean; door:boolean; guests:number;
   score:number; damage:number; fines:number; secrets:number; style:number; rooms:string[];
+  /** Adornos ganados en la ruleta; suman en la tasación. */
+  decor?:string[];
 }
 export interface GuestState { team:number; position:Vec3; yaw:number; inside:boolean }
 export interface MatchState {
@@ -43,10 +47,18 @@ export interface Trouble {
   id:string; target:number; source:number; warnedAt:number; activeAt:number; ends:number; repair:number;
 }
 export interface ShopState {
-  betResult?:{seq:number;id:string;team:number;won:boolean};
+  betResult?:{seq:number;id:string;team:number;won:boolean;actor?:string;prize?:string;kind?:string;stand?:number};
   cargo:Record<string,{sku:string;paid:boolean}>; troubles:Trouble[]; notices:string[];
   defenses:string[][]; tools:string[][]; gambling:boolean; debts:number[];
+  /** Tasers por vecino: usos que quedan y el tic desde el que vuelve a disparar. */
+  tasers?:Record<string,{uses:number;readyAt:number}>;
+  /** Huevos de pascua encontrados por cada vecino en esta ronda. */
+  eggs?:Record<string,string[]>;
+  /** Vecinos con una tirada gratis de la ruleta. */
+  freeSpins?:string[];
 }
+/** Disparo de taser para dibujar el rayo. */
+export interface ZapEvent { from:Vec3; to:Vec3; shooter:string; target:string }
 export interface Snapshot {
   district?:import("./district").DistrictState;
   shop?:ShopState;

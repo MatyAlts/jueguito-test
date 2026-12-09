@@ -128,3 +128,26 @@ kbd { font:700 var(--text-xs) var(--font-body); background:var(--paper-soft); co
 @media (max-width:900px) { #walk { bottom:118px; width:min(430px,94vw); } #directional-caption { bottom:268px; } }
 @media (pointer:coarse) and (max-width:850px) { #walk, #markers, #item-card { display:none; } }
 @media (prefers-reduced-motion:reduce) { .marker.wanted .plate { animation:none; } }
+
+/* Pistola taser (premio de la Ruleta del barrio) */
+#taser { width:100%; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:2px var(--space-2); background:var(--board-veil); color:var(--on-board); border:2px solid #6fd8f0; border-radius:var(--radius-md); box-shadow:var(--shadow-chip); padding:6px var(--space-3); font-size:var(--text-xs); }
+#taser[hidden] { display:none; }
+#taser .taser-icon { font-size:20px; line-height:1; }
+#taser b { font-family:var(--font-display); font-size:14px; }
+#taser-state { color:#9ff0ff; font-weight:700; }
+#taser[data-ready=false] { border-color:var(--line-soft); }
+#taser[data-ready=false] #taser-state { color:var(--on-board-soft); }
+#taser-charge { grid-column:1 / -1; width:100%; height:5px; appearance:none; border:0; border-radius:3px; background:var(--board-raised); }
+#taser-charge::-webkit-progress-bar { background:var(--board-raised); border-radius:3px; }
+#taser-charge::-webkit-progress-value { background:#6fd8f0; border-radius:3px; }
+#taser-charge::-moz-progress-bar { background:#6fd8f0; border-radius:3px; }
+
+/* Desmayo por taser: la vista se nubla con una cuenta regresiva */
+#knockout { position:absolute; inset:0; display:grid; place-content:center; text-align:center; pointer-events:none; color:var(--on-board);
+  background:radial-gradient(circle, #0b1d1a55 20%, #0b1d1aee 75%); font-family:var(--font-display); text-shadow:0 2px 6px #000a; }
+#knockout[hidden] { display:none; }
+#knockout p { margin:4px 0; font-size:22px; }
+#knockout b { font-size:40px; color:#9ff0ff; }
+#knockout.zapped { animation:taser-flash 600ms ease-out; }
+@keyframes taser-flash { 0% { background:#c9f6ffcc; } 100% { background:radial-gradient(circle, #0b1d1a55 20%, #0b1d1aee 75%); } }
+@media (prefers-reduced-motion: reduce) { #knockout.zapped { animation:none; } }

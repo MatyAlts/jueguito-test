@@ -80,7 +80,7 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
     velocity:{x:0,y:0,z:0},yaw:Math.PI,face:{gazeX:0,gazeY:0,mouth:0,emotion:0},downUntil:0,acknowledged:0};
   tito.root.position.copy(clerk.position);tito.root.rotation.y=clerk.yaw;interior.add(tito.root);
   const apron=box(.46,.53,.07,0xf3e2b9,0,.80,-.18);tito.root.add(apron);
-  const drawBets=createBetGames(interior,table);
+  const drawBets=createBetGames(interior,scene,()=>layout().roulettes,table,calm);
   scene.add(interior);
   const installed=new Map<string,T.Mesh>();
   const drawEffects=createTroubleEffects(scene,table,layout), carried=new Map<string,T.Mesh>();
@@ -182,12 +182,14 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
       if(station.kind==="bet"){
         const bet=BETS.find(item=>item.id===station.sku)!;
         if(!shop.gambling)return "Timba cerrada";
-        if(snapshot.phase!=="night")return "Pasillo Dudosos · La timba abre a la noche";
+        if(snapshot.phase!=="night")return bet.id==="sausage"?"Ruleta del barrio · Abre a la noche · $"+stake+" la tirada":"Pasillo Dudosos · La timba abre a la noche";
         if(bet.id==="neighbor") {
           const own=snapshot.match.houses.find(h=>h.team===local.team)!;
           const lead=Math.max(...snapshot.match.houses.filter(h=>h.team!==local.team).map(h=>h.built));
           return "Clic: $"+stake+" a tu casa · Paga $"+bet.prize+" si termina primera · Tu obra "+own.built+" / rival "+lead;
         }
+        if(bet.id==="sausage")return station.label+" · "+(shop.freeSpins?.includes(local.id)?"¡Tirada gratis del gato!":"$"+stake+" la tirada")
+          +" · Plata, productos, adornos, accesorios… o el taser · Tope "+maxBetsPerRound;
         return shop.gambling?station.label+" · Apostá $"+stake+" · "+100*bet.chance+"% de cobrar $"+bet.prize+" · Tope "+maxBetsPerRound:"Timba cerrada";
       }
       if(inventory)return "Llevás "+(stations.find(s=>s.sku===inventory.sku)?.label??inventory.sku)+(inventory.paid?" · Paquete pago":" · Pasá por caja");

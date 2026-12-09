@@ -23,8 +23,12 @@ it("lets a browser player climb the pallet route from the street",async()=>{
         },{axis,target,positive},{timeout:6000});
       }catch(error){console.error("Posición al detenerse",await position());throw error;}finally{await page.keyboard.up(key);}
     }
-    await walk("KeyD","x",19.10,true);
-    await walk("KeyW","z",3.35,false);
+    // El servidor sigue aplicando lo que ya viajó y además el vecino frena de a poco:
+    // se suelta la tecla antes y se espera a que se quede quieto.
+    const settle=()=>page.waitForTimeout(600);
+    await walk("KeyD","x",18.3,true);await settle();
+    await walk("KeyW","z",4.6,false);await settle();
+    console.log("Al pie de los pallets",await position());
     for(const [x,y] of [[20.8,.6],[22.8,1.26],[24.8,1.9],[26.8,2.49]]){
 
       await page.keyboard.down("Space");

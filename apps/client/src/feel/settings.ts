@@ -1,6 +1,6 @@
 ﻿const bindings={
   KeyW:"Avanzar",KeyS:"Retroceder",KeyA:"Izquierda",KeyD:"Derecha",Space:"Saltar",
-  KeyQ:"Gestos",KeyE:"Mirada",KeyV:"Voz",Escape:"Pausa",
+  KeyQ:"Gestos",KeyE:"Mirada",KeyV:"Voz",KeyF:"Taser",Escape:"Pausa",
 };
 export type Canonical=keyof typeof bindings;
 export interface Preferences{
@@ -19,7 +19,8 @@ function initial():Preferences{
     for(const key of Object.keys(ranges) as Array<keyof typeof ranges>){const n=data[key];if(typeof n==="number"&&Number.isFinite(n))value[key]=Math.min(ranges[key][1],Math.max(ranges[key][0],n));}
     for(const key of ["invert","captions","calm","colors"] as const)if(typeof data[key]==="boolean")value[key]=data[key];
     if(["low","medium","high"].includes(data.quality))value.quality=data.quality;
-    const saved=Object.keys(bindings).map(k=>data.keys?.[k] as unknown);
+    // Una acción nueva (como el taser) toma su tecla de fábrica sin borrar las que el jugador ya cambió.
+    const saved=Object.keys(bindings).map(k=>(data.keys?.[k]??k) as unknown);
     // Se leen solo las teclas vigentes: una configuración vieja puede traer «Correr».
     if(saved.every(code=>typeof code==="string"&&code.length<24)&&new Set(saved).size===saved.length)value.keys=Object.fromEntries(Object.keys(bindings).map((k,i)=>[k,saved[i]])) as Preferences["keys"];
   }catch{/* A browser without storage still applies the options during play. */}return value;

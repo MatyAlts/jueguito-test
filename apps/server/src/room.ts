@@ -107,6 +107,14 @@ export class NeighborhoodRoom extends Room {
       const notice=applyAction(actor,value,this.physics,this.match,this.shop);
       if (notice) client.send("notice",notice);
     });
+    this.onMessage("taser",(client,value:unknown)=>{
+      const actor=this.actors.get(client.sessionId);
+      if(!actor || !fields(value,[])) return;
+      if(!this.shop || !this.match){client.send("notice","El taser se usa durante la partida.");return;}
+      const shot=this.shop.taser(actor,[...this.actors.values()]);
+      if(shot.notice) client.send("notice",shot.notice);
+      if(shot.zap) this.broadcast("zap",shot.zap);
+    });
     this.onMessage("start", (client,value:unknown) => {
       if (this.match || client.sessionId!==this.hostId || !fields(value,["short"]) || typeof value.short!=="boolean") return;
       this.short=value.short;
@@ -166,7 +174,8 @@ export class NeighborhoodRoom extends Room {
     this.rematchVotes.clear();
     this.votingDeadline = 0;
     this.bots=new ConstructionBots(seed);
-    this.shop=new NeighborhoodShop(this.match,this.physics,seed,process.env.VECINOS_TIMBA!=="off");
+    this.shop=new NeighborhoodShop(this.match,this.physics,seed,process.env.VECINOS_TIMBA!=="off",
+      (id,text)=>this.clients.find(c=>c.sessionId===id)?.send("notice",text));
     this.district?.dispose();
     this.district=new NeighborhoodDistrict(this.match,this.physics,seed,this.shop,(id,text)=>this.clients.find(c=>c.sessionId===id)?.send("notice",text));
     for (const actor of [...this.actors.values()]) this.physics.removeActor(actor.id);
@@ -174,7 +183,7 @@ export class NeighborhoodRoom extends Room {
     this.physics.stockMaterials();
     for (const actor of this.actors.values()) {
       const index=this.members(actor.team).indexOf(actor);
-      this.physics.addActor(actor.id,this.spawn(actor.team,index));
+      this.physics.addActor(actor.id,this.spawn(actor.team,index),!actor.bot);
     }
   }
 
@@ -186,7 +195,7 @@ export class NeighborhoodRoom extends Room {
   }
   private add(id:string,name:string,team:number,bot:boolean,character=0,outfit=0) {
     const position=this.spawn(team,this.members(team).length);
-    this.physics.addActor(id,position);
+    this.physics.addActor(id,position,!bot);
     this.actors.set(id,{id,name,team,bot,character,outfit,position,velocity:{x:0,y:0,z:0},yaw:0,
       face:{gazeX:0,gazeY:0,mouth:0,emotion:0},acknowledged:-1,downUntil:0});
   }

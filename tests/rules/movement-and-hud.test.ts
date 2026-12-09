@@ -26,14 +26,17 @@ async function withActor(position: { x: number; y: number; z: number }, run: (
 describe("jump", () => {
   it("rises about 1.4 m and cannot be repeated in the air", async () => {
     await withActor({ x: 0, y: 0, z: 12 }, step => {
+      // Con la tecla apretada durante la subida; los toques sueltos en el aire no vuelven a saltar.
       let peak = step({ jump: true }).y;
-      for (let i = 0; i < 40; i++) peak = Math.max(peak, step({ jump: i % 2 === 0 }).y);
+      for (let i = 0; i < 40; i++) peak = Math.max(peak, step({ jump: i < 12 || i % 2 === 0 }).y);
       expect(peak).toBeGreaterThan(1.2);
       expect(peak).toBeLessThan(1.6);
     });
   });
   it("still jumps just after walking off a ledge, but not later", async () => {
-    for (const [wait, jumps] of [[2, true], [9, false]] as const) {
+    // Se mide en el mismo tic en que se aprieta: un salto apretado justo antes de aterrizar
+    // queda en espera y sale al tocar el piso, que es un salto normal y no uno en el aire.
+    for (const [wait, jumps] of [[2, true], [4, false]] as const) {
       // El primer pallet de la ruta del patio mide 0,6 m y termina en x = 20,5.
       await withActor({ x: 20.9, y: .65, z: 3 }, step => {
         let guard = 0, previous = step().y;
@@ -41,8 +44,7 @@ describe("jump", () => {
         expect(guard).toBeLessThan(40);
         let before = 0;
         for (let i = 0; i < wait; i++) before = step().y;
-        step({ jump: true });
-        const after = step().y;
+        const after = step({ jump: true }).y;
         if (jumps) expect(after).toBeGreaterThan(before);
         else expect(after).toBeLessThanOrEqual(before + .001);
       });
