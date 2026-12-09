@@ -42,3 +42,15 @@ Las pruebas de navegador usan Chromium de Playwright o una instalación local de
 ## EasyPanel
 
 Usá el Dockerfile del repositorio. En **Domains**, apuntá la ruta `/` del dominio al puerto interno **5173** con protocolo interno **HTTP** y HTTPS público. El mismo puerto sirve el menú, la galería, `/health` y los WebSockets de las salas. Esta configuración usa una sola ruta y no requiere StripPrefix. Si definiste la variable `PORT`, usá `5173` o quitá la variable para tomar el valor predeterminado.
+
+### Despliegue automático
+
+El workflow [.github/workflows/ci-deploy.yml](.github/workflows/ci-deploy.yml) corre tipos, lint, las reglas del juego (`tests/rules`) y el build en cada PR contra `main`. Al mergear a `main` repite las pruebas y, si pasan, le pide a EasyPanel que despliegue. Las pruebas de navegador siguen en `npm run verify`, por lo lentas.
+
+Para activarlo una sola vez:
+
+1. En EasyPanel, en la app, dejá **Auto Deploy** apagado (si no, se despliega aunque fallen las pruebas) y copiá la URL de **Deploy Webhook** de la pestaña Deployments.
+2. En GitHub, en **Settings → Secrets and variables → Actions**, creá el secreto `EASYPANEL_DEPLOY_HOOK` con esa URL. Sin el secreto, el workflow avisa y no despliega.
+3. En **Mounts**, agregá un volumen (no un bind) en `/app/data/gallery`: ahí se guardan los mapas publicados en la galería, y sin volumen se pierden en cada despliegue. Docker copia al volumen nuevo los permisos de esa carpeta, que en la imagen es del usuario `node`.
+
+Para desplegar a mano sin mergear nada: Actions → **CI y deploy** → Run workflow sobre `main`.
