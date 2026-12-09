@@ -49,6 +49,6 @@ it("caps bets per round and keeps an off switch for local rules",()=>{
   expect(match.state.houses[0].money).toBe(200-maxBetsPerRound*stake);
   clickAt("bet-chori");expect(match.state.houses[0].money).toBe(200-maxBetsPerRound*stake);
   shop=new NeighborhoodShop(match,physics,42,false);
-  clickAt("bet-sausage");expect(match.state.houses[0].money).toBe(200-maxBetsPerRound*stake);
+  clickAt("bet-chickens");expect(match.state.houses[0].money).toBe(200-maxBetsPerRound*stake);
 });
 

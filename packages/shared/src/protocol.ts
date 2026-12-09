@@ -47,7 +47,7 @@ export interface Trouble {
   id:string; target:number; source:number; warnedAt:number; activeAt:number; ends:number; repair:number;
 }
 export interface ShopState {
-  betResult?:{seq:number;id:string;team:number;won:boolean;actor?:string;prize?:string;kind?:string};
+  betResult?:{seq:number;id:string;team:number;won:boolean;actor?:string;prize?:string;kind?:string;stand?:number};
   cargo:Record<string,{sku:string;paid:boolean}>; troubles:Trouble[]; notices:string[];
   defenses:string[][]; tools:string[][]; gambling:boolean; debts:number[];
   /** Tasers por vecino: usos que quedan y el tic desde el que vuelve a disparar. */

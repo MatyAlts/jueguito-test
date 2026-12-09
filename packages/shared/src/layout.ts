@@ -5,8 +5,10 @@ import type { Vec3 } from "./protocol.js";
 import { dockSpacing,supplyDock } from "./content/docks.js";
 import { dockSolids,plotSolids,streetSolids } from "./content/street.js";
 import { plotCenter } from "./content/plots.js";
-import { nearestStation,rouletteSolid,troublePoint } from "./content/shop.js";
+import { aimAt,nearestStation,troublePoint,type Station } from "./content/shop.js";
+import { ROULETTE_PAIRS,ROULETTE_STAND,counterFront,standPoint,type RouletteSpot } from "./content/roulette.js";
 import { neighborhoodSolids } from "./content/movement.js";
+import { mapHalf } from "./content/bounds.js";
 
 const qx=[1,0,-1,0],qs=[0,1,0,-1];
 export function piecePoint(piece:MapPiece,local:Vec3):Vec3 {
@@ -29,6 +31,8 @@ export class NeighborhoodLayout {
   readonly shop:MapPiece;
   readonly custom:boolean;
   readonly solids:Solid[]=[];
+  /** Puestos de la Ruleta del barrio: cada uno a mitad de camino entre dos casas, con el frente hacia el súper. */
+  readonly roulettes:RouletteSpot[]=[];
   private readonly plots:MapPiece[]=[];
   private readonly docks:MapPiece[]=[];
   private readonly spawns:MapPiece[][]=[];
@@ -51,7 +55,6 @@ export class NeighborhoodLayout {
       const insideShop=Math.abs(s.x)<6 && Math.abs(s.z)<6 && s.width<20;
       this.solids.push(insideShop?this.solid(this.shop,s):s);
     }
-    this.solids.push(this.solid(this.shop,rouletteSolid));
     this.solids.push(...streetSolids);
     for(const p of this.plots)for(const s of plotSolids)this.solids.push(this.solid(p,s));
     this.docks.forEach((p,team)=>{for(const s of dockSolids(team))this.solids.push(this.solid(p,s));});
@@ -59,6 +62,39 @@ export class NeighborhoodLayout {
       const size=sizes[p.kind];
       if(size)this.solids.push(this.solid(p,{x:0,y:size[1]/2,z:0,width:size[0],height:size[1],depth:size[2]}));
     }
+    for(const [a,b] of ROULETTE_PAIRS)this.placeRoulette(this.plots[a],this.plots[b]);
+  }
+  /**
+   * Ruleta a mitad de camino entre dos casas. Si ahí estorba (una entrada, un banco…), se corre por la
+   * mediatriz, alejándose del súper: sigue quedando igual de lejos de las dos casas.
+   */
+  private placeRoulette(p:MapPiece,q:MapPiece){
+    const midX=(p.x+q.x)/2,midZ=(p.z+q.z)/2;
+    let nx=p.z-q.z,nz=q.x-p.x;const length=Math.hypot(nx,nz)||1;nx/=length;nz/=length;
+    if(nx*(midX-this.shop.x)+nz*(midZ-this.shop.z)<0){nx=-nx;nz=-nz;}
+    const {width,height,counter}=ROULETTE_STAND,depth=counter+.6;
+    const stand=(x:number,z:number)=>{
+      const dx=this.shop.x-x,dz=this.shop.z-z;
+      // Frente hacia el súper, en cuartos de vuelta: así el sólido queda alineado con los ejes.
+      const rotation=Math.abs(dz)>=Math.abs(dx)?(dz>=0?0:Math.PI):(dx>=0?Math.PI/2:-Math.PI/2);
+      const center=standPoint({x,z,rotation},{x:0,z:(counter-.1)/2}),side=Math.abs(Math.sin(rotation))>.5;
+      return {spot:{x,z,rotation},solid:{x:center.x,y:height/2,z:center.z,width:side?depth:width,height,depth:side?width:depth}};
+    };
+    // Entradas (con el lugar del segundo vecino), obras, corralones y el súper quedan libres.
+    const keep=[0,1,2,3].flatMap(team=>[this.spawn(team,0),this.spawn(team,1),this.site(team),this.dock(team,0),this.dock(team,1),{x:this.shop.x,y:0,z:this.shop.z}]);
+    const fits=({solid}:ReturnType<typeof stand>)=>{
+      const pad=.6,halfW=solid.width/2+pad,halfD=solid.depth/2+pad;
+      if(Math.abs(solid.x)+halfW>mapHalf-1 || Math.abs(solid.z)+halfD>mapHalf-1) return false;
+      if(keep.some(k=>Math.abs(k.x-solid.x)<halfW+1.5 && Math.abs(k.z-solid.z)<halfD+1.5)) return false;
+      return !this.solids.some(s=>s.y+s.height/2>.1 && s.y-s.height/2<2.5 && s.width<mapHalf
+        && Math.abs(s.x-solid.x)<halfW+s.width/2 && Math.abs(s.z-solid.z)<halfD+s.depth/2);
+    };
+    let chosen=stand(midX,midZ);
+    for(let step=0;step<=12;step++){
+      const option=stand(midX+nx*step*1.5,midZ+nz*step*1.5);
+      if(fits(option)){chosen=option;break;}
+    }
+    this.roulettes.push(chosen.spot);this.solids.push(chosen.solid);
   }
   route(from:Vec3,to:Vec3,houses:readonly {team:number;built:number}[]) {
     const barriers=[...this.solids];
@@ -82,7 +118,16 @@ export class NeighborhoodLayout {
   }
   shopPoint(pos:Vec3){return piecePoint(this.shop,pos);}
   localShop(pos:Vec3){return localPoint(this.shop,pos);}
-  station(pos:Vec3,yaw:number){return nearestStation(this.localShop(pos),yaw-this.shop.rotation*Math.PI/2);}
+  station(pos:Vec3,yaw:number):Station|undefined{
+    const inside=nearestStation(this.localShop(pos),yaw-this.shop.rotation*Math.PI/2);
+    if(inside || pos.y>2) return inside;
+    let best=Infinity,found:Station|undefined;
+    this.roulettes.forEach((spot,stand)=>{
+      const front=counterFront(spot),distance=aimAt(pos,yaw,front.x,front.z);
+      if(distance<best){best=distance;found={id:"bet-sausage",sku:"sausage",label:"Ruleta del barrio",kind:"bet",x:front.x,z:front.z,stand};}
+    });
+    return found;
+  }
   trouble(id:string,team:number) {
     const p=troublePoint(id,team);
     return piecePoint(this.plot(team),{x:p.x-plotCenter(team).x,y:p.y,z:p.z-plotCenter(team).z});

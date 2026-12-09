@@ -33,7 +33,7 @@ export class NeighborhoodShop {
   }
   private pick<T>(list:readonly T[]):T {return list[Math.min(list.length-1,Math.floor(this.random()*list.length))];}
   /** Ruleta del barrio: plata, un producto de la góndola, un adorno, un accesorio o el taser. */
-  private spin(actor:ActorState) {
+  private spin(actor:ActorState,stand:number) {
     const house=this.match.state.houses[actor.team];
     const kind=rollPrize(this.random());
     let prize="nada";
@@ -61,7 +61,7 @@ export class NeighborhoodShop {
       this.state.tasers![actor.id]={uses:TASER.uses,readyAt:previous?.readyAt??0};
       prize="¡"+TASER.name.toUpperCase()+"!";
     }
-    this.state.betResult={seq:(this.state.betResult?.seq??0)+1,id:"sausage",team:actor.team,won:kind!=="nothing",actor:actor.id,prize,kind};
+    this.state.betResult={seq:(this.state.betResult?.seq??0)+1,id:"sausage",team:actor.team,won:kind!=="nothing",actor:actor.id,prize,kind,stand};
     this.say(actor.name+" · Ruleta del barrio: "+(kind==="nothing"?"salió el casillero vacío.":prize+(prize.endsWith("!")?"":".")));
     this.whisper(actor.id,kind==="nothing"?"Ruleta: casillero vacío. Otra vez será.":kind==="taser"
       ?"¡Te ganaste la pistola taser! Apuntá y apretá F · "+TASER.uses+" usos":"Ruleta: ¡"+prize+"!");
@@ -158,7 +158,7 @@ export class NeighborhoodShop {
       return Math.hypot(p.x-a.x,p.z-a.z)<3.4 && Math.abs(p.y)<2;
     })?.team;
   }
-  private gamble(actor:ActorState,sku:string) {
+  private gamble(actor:ActorState,sku:string,stand=0) {
     const bet=BETS.find(b=>b.id===sku)!;
     const house=this.match.state.houses[actor.team];
     if(!this.state.gambling){this.say("Tito guardó la timba.");return;}
@@ -166,11 +166,11 @@ export class NeighborhoodShop {
     const free=bet.id==="sausage" && this.state.freeSpins!.includes(actor.id);
     if(free){
       // La tirada del gato del kiosco no cuenta para el tope ni cobra.
-      this.state.freeSpins=this.state.freeSpins!.filter(id=>id!==actor.id);this.spin(actor);return;
+      this.state.freeSpins=this.state.freeSpins!.filter(id=>id!==actor.id);this.spin(actor,stand);return;
     }
     if(house.money<stake || this.bets[actor.team]>=maxBetsPerRound){this.say("Tito: por hoy, basta de timba.");return;}
     this.bets[actor.team]++;house.money-=stake;
-    if(bet.id==="sausage"){this.spin(actor);return;}
+    if(bet.id==="sausage"){this.spin(actor,stand);return;}
     if(bet.id==="neighbor"){
       if(this.match.state.houses.some(h=>h.built>=BASE_COMPLETE)){
         this.bets[actor.team]--;house.money+=stake;this.say("Ya hay casa lista. Se cerró la apuesta.");return;
@@ -195,7 +195,7 @@ export class NeighborhoodShop {
     if(this.findEgg(actor,pose.position)) return true;
     const station=this.layout.station(pose.position,actor.yaw);
     if(station){
-      if(station.kind==="bet"){this.gamble(actor,station.sku);return true;}
+      if(station.kind==="bet"){this.gamble(actor,station.sku,station.stand);return true;}
       if(station.kind==="cash"){
         if(!cargo){
           const payment=Math.min(house.money,this.state.debts[actor.team]);

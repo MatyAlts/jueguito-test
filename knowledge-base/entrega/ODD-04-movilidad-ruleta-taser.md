@@ -68,8 +68,24 @@
 - Verificado en el navegador: el puesto se ve desde la entrada sin solaparse con el súper; de noche se tiró
   dos veces (adorno y taser) y la rueda frenó en la tajada del taser. Prueba nueva en `roulette-taser.test.ts`.
 - Chequeo: typecheck y lint aprobados; `tests/rules` + G7: 169/169.
+- Commit `29722e6` (todo lo anterior, con la ruleta todavía al lado del súper).
+
+## Dos ruletas, una entre cada par de casas (pedido del usuario, 2026-12-09)
+- Pedido: «2 ruletas, una en cada esquina entre las 2 casas, para que sea más igualitario». Elegido por el
+  usuario: arriba (entre casas 1 y 2) y abajo (entre casas 3 y 4); la del súper se saca.
+- `layout.roulettes` (en `layout.ts`) calcula cada puesto en el punto medio de las dos parcelas
+  (`ROULETTE_PAIRS` en `content/roulette.ts`), con el frente hacia el súper en cuartos de vuelta. En el mapa
+  oficial quedan en (0, −23) y (0, 23), a 4,6 m de los faroles de la calle central.
+- Si el punto medio estorba (entrada, lugar del segundo vecino, obra, corralón, otro sólido), el puesto se corre
+  por la mediatriz alejándose del súper, de a 1,5 m: sigue a igual distancia de las dos casas. En «pasaje»
+  el puesto de abajo tapaba el lugar del segundo vecino (z 13) y quedó en (0, 15).
+- La estación de la ruleta ya no está en `stations` (que es solo el súper): `layout.station` devuelve
+  `{id:"bet-sausage", stand}` frente al mostrador. `betResult.stand` hace girar solo la rueda donde se jugó.
+- Verificado en el navegador: las dos ruedas se ven enteras desde el mostrador; la de abajo giró con un clic
+  y pagó $25 (un clic = una tirada); el sólido frena al caminar contra el costado.
+- Chequeo: typecheck y lint aprobados; `tests/rules` + G7: 170/170; G9 y G11 (editor y mapas) pasan.
 
 ## Pendiente
 - Prueba manual del usuario: sensación del movimiento, ubicación de los huevos de pascua,
-  ruleta de noche y taser con dos jugadores.
-- Commit y PR.
+  ruletas de noche y taser con dos jugadores.
+- PR.

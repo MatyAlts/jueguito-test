@@ -1,6 +1,6 @@
 ﻿import * as T from "three";
-import { rouletteStand, stations, stake } from "../../../packages/shared/src/content/shop";
-import { PRIZES, type PrizeKind } from "../../../packages/shared/src/content/roulette";
+import { stations, stake } from "../../../packages/shared/src/content/shop";
+import { PRIZES, ROULETTE_STAND, type PrizeKind, type RouletteSpot } from "../../../packages/shared/src/content/roulette";
 import type { ShopState } from "../../../packages/shared/src/protocol";
 
 const prizeLook:Record<PrizeKind,{label:string;color:string}>={
@@ -27,10 +27,10 @@ const slices=(()=>{
   return PRIZES.map(p=>{const size=p.weight/total*Math.PI*2,slice={kind:p.kind,from:at,to:at+size};at+=size;return slice;});
 })();
 
-/** Puesto de la Ruleta del barrio, afuera y al lado del súper. */
-function createRoulette(scene:T.Scene,calm:()=>boolean){
-  const {x,z,radius,axle,counter}=rouletteStand;
-  const stand=new T.Group();stand.position.set(x,0,z);scene.add(stand);
+/** Un puesto de la Ruleta del barrio, entre dos casas y con el frente hacia el súper. */
+function createRoulette(scene:T.Scene,calm:()=>boolean,spot:RouletteSpot,index:number){
+  const {radius,axle,counter}=ROULETTE_STAND;
+  const stand=new T.Group();stand.position.set(spot.x,0,spot.z);stand.rotation.y=spot.rotation;scene.add(stand);
   const wood=new T.MeshStandardMaterial({color:0x7a4a32,flatShading:true});
   const trim=new T.MeshStandardMaterial({color:0xe8b351,flatShading:true});
   const part=(geometry:T.BufferGeometry,material:T.Material,px:number,py:number,pz:number)=>{
@@ -92,9 +92,11 @@ function createRoulette(scene:T.Scene,calm:()=>boolean){
   }
   let angle=0,from=0,to=0,start=-1,sequence=-1;
   const duration=3200;
-  return (result:ShopState["betResult"],now:number)=>{
+  const frame=(result:ShopState["betResult"],now:number)=>{
     if(result?.id==="sausage" && result.seq!==sequence){
       const first=sequence<0;sequence=result.seq;
+      // Cada tirada mueve solo la rueda del puesto donde se jugó.
+      if((result.stand??0)===index){
       const kind=(result.kind as PrizeKind|undefined)??(result.won?"small":"nothing");
       const slice=slices.find(s=>s.kind===kind)??slices[0];
       // Un punto al azar dentro de la tajada, para que no caiga siempre en el medio.
@@ -103,6 +105,7 @@ function createRoulette(scene:T.Scene,calm:()=>boolean){
       from=angle;to=base+((target%turn)+turn)%turn+(first?0:turn*5);
       if(first){angle=to;from=to;}
       start=first?-1:now;
+      }
     }
     const spinning=start>=0 && now-start<duration;
     if(spinning){
@@ -115,11 +118,12 @@ function createRoulette(scene:T.Scene,calm:()=>boolean){
       bulb.emissiveIntensity=.6*lit;
     });
   };
+  return {frame,dispose:()=>stand.removeFromParent()};
 }
 
-export function createBetGames(scene:T.Scene,model:(sku:string)=>T.Mesh,calm:()=>boolean=()=>false){
+export function createBetGames(scene:T.Scene,world:T.Scene,spots:()=>readonly RouletteSpot[],model:(sku:string)=>T.Mesh,calm:()=>boolean=()=>false){
   const games=new Map<string,T.Object3D[]>();
-  for(const s of stations.filter(s=>s.kind==="bet"&&!s.outdoor)){
+  for(const s of stations.filter(s=>s.kind==="bet")){
     const pieces:T.Object3D[]=[];
     if(s.sku==="chickens"){
       for(let i=0;i<2;i++){const bird=model("goose");bird.scale.setScalar(.35);bird.position.set(s.x+.12*i,.94,s.z);pieces.push(bird);}
@@ -133,10 +137,13 @@ export function createBetGames(scene:T.Scene,model:(sku:string)=>T.Mesh,calm:()=
     }
     games.set(s.sku,pieces);scene.add(...pieces);
   }
-  const roulette=createRoulette(scene,calm);
+  // Los puestos salen del mapa: si cambia el mapa, se rearman en su lugar nuevo.
+  let roulettes:ReturnType<typeof createRoulette>[]=[],placed="";
   let sequence=-1,start=-1;
   return (result:ShopState["betResult"],now:number)=>{
-    roulette(result,now);
+    const key=JSON.stringify(spots());
+    if(key!==placed){roulettes.forEach(r=>r.dispose());roulettes=spots().map((spot,i)=>createRoulette(world,calm,spot,i));placed=key;}
+    roulettes.forEach(r=>r.frame(result,now));
     if(!result)return;
     if(result.seq!==sequence){sequence=result.seq;start=now;}
     const t=Math.min((now-start)/2100,1), pieces=games.get(result.id);

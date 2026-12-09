@@ -52,3 +52,20 @@ export function rollPrize(random: number): PrizeKind {
   }
   return "nothing";
 }
+
+/**
+ * Medidas de un puesto de ruleta, relativas a su centro con el frente hacia +z.
+ * El mostrador queda a ~2,7 m de la rueda: con la cámara de 54° se ve la rueda entera y la aguja.
+ */
+export const ROULETTE_STAND = { radius: .9, axle: 1.7, width: 2.8, height: 3.2, counter: 1.9 } as const;
+/** Pares de parcelas que comparten ruleta: una entre las casas 1 y 2, otra entre las 3 y 4. */
+export const ROULETTE_PAIRS = [[0, 1], [2, 3]] as const;
+
+export interface RouletteSpot { x: number; z: number; /** Giro del frente: el +z local apunta a (sin, cos). */ rotation: number }
+/** Pasa un punto local del puesto al mundo. */
+export function standPoint(spot: RouletteSpot, local: { x: number; y?: number; z: number }) {
+  const c = Math.cos(spot.rotation), s = Math.sin(spot.rotation);
+  return { x: spot.x + local.x * c + local.z * s, y: local.y ?? 0, z: spot.z - local.x * s + local.z * c };
+}
+/** Donde se para el vecino para tirar: frente del mostrador. */
+export const counterFront = (spot: RouletteSpot) => standPoint(spot, { x: 0, z: ROULETTE_STAND.counter + .15 });

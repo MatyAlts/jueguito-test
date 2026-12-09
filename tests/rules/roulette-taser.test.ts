@@ -3,8 +3,11 @@ import { NeighborhoodShop } from "../../apps/server/src/shop";
 import { NeighborhoodPhysics } from "../../packages/shared/src/physics";
 import { MatchEngine } from "../../packages/shared/src/match";
 import { movement } from "../../packages/shared/src/content/movement";
-import { nearestStation, rouletteSolid, rouletteStand, stations, stake } from "../../packages/shared/src/content/shop";
-import { DECOR, PRIZES, TASER, decorValue, rollPrize } from "../../packages/shared/src/content/roulette";
+import { stake } from "../../packages/shared/src/content/shop";
+import { NeighborhoodLayout } from "../../packages/shared/src/layout";
+import { plotCenter } from "../../packages/shared/src/content/plots";
+import { lampSpots } from "../../packages/shared/src/content/street";
+import { DECOR, PRIZES, ROULETTE_PAIRS, TASER, counterFront, decorValue, rollPrize } from "../../packages/shared/src/content/roulette";
 import { EASTER_EGGS } from "../../packages/shared/src/content/easter-eggs";
 import type { ActorState, InputIntent } from "../../packages/shared/src/protocol";
 
@@ -12,6 +15,13 @@ const face = { gazeX: 0, gazeY: 0, emotion: 0, mouth: 0 };
 const input: InputIntent = { sequence: 1, forward: 0, strafe: 0, yaw: 0, jump: false, sprint: false, action: "none", face };
 const person = (id: string, team: number): ActorState => ({ id, name: id, team, bot: false, position: { x: 0, y: 0, z: 0 },
   velocity: { x: 0, y: 0, z: 0 }, yaw: 0, acknowledged: 0, downUntil: 0, face });
+
+const layout = new NeighborhoodLayout();
+/** Parado adelante del mostrador del puesto, mirando la rueda. */
+const atCounter = (stand: number) => {
+  const spot = layout.roulettes[stand], front = counterFront(spot);
+  return { x: front.x + Math.sin(spot.rotation) * .82, z: front.z + Math.cos(spot.rotation) * .82, yaw: spot.rotation };
+};
 
 describe("movement feel", () => {
   let physics: NeighborhoodPhysics;
@@ -81,17 +91,18 @@ describe("roulette, taser and easter eggs", () => {
 
   it("pays every kind of prize from the wheel at night", () => {
     match.advance(660); expect(match.state.phase).toBe("night");
-    const wheel = stations.find(s => s.id === "bet-sausage")!;
     const seen = new Set<string>();
     for (let seed = 1; seed < 400 && seen.size < 6; seed++) {
       // Semillas desparramadas: el generador de Tito da casi lo mismo con semillas vecinas.
       const shop = shopWith(Math.imul(seed, 2654435761) >>> 0), house = match.state.houses[0];
       house.money = 100; delete shop.state.cargo[shooter.id];
       const before = { money: house.money, decor: house.decor.length, cosmetic: shooter.cosmetic };
-      place(shooter, wheel.x, wheel.z + .82);
+      const stand = seed % 2, spot = atCounter(stand);
+      place(shooter, spot.x, spot.z, spot.yaw);
       expect(shop.interact(shooter, "grab")).toBe(true);
       const result = shop.state.betResult!;
       expect(result.actor).toBe(shooter.id);
+      expect(result.stand).toBe(stand);
       if (shop.state.tasers![shooter.id]) { seen.add("taser"); expect(shop.state.tasers![shooter.id]).toEqual({ uses: TASER.uses, readyAt: 0 }); }
       else if (house.decor.length > before.decor) { seen.add("decor"); expect(house.appraisal.decor).toBe(house.decor.length * decorValue); }
       else if (shooter.cosmetic !== before.cosmetic) seen.add("cosmetic");
@@ -157,26 +168,34 @@ describe("roulette, taser and easter eggs", () => {
     shop.interact(shooter, "grab");
     expect(shop.state.freeSpins).toContain(shooter.id);
     match.advance(660);
-    const wheel = stations.find(s => s.id === "bet-sausage")!;
-    const before = house.money;
-    place(shooter, wheel.x, wheel.z + .82);
+    const before = house.money, spot = atCounter(1);
+    place(shooter, spot.x, spot.z, spot.yaw);
     shop.interact(shooter, "grab");
     expect(shop.state.freeSpins).not.toContain(shooter.id);
     expect(house.money).toBeGreaterThanOrEqual(before);
   });
 });
 
-describe("roulette stand", () => {
-  it("stands outside Tito, beside the store front, without overlapping it or the side street", () => {
-    const wheel = stations.find(s => s.id === "bet-sausage")!;
-    expect(wheel.outdoor).toBe(true);
-    // El súper ocupa x ±5,75 y z −5,25…2,75; la calle lateral pasa por x = 7.
-    const left = rouletteSolid.x - rouletteSolid.width / 2;
-    expect(left).toBeGreaterThan(7.8);
-    expect(rouletteStand.z).toBeGreaterThan(-5.25); expect(rouletteStand.z).toBeLessThan(2.75);
-    // Se tira parado adelante del mostrador, mirando la rueda; desde adentro del súper no se alcanza.
-    expect(nearestStation({ x: wheel.x, y: 0, z: wheel.z + .82 }, 0)?.id).toBe("bet-sausage");
-    expect(nearestStation({ x: 5.3, y: 0, z: wheel.z }, -Math.PI / 2)?.id).not.toBe("bet-sausage");
-    expect(stations.filter(s => s.kind === "bet" && !s.outdoor).every(s => Math.abs(s.x) < 5.6)).toBe(true);
+describe("roulette stands", () => {
+  it("puts one wheel halfway between houses 1-2 and another between 3-4, facing the store", () => {
+    expect(layout.roulettes).toHaveLength(2);
+    ROULETTE_PAIRS.forEach(([a, b], stand) => {
+      const spot = layout.roulettes[stand], p = plotCenter(a), q = plotCenter(b);
+      // Igual de lejos de las dos casas que comparten la ruleta.
+      expect(Math.hypot(spot.x - p.x, spot.z - p.z)).toBeCloseTo(Math.hypot(spot.x - q.x, spot.z - q.z), 6);
+      // El frente mira al súper (centro del barrio).
+      expect(Math.sign(Math.cos(spot.rotation))).toBe(Math.sign(-spot.z));
+      const at = atCounter(stand);
+      expect(layout.station({ x: at.x, y: 0, z: at.z }, at.yaw)).toMatchObject({ id: "bet-sausage", stand });
+      // De espaldas no se juega.
+      expect(layout.station({ x: at.x, y: 0, z: at.z }, at.yaw + Math.PI)).toBeUndefined();
+    });
+    expect(layout.roulettes.map(s => [s.x, s.z])).toEqual([[0, -23], [0, 23]]);
+  });
+  it("keeps each stand solid clear of the street lamps beside it", () => {
+    const stands = layout.solids.filter(s => s.height === 3.2 && Math.abs(s.x) < 1);
+    expect(stands).toHaveLength(2);
+    for (const solid of stands) for (const lamp of lampSpots)
+      expect(Math.abs(lamp.x) - .15 - solid.width / 2).toBeGreaterThan(1.5);
   });
 });

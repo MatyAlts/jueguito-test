@@ -60,7 +60,7 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
       box(.98,.79,.59,0xbf7956,x,.55,z);box(1.08,.12,.68,0xe6c19a,x,1,z);
       box(.42,.18,.29,0x647870,x,1.14,z);box(.31,.24,.1,0x417161,x,1.27,z-.09);
       const label=sign("Caja de Tito",1.5,.29);label.position.set(x,2.47,z);interior.add(label);
-    } else if(!station.outdoor) {
+    } else {
       box(.58,.67,.5,0x744c4b,x,.47,z);box(.63,.12,.55,0xe8b351,x,.87,z);
       const bet=BETS.find(b=>b.id===station.sku)!;
       const label=priceSign(.5,.22);
@@ -80,7 +80,7 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
     velocity:{x:0,y:0,z:0},yaw:Math.PI,face:{gazeX:0,gazeY:0,mouth:0,emotion:0},downUntil:0,acknowledged:0};
   tito.root.position.copy(clerk.position);tito.root.rotation.y=clerk.yaw;interior.add(tito.root);
   const apron=box(.46,.53,.07,0xf3e2b9,0,.80,-.18);tito.root.add(apron);
-  const drawBets=createBetGames(interior,table,calm);
+  const drawBets=createBetGames(interior,scene,()=>layout().roulettes,table,calm);
   scene.add(interior);
   const installed=new Map<string,T.Mesh>();
   const drawEffects=createTroubleEffects(scene,table,layout), carried=new Map<string,T.Mesh>();
