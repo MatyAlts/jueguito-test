@@ -13,9 +13,10 @@ export class LocalPrediction {
   syncConstruction(houses: readonly {team:number;built:number}[]) {
     this.simulation.syncConstruction(houses);
   }
-  reset(position: Vec3, velocityY = 0) {
+  /** Con arranque gradual la velocidad horizontal importa: reiniciarla en cero frenaría la predicción. */
+  reset(position: Vec3, velocity: Vec3 = { x: 0, y: 0, z: 0 }) {
     this.elapsed = 0;
-    this.simulation.correctActor("local", position, { x: 0, y: velocityY, z: 0 }, 0);
+    this.simulation.correctActor("local", position, velocity, 0);
   }
   step(intent: InputIntent, seconds: number): Vec3 {
     this.simulation.setIntent("local", { ...intent, action: "none" });

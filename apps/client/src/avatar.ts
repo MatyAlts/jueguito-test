@@ -28,7 +28,7 @@ function makeNameplate(name: string) {
   return { sprite, dispose() { material.dispose(); texture.dispose(); } };
 }
 
-export function createAvatar(name: string, team: number, character = 0, outfit=0) {
+export function createAvatar(name: string, team: number, character = 0, outfit=0, cosmetic?: string) {
   const root = new T.Group();
   // Detached skeleton supplies avatar-local matrices to one instanced draw.
   const skeleton = new T.Group();
@@ -104,6 +104,22 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
   if(outfit===1)shape(head,"#c44242",0,.258,-.035,.39,.045,.32);
   if(outfit===2)for(const side of [-1,1])shape(head,"#8c5a4a",side*.288,.094,-.294,.022,.1,.022);
   if(outfit===3)for(let i=0;i<4;i++)shape(hip,"#f2d594",0,.14+i*.087,-.153,.24,.02,.08);
+  // Accesorios de la Ruleta del barrio, apoyados sobre el casco.
+  if(cosmetic==="galera"){
+    shape(head,"#26222a",0,.49,0,.42,.03,.36);shape(head,"#26222a",0,.66,0,.25,.2,.22);shape(head,"#c44242",0,.53,0,.26,.04,.23);
+  }
+  if(cosmetic==="gorra"){shape(head,"#2f6fb0",0,.5,0,.31,.1,.27);shape(head,"#24538a",0,.47,-.29,.22,.025,.17);}
+  if(cosmetic==="lentes"){
+    for(const side of [-1,1])shape(head,"#1d1f26",side*.157,.08,-.3,.12,.075,.03);
+    shape(head,"#1d1f26",0,.1,-.31,.06,.016,.016);
+  }
+  if(cosmetic==="corona"){
+    shape(head,"#f2c230",0,.5,0,.31,.05,.27);
+    for(let i=0;i<5;i++){const a=i*Math.PI*2/5;shape(head,"#f7d65a",Math.sin(a)*.25,.57,Math.cos(a)*.21,.05,.08,.05);}
+  }
+  if(cosmetic==="antenitas")for(const side of [-1,1]){
+    shape(head,"#2b2b2b",side*.11,.6,0,.018,.14,.018);shape(head,"#e8457a",side*.12,.76,0,.06,.06,.06);
+  }
   const jaw = shape(head, "#762f36", 0, -0.166, -0.258, 0.105, 0.029, 0.05);
   const limbs = [-1, 1].map(side => {
     shape(head, skin, side * 0.365, -0.015, 0.022, 0.082, 0.11, 0.062);

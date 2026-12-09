@@ -6,7 +6,7 @@ import { houseNames } from "./plots";
 
 const labels: Record<keyof Assessment,string> = {
   construction:"Obra", rooms:"Ambientes", furniture:"Muebles", style:"Combinación", expansions:"Ampliaciones",
-  secrets:"Secretos", damage:"Daños", fines:"Multas", inauguration:"Inauguración",
+  secrets:"Secretos", damage:"Daños", fines:"Multas", inauguration:"Inauguración", decor:"Adornos",
 };
 const remarks: Record<keyof Assessment,[string,string]> = {
   construction:["Hay paredes. Ya puedo apoyar el sello.","Acá la única pared es la medianera ajena."],
@@ -18,6 +18,7 @@ const remarks: Record<keyof Assessment,[string,string]> = {
   damage:["La reparación quedó a cuenta del próximo dueño.","La casa zafó del fondo de reparaciones."],
   fines:["La infracción sale de este total.","El talonario de multas quedó cerrado."],
   inauguration:["Hubo inauguración con servicios e invitado. Sello doble.","Sin fiesta homologada, sin bono."],
+  decor:["Ese flamenco le da categoría a la cuadra.","Ni un enanito en el jardín. Austero."],
 };
 const phases = { lobby:"La rotonda",morning:"Mañana",afternoon:"Tarde",night:"Noche",appraisal:"Tasación" };
 function clock(seconds:number) {

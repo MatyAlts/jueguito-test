@@ -1,6 +1,7 @@
 ﻿import { NeighborhoodLayout } from "./layout.js";
 import type { HouseState, MatchState, Vec3 } from "./protocol";
 import { additions, BASE_COMPLETE, building as b, combinations, furnishings, nextBaseStage, rooms, styles } from "./content/building";
+import { decorValue } from "./content/roulette";
 
 export { BASE_COMPLETE };
 type Room = typeof rooms[number];
@@ -10,9 +11,10 @@ type Choice = { room?: Room; furnishing?: Furnishing; addition?: Addition; style
 
 export interface Assessment {
   construction: number; rooms: number; furniture: number; style: number; expansions: number;
-  secrets: number; damage: number; fines: number; inauguration: number;
+  secrets: number; damage: number; fines: number; inauguration: number; decor: number;
 }
 export interface MatchHouse extends HouseState {
+  decor: string[];
   furniture: Array<{ id: Furnishing; style: number }>;
   expansions: Addition[];
   appraisal: Assessment;
@@ -30,6 +32,7 @@ function assess(h: MatchHouse) {
     expansions: h.expansions.reduce((sum, id) => sum + additions.find(item => item.id === id)!.value, 0),
     secrets: h.secrets * b.secretValue, damage: -h.damage * b.damagePenalty, fines: -h.fines,
     inauguration: h.inaugurated ? b.partyBonus : 0,
+    decor: h.decor.length * decorValue,
   };
   h.appraisal = lines;
   h.score = Object.values(lines).reduce((sum, value) => sum + value, 0);
@@ -39,9 +42,9 @@ function makeHouse(team: number): MatchHouse {
   const h: MatchHouse = {
     team, money: b.initialMoney, built: 0, power: false, water: false, door: false, guests: 0,
     score: 0, damage: 0, fines: 0, secrets: 0, style: team % styles.length, rooms: [],
-    furniture: [], expansions: [], inaugurated: false,
+    furniture: [], expansions: [], inaugurated: false, decor: [],
     appraisal: { construction: 0, rooms: 0, furniture: 0, style: 0, expansions: 0,
-      secrets: 0, damage: 0, fines: 0, inauguration: 0 },
+      secrets: 0, damage: 0, fines: 0, inauguration: 0, decor: 0 },
   };
   return h;
 }

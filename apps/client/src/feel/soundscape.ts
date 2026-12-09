@@ -84,7 +84,8 @@ export function createSoundscape(settings:GameSettings){
      nextBird=now+(night?3900:6200);}
    if(now>nextFoot&&Math.hypot(own.velocity.x,own.velocity.z)>1.4&&Math.abs(own.velocity.y)<1){cue("step",own.position,false);nextFoot=now+385;}
  }
- function action(input:InputIntent){if(input.action==="grab"||input.action==="throw")cue(input.action,listener?.position);if(input.jump)cue("jump",listener?.position);}
+ let jumpHeld=false;
+ function action(input:InputIntent){if(input.action==="grab"||input.action==="throw")cue(input.action,listener?.position);if(input.jump&&!jumpHeld)cue("jump",listener?.position);jumpHeld=input.jump;}
  return {unlock,update,frame,action,announce,stats(){meter?.getFloatTimeDomainData(energy);return {phase,beat,duck,music:music?.gain.value??0,effects:effects?.gain.value??0,rms:Math.sqrt(energy.reduce((s,v)=>s+v*v,0)/energy.length)};},dispose(){if(audio&&audio.state!=="closed")void audio.close();audio=undefined;}};
 }
 

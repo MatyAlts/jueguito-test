@@ -1,0 +1,182 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { NeighborhoodShop } from "../../apps/server/src/shop";
+import { NeighborhoodPhysics } from "../../packages/shared/src/physics";
+import { MatchEngine } from "../../packages/shared/src/match";
+import { movement } from "../../packages/shared/src/content/movement";
+import { nearestStation, rouletteSolid, rouletteStand, stations, stake } from "../../packages/shared/src/content/shop";
+import { DECOR, PRIZES, TASER, decorValue, rollPrize } from "../../packages/shared/src/content/roulette";
+import { EASTER_EGGS } from "../../packages/shared/src/content/easter-eggs";
+import type { ActorState, InputIntent } from "../../packages/shared/src/protocol";
+
+const face = { gazeX: 0, gazeY: 0, emotion: 0, mouth: 0 };
+const input: InputIntent = { sequence: 1, forward: 0, strafe: 0, yaw: 0, jump: false, sprint: false, action: "none", face };
+const person = (id: string, team: number): ActorState => ({ id, name: id, team, bot: false, position: { x: 0, y: 0, z: 0 },
+  velocity: { x: 0, y: 0, z: 0 }, yaw: 0, acknowledged: 0, downUntil: 0, face });
+
+describe("movement feel", () => {
+  let physics: NeighborhoodPhysics;
+  beforeEach(async () => { physics = await NeighborhoodPhysics.create(); });
+  afterEach(() => physics.dispose());
+  const settle = (id: string) => { for (let i = 0; i < 15; i++) { physics.setIntent(id, input); physics.step(); } };
+  const walk = (id: string, ticks: number, changes: Partial<InputIntent> = { forward: 1 }) => {
+    for (let i = 0; i < ticks; i++) { physics.setIntent(id, { ...input, ...changes }); physics.step(); }
+    const v = physics.actor(id)!.velocity; return Math.hypot(v.x, v.z);
+  };
+
+  it("speeds up and slows down over a few ticks instead of snapping", () => {
+    physics.addActor("A", { x: 0, y: 0, z: 12 }); settle("A");
+    const first = walk("A", 1);
+    expect(first).toBeGreaterThan(.5);
+    expect(first).toBeLessThan(movement.walk * .6);
+    expect(walk("A", 8)).toBeCloseTo(movement.walk, 0);
+    const braking = walk("A", 1, {});
+    expect(braking).toBeGreaterThan(.5);
+    expect(walk("A", 6, {})).toBeLessThan(.05);
+  });
+  it("keeps bots on instant steering so their errands stay on time", () => {
+    physics.addActor("bot", { x: 0, y: 0, z: 12 }, false); settle("bot");
+    expect(walk("bot", 1)).toBeCloseTo(movement.walk, 0);
+  });
+  it("tapping jump hops lower than holding it", () => {
+    physics.addActor("A", { x: 0, y: 0, z: 12 }); settle("A");
+    const peak = (hold: number) => {
+      let top = 0;
+      for (let i = 0; i < 40; i++) { physics.setIntent("A", { ...input, jump: i < hold }); physics.step(); top = Math.max(top, physics.actor("A")!.position.y); }
+      return top;
+    };
+    const tap = peak(1), held = peak(14);
+    expect(held).toBeGreaterThan(1.2);
+    expect(tap).toBeLessThan(held * .6);
+  });
+  it("a fresh mate makes the next jumps higher for a while", () => {
+    physics.addActor("A", { x: 0, y: 0, z: 12 }); settle("A");
+    physics.boost("A", 300);
+    let top = 0;
+    for (let i = 0; i < 40; i++) { physics.setIntent("A", { ...input, jump: i < 20 }); physics.step(); top = Math.max(top, physics.actor("A")!.position.y); }
+    expect(top).toBeGreaterThan(1.9);
+  });
+});
+
+describe("roulette, taser and easter eggs", () => {
+  let physics: NeighborhoodPhysics, match: MatchEngine;
+  const notes: Array<[string, string]> = [];
+  const shooter = person("shooter", 0), victim = person("victim", 1), partner = person("partner", 0);
+  beforeEach(async () => {
+    physics = await NeighborhoodPhysics.create(); notes.length = 0;
+    match = new MatchEngine(42, false, 1);
+    for (const actor of [shooter, victim, partner]) { actor.cosmetic = undefined; physics.addActor(actor.id, { x: 0, y: 0, z: 30 }); }
+  });
+  afterEach(() => physics.dispose());
+  const place = (actor: ActorState, x: number, z: number, yaw = 0) => {
+    physics.correctActor(actor.id, { x, y: 0, z }, { x: 0, y: 0, z: 0 }, 0); actor.yaw = yaw;
+  };
+  const shopWith = (seed: number) => new NeighborhoodShop(match, physics, seed, true, (id, text) => notes.push([id, text]));
+
+  it("weights sum to 100 and every prize can come out", () => {
+    expect(PRIZES.reduce((sum, p) => sum + p.weight, 0)).toBe(100);
+    const kinds = new Set(Array.from({ length: 1000 }, (_, i) => rollPrize(i / 1000)));
+    expect([...kinds].sort()).toEqual(PRIZES.map(p => p.kind).sort());
+    expect(rollPrize(.9999)).toBe("taser");
+  });
+
+  it("pays every kind of prize from the wheel at night", () => {
+    match.advance(660); expect(match.state.phase).toBe("night");
+    const wheel = stations.find(s => s.id === "bet-sausage")!;
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 400 && seen.size < 6; seed++) {
+      // Semillas desparramadas: el generador de Tito da casi lo mismo con semillas vecinas.
+      const shop = shopWith(Math.imul(seed, 2654435761) >>> 0), house = match.state.houses[0];
+      house.money = 100; delete shop.state.cargo[shooter.id];
+      const before = { money: house.money, decor: house.decor.length, cosmetic: shooter.cosmetic };
+      place(shooter, wheel.x, wheel.z + .82);
+      expect(shop.interact(shooter, "grab")).toBe(true);
+      const result = shop.state.betResult!;
+      expect(result.actor).toBe(shooter.id);
+      if (shop.state.tasers![shooter.id]) { seen.add("taser"); expect(shop.state.tasers![shooter.id]).toEqual({ uses: TASER.uses, readyAt: 0 }); }
+      else if (house.decor.length > before.decor) { seen.add("decor"); expect(house.appraisal.decor).toBe(house.decor.length * decorValue); }
+      else if (shooter.cosmetic !== before.cosmetic) seen.add("cosmetic");
+      else if (shop.state.cargo[shooter.id]) { seen.add("item"); expect(shop.state.cargo[shooter.id].paid).toBe(true); }
+      else if (house.money > before.money - stake) seen.add("money");
+      else { seen.add("nothing"); expect(result.won).toBe(false); }
+    }
+    expect([...seen].sort()).toEqual(["cosmetic", "decor", "item", "money", "nothing", "taser"]);
+    expect(match.state.houses[0].decor.every(id => DECOR.some(d => d.id === id))).toBe(true);
+  });
+
+  it("knocks out a rival in front for 16 s, then recharges for 90 s and runs out after two uses", () => {
+    const shop = shopWith(7);
+    shop.state.tasers![shooter.id] = { uses: TASER.uses, readyAt: 0 };
+    const everyone = [shooter, victim, partner];
+    place(shooter, 0, 30, 0); place(victim, 0, 25); place(partner, 0, 27);
+    // El compañero tapa la línea, pero no se le puede disparar: apunta al rival de atrás.
+    const shot = shop.taser(shooter, everyone);
+    expect(shot.zap?.target).toBe(victim.id);
+    expect(physics.actor(victim.id)!.downUntil - physics.tick).toBe(TASER.knockoutSeconds * 30);
+    expect(physics.actor(partner.id)!.downUntil).toBe(0);
+    expect(shop.state.tasers![shooter.id]).toEqual({ uses: 1, readyAt: physics.tick + TASER.rechargeSeconds * 30 });
+    expect(notes.some(([id, text]) => id === victim.id && text.includes("16"))).toBe(true);
+
+    const waiting = shop.taser(shooter, everyone);
+    expect(waiting.zap).toBeUndefined();
+    expect(waiting.notice).toContain("recargando");
+
+    physics.setTick(physics.tick + TASER.rechargeSeconds * 30);
+    for (let i = 0; i < 3; i++) physics.step();
+    place(victim, 0, 25);
+    const second = shop.taser(shooter, everyone);
+    expect(second.zap?.target).toBe(victim.id);
+    expect(shop.state.tasers![shooter.id]).toBeUndefined();
+    expect(shop.taser(shooter, everyone).notice).toContain("No tenés taser");
+  });
+
+  it("misses rivals behind, out of range or behind a wall without spending a use", () => {
+    const shop = shopWith(7);
+    shop.state.tasers![shooter.id] = { uses: TASER.uses, readyAt: 0 };
+    place(shooter, 0, 30, 0); place(victim, 0, 34);
+    expect(shop.taser(shooter, [shooter, victim]).zap).toBeUndefined();
+    place(victim, 0, 30 - TASER.range - 1);
+    expect(shop.taser(shooter, [shooter, victim]).zap).toBeUndefined();
+    // La pared del fondo del súper de Don Tito está en z = -5.
+    place(shooter, 0, -2, Math.PI); place(victim, 0, -8);
+    expect(shop.taser(shooter, [shooter, victim]).zap).toBeUndefined();
+    expect(shop.state.tasers![shooter.id].uses).toBe(TASER.uses);
+  });
+
+  it("each easter egg rewards a neighbor once per round and the cat grants a free spin", () => {
+    const shop = shopWith(3);
+    const cofre = EASTER_EGGS.find(e => e.id === "tesoro")!, gato = EASTER_EGGS.find(e => e.id === "gato")!;
+    const house = match.state.houses[0], money = house.money;
+    place(shooter, cofre.position.x + .5, cofre.position.z);
+    expect(shop.interact(shooter, "grab")).toBe(true);
+    expect(house.money).toBe(money + 12);
+    shop.interact(shooter, "grab");
+    expect(house.money).toBe(money + 12);
+    expect(shop.state.eggs![shooter.id]).toEqual(["tesoro"]);
+
+    place(shooter, gato.position.x, gato.position.z + .6);
+    shop.interact(shooter, "grab");
+    expect(shop.state.freeSpins).toContain(shooter.id);
+    match.advance(660);
+    const wheel = stations.find(s => s.id === "bet-sausage")!;
+    const before = house.money;
+    place(shooter, wheel.x, wheel.z + .82);
+    shop.interact(shooter, "grab");
+    expect(shop.state.freeSpins).not.toContain(shooter.id);
+    expect(house.money).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe("roulette stand", () => {
+  it("stands outside Tito, beside the store front, without overlapping it or the side street", () => {
+    const wheel = stations.find(s => s.id === "bet-sausage")!;
+    expect(wheel.outdoor).toBe(true);
+    // El súper ocupa x ±5,75 y z −5,25…2,75; la calle lateral pasa por x = 7.
+    const left = rouletteSolid.x - rouletteSolid.width / 2;
+    expect(left).toBeGreaterThan(7.8);
+    expect(rouletteStand.z).toBeGreaterThan(-5.25); expect(rouletteStand.z).toBeLessThan(2.75);
+    // Se tira parado adelante del mostrador, mirando la rueda; desde adentro del súper no se alcanza.
+    expect(nearestStation({ x: wheel.x, y: 0, z: wheel.z + .82 }, 0)?.id).toBe("bet-sausage");
+    expect(nearestStation({ x: 5.3, y: 0, z: wheel.z }, -Math.PI / 2)?.id).not.toBe("bet-sausage");
+    expect(stations.filter(s => s.kind === "bet" && !s.outdoor).every(s => Math.abs(s.x) < 5.6)).toBe(true);
+  });
+});

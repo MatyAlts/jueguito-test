@@ -41,6 +41,12 @@
     <aside id="directional-caption" hidden aria-live="polite"></aside>
     <aside id="walk" hidden>
       <strong id="context">La rotonda</strong>
+      <div id="taser" hidden role="status" aria-label="Pistola taser" data-ready="true">
+        <span class="taser-icon" aria-hidden="true">⚡</span>
+        <span class="taser-text"><b>Taser</b> · <span id="taser-uses">2 usos</span></span>
+        <span id="taser-state">Listo · tecla F</span>
+        <progress id="taser-charge" max="1" value="1" aria-label="Recarga del taser"></progress>
+      </div>
       <div id="hand" data-state="empty">
         <div id="hand-slot" aria-hidden="true">✋</div>
         <div class="hand-text"><span class="hand-label">En la mano</span><strong id="hand-name">Nada</strong><small id="hand-detail">No tenés ningún objeto seleccionado</small></div>
@@ -49,6 +55,7 @@
       </div>
     </aside>
     <div id="markers" aria-hidden="true"></div>
+    <div id="knockout" hidden role="status"><p>Quedaste inconsciente</p><p>Te despertás en <b id="knockout-time">16</b> s</p></div>
     <aside id="item-card" hidden aria-live="polite"></aside>
     <div id="wheel" aria-label="Rueda de expresiones" hidden><b>Mové el mouse</b></div>
     <div id="room-info" hidden></div>

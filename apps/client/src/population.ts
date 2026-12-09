@@ -21,6 +21,7 @@ export function createPopulation(scene: T.Scene, calm: () => boolean = () => fal
     ring.rotation.x = Math.PI/2; ring.visible = false; scene.add(ring); return ring;
   });
   const avatars = new Map<string, ReturnType<typeof createAvatar>>();
+  const worn = new Map<string, string>();
   const loose = new Map<string,T.Mesh>();
   const furniture=new Map<string,T.Mesh>();
   const models = createParcelModels();
@@ -33,9 +34,13 @@ export function createPopulation(scene: T.Scene, calm: () => boolean = () => fal
     for (const remote of state.actors) {
       const actor = remote.id === local.id ? local : remote;
       let avatar = avatars.get(actor.id);
+      // Un accesorio nuevo de la ruleta rearma el muñeco: las piezas se dibujan en una sola tanda.
+      if (avatar && worn.get(actor.id) !== (actor.cosmetic ?? "")) {
+        scene.remove(avatar.root); avatar.dispose(); avatars.delete(actor.id); avatar = undefined;
+      }
       if (!avatar) {
-        avatar = createAvatar(actor.name,actor.team,actor.character,actor.outfit);
-        scene.add(avatar.root); avatars.set(actor.id,avatar);
+        avatar = createAvatar(actor.name,actor.team,actor.character,actor.outfit,actor.cosmetic);
+        scene.add(avatar.root); avatars.set(actor.id,avatar); worn.set(actor.id,actor.cosmetic ?? "");
       }
       avatar.root.position.copy(actor.position);
       avatar.root.rotation.y = actor.yaw;

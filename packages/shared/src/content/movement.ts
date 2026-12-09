@@ -2,6 +2,16 @@ import {yardRoute} from "./yard-route.js";
 import {mapHalf} from "./bounds.js";
 export const movement = {
   walk: 6.3, sprint: 10, jump: 7.1, coyoteTicks: 4, gravity: -18, capsuleHalfSegment: 0.5, radius: 0.35,
+  /** m/s² para arrancar, frenar y corregir el rumbo en el aire: sin esto el vecino arranca y para en seco. */
+  accel: 52, brake: 68, airAccel: 20,
+  /** Soltar el salto mientras sube corta la velocidad: toque corto, salto bajo. */
+  jumpCut: .45,
+  /** Gravedad extra al caer, para que el salto no flote. */
+  fallGravity: 9,
+  /** Un salto apretado justo antes de tocar el piso igual sale. */
+  jumpBufferTicks: 5,
+  /** Mate cebado: salto más alto por un rato. */
+  boostedJump: 9.2,
 } as const;
 
 export const neighborhoodSolids = [

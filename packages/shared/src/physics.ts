@@ -26,6 +26,11 @@ interface ActorBody {
   protectedUntil: number;
   lastInput: number;
   chargeStarted: number | null;
+  /** Arranque y frenado graduales: los vecinos humanos sí, los bots siguen su ruta al pie de la letra. */
+  smooth: boolean;
+  /** Último tic en que se pidió saltar; sirve de ventana antes de aterrizar. */
+  jumpAskedAt: number;
+  boostUntil: number;
 }
 export class NeighborhoodPhysics {
   private readonly world = new RAPIER.World({ x: 0, y: movement.gravity, z: 0 });
@@ -180,12 +185,38 @@ export class NeighborhoodPhysics {
     return false;
   }
 
-  addActor(id:string, position:Vec3) {
+  addActor(id:string, position:Vec3, smooth=true) {
     if (this.actors.has(id)) return;
     const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(position.x,position.y+height,position.z).lockRotations().setCcdEnabled(true));
     this.world.createCollider(RAPIER.ColliderDesc.capsule(movement.capsuleHalfSegment,movement.radius).setMass(8).setFriction(.1),body);
-    this.actors.set(id,{body,downUntil:0,protectedUntil:0,action:"none",jump:false,lastInput:0,chargeStarted:null,groundedAt:-100});
+    this.actors.set(id,{body,downUntil:0,protectedUntil:0,action:"none",jump:false,lastInput:0,chargeStarted:null,groundedAt:-100,
+      smooth,jumpAskedAt:-100,boostUntil:0});
+  }
+  /** Un mate cebado: salta más alto durante unos segundos. */
+  boost(id:string,ticks:number) {
+    const actor=this.actors.get(id);
+    if(actor) actor.boostUntil=this.tick+ticks;
+  }
+  /** Desmayo largo (taser): suelta lo que lleva y queda tirado sin importar la protección corta. */
+  knockOut(id:string,ticks:number) {
+    const actor=this.actors.get(id);
+    if(!actor || this.tick<actor.downUntil) return false;
+    this.release(id,false);
+    actor.downUntil=this.tick+ticks;
+    actor.protectedUntil=actor.downUntil+90;
+    actor.body.lockRotations(false,true);
+    actor.body.setAngvel({x:2.4,y:.6,z:1.6},true);
+    actor.body.applyImpulse({x:0,y:3,z:0},true);
+    return true;
+  }
+  /** ¿Hay una pared o mueble fijo entre dos puntos? */
+  clearShot(from:Vec3,to:Vec3) {
+    const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,length=Math.hypot(dx,dy,dz);
+    if(length<.01) return true;
+    const hit=this.world.castRay(new RAPIER.Ray(from,{x:dx/length,y:dy/length,z:dz/length}),length,true,
+      RAPIER.QueryFilterFlags.ONLY_FIXED|RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
+    return !hit;
   }
 
   private obstacles=new Map<string,RAPIER.Collider>();
@@ -344,19 +375,38 @@ export class NeighborhoodPhysics {
     }
     const speed=factor*(input.sprint?movement.sprint:movement.walk)/Math.max(1,Math.hypot(input.forward,input.strafe));
     const sin=Math.sin(input.yaw), cos=Math.cos(input.yaw);
-    const vx=fresh?speed*(input.strafe*cos-input.forward*sin):0;
-    const vz=fresh?speed*(-input.forward*cos-input.strafe*sin):0;
-    let vy=actor.body.linvel().y;
+    const goalX=fresh?speed*(input.strafe*cos-input.forward*sin):0;
+    const goalZ=fresh?speed*(-input.forward*cos-input.strafe*sin):0;
+    const current=actor.body.linvel();
+    let vy=current.y;
     if(Math.abs(vy)<1.0) {
       const p=actor.body.translation();
       const hit=this.world.castRay(new RAPIER.Ray(p,{x:0,y:-1,z:0}),height+.13,true,
         RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,undefined,undefined,actor.body);
       if(hit) actor.groundedAt=this.tick;
     }
+    const grounded=this.tick-actor.groundedAt<=1;
+    let vx=goalX, vz=goalZ;
+    if(actor.smooth) {
+      // Acelera hacia la velocidad pedida: en el piso arranca y frena rápido, en el aire corrige de a poco.
+      const moving=Math.hypot(goalX,goalZ)>.01;
+      const rate=(grounded?(moving?movement.accel:movement.brake):movement.airAccel)/ticksPerSecond;
+      const dx=goalX-current.x, dz=goalZ-current.z, gap=Math.hypot(dx,dz);
+      const share=gap>rate?rate/gap:1;
+      vx=current.x+dx*share; vz=current.z+dz*share;
+    }
+    if(actor.jump) actor.jumpAskedAt=this.tick;
+    const wantsJump=actor.smooth?this.tick-actor.jumpAskedAt<=movement.jumpBufferTicks:actor.jump;
     // Un margen corto permite saltar apenas después de dejar un borde.
-    if(actor.jump && vy<1.0 && this.tick-actor.groundedAt<=movement.coyoteTicks) {
-      vy=movement.jump;
+    if(wantsJump && vy<1.0 && this.tick-actor.groundedAt<=movement.coyoteTicks) {
+      vy=this.tick<actor.boostUntil?movement.boostedJump:movement.jump;
       actor.groundedAt=-100;
+      actor.jumpAskedAt=-100;
+    } else if(actor.smooth) {
+      // Soltar la tecla mientras sube corta el salto; al caer pesa un poco más.
+      // Se decide por la velocidad y no por una marca: así la predicción del cliente da igual que el servidor.
+      if(vy>movement.jump*movement.jumpCut && !input.jump) vy*=movement.jumpCut;
+      if(vy<0 && !grounded) vy-=movement.fallGravity/ticksPerSecond;
     }
     actor.body.setLinvel({x:vx,y:vy,z:vz},true);
     if(actor.action==="grab") this.grab(id,actor);

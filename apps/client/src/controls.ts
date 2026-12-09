@@ -119,7 +119,8 @@ export class Controls {
     const intent: InputIntent = {
       sequence:++this.sequence, forward:vertical/norm, strafe:horizontal/norm, yaw:this.yaw,
       sprint:false,
-      jump:this.jump, action:this.action === "none" && this.charging ? "charge" : this.action, face:{...this.face},
+      // Mientras Espacio siga apretado el salto se mantiene: soltarlo antes corta la subida.
+      jump:this.jump || this.keys.has("Space"), action:this.action === "none" && this.charging ? "charge" : this.action, face:{...this.face},
     };
     this.jump=false; this.action="none";
     return intent;
