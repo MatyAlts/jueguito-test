@@ -1,0 +1,57 @@
+# Pruebas en cada PR contra main y despliegue en EasyPanel al mergear.
+# El despliegue usa el webhook de EasyPanel guardado en el secreto EASYPANEL_DEPLOY_HOOK
+# (EasyPanel → la app → Deployments → Deploy Webhook). Sin el secreto, el paso avisa y no despliega.
+name: CI y deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Un solo despliegue a la vez; un push nuevo a main cancela la corrida vieja que todavía no terminó.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tipos, lint, reglas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # La misma versión que la imagen de Docker (node:22-alpine).
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Reglas del juego
+        run: npx vitest run tests/rules
+      - run: npm run build
+
+  deploy:
+    name: Desplegar en EasyPanel
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Llamar al webhook de despliegue
+        env:
+          HOOK: ${{ secrets.EASYPANEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Falta el secreto EASYPANEL_DEPLOY_HOOK: no se desplegó."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 --retry 2 -X POST "$HOOK"
+          echo "EasyPanel recibió el pedido de despliegue de ${GITHUB_SHA::7}."
