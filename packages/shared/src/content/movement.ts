@@ -12,6 +12,11 @@ export const movement = {
   jumpBufferTicks: 5,
   /** Mate cebado: salto más alto por un rato. */
   boostedJump: 9.2,
+  /**
+   * Correr (ODD-09): 10 m/s en vez de 6,3 mientras dure el aguante. Se gasta 1 por segundo corriendo y,
+   * tras un respiro, se recupera caminando o quieto. Vacío, hay que esperar a que vuelva a un 30 %.
+   */
+  stamina: 5, staminaRegen: .7, staminaDelaySeconds: .8, staminaResume: .3,
 } as const;
 
 export const neighborhoodSolids = [

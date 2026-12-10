@@ -5,6 +5,10 @@ import type { Face, InputIntent } from "../../../packages/shared/src/protocol";
 const limit = (value: number, min: number, max: number) => Math.max(min, Math.min(value,max));
 const expressions = ["Sorpresa", "Miedo", "Asco", "Bronca", "Mareo", "Orgullo"];
 const calls=["Señalar","Ayuda","Material","Gesto","Grito","Risa"];
+/** Lo marca la pantalla completa cuando el navegador entrega todas las teclas al juego. */
+export const fullscreenKeys = { locked: false };
+const keyboardLocked = () => fullscreenKeys.locked && Boolean(document.fullscreenElement);
+
 export class Controls {
   private page:"caras"|"barrio"="caras";
   private cursorX = 0;
@@ -36,6 +40,8 @@ export class Controls {
   chargedAt = 0;
   private action: InputIntent["action"] = "none";
   private jump = false;
+  /** Ctrl apretado con el teclado tomado en pantalla completa. */
+  private ctrl = false;
   private sequence = 0;
 
   constructor(canvas: HTMLCanvasElement, feedback: (message: string) => void, pause: () => void, signal:(kind:SocialKind)=>void, private readonly settings:GameSettings) {
@@ -48,6 +54,8 @@ export class Controls {
       this.wheel.append(choice); this.choices.push(choice);
     });
     window.addEventListener("keydown", event => {
+      // Ctrl no se puede asignar en Teclas: corre solo con el teclado tomado en pantalla completa.
+      if (event.code === "ControlLeft" || event.code === "ControlRight") this.ctrl = keyboardLocked();
       if (!this.enabled || event.repeat) return;
       if(document.querySelector("dialog[open]")||event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement)return;
       const code=settings.key(event.code);if(!code)return;
@@ -63,6 +71,7 @@ export class Controls {
       }
     });
     window.addEventListener("keyup",event => {
+      if (event.code === "ControlLeft" || event.code === "ControlRight") this.ctrl = false;
       const code=settings.key(event.code);this.keys.delete(code);
       if (code==="KeyE")this.face.cross=0;
       if (code === "KeyB" && this.emotes) {
@@ -127,7 +136,7 @@ export class Controls {
   clear() {
     this.wheel.hidden=true;
     this.emotes?.hide(); this.emoteChosen=-1;
-    this.keys.clear(); this.charging=false; this.action="none"; this.jump=false;
+    this.keys.clear(); this.ctrl=false; this.charging=false; this.action="none"; this.jump=false;
     this.face.mouth=0; this.face.emotion=0;this.face.cross=0;
   }
 
@@ -137,7 +146,8 @@ export class Controls {
     const norm=Math.max(1,Math.hypot(horizontal,vertical));
     const intent: InputIntent = {
       sequence:++this.sequence, forward:vertical/norm, strafe:horizontal/norm, yaw:this.yaw,
-      sprint:false,
+      // Correr (ODD-09): Shift, o Ctrl en pantalla completa con el teclado tomado (fuera de ahí Ctrl+W cierra la pestaña).
+      sprint:this.keys.has("ShiftLeft") || (keyboardLocked() && this.ctrl),
       // Mientras Espacio siga apretado el salto se mantiene: soltarlo antes corta la subida.
       jump:this.jump || this.keys.has("Space"), action:this.action === "none" && this.charging ? "charge" : this.action, face:{...this.face},
     };

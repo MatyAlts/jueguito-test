@@ -43,6 +43,9 @@ kbd { font:700 var(--text-xs) var(--font-body); background:var(--paper-soft); co
 #pause #invite, #pause #pause-settings, #pause-extras button, #pause-extras summary, #pause .pause-exit button { background:var(--paper-soft); color:var(--ink); border-color:var(--line); }
 #pause #invite { font-size:var(--text-sm); padding:6px 12px; }
 #pause #invite:hover, #pause #pause-settings:hover, #pause-extras button:hover, #pause-extras summary:hover { background:var(--paper-deep); }
+#pause #fullscreen { background:#fff5d8; color:var(--ink); border-color:var(--amber); }
+#pause #fullscreen:hover { background:var(--paper-deep); }
+#pause #fullscreen span { color:var(--ink-soft); }
 #pause .pause-group { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:var(--space-4) 0 var(--space-2); }
 #pause-extras { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-2); align-items:start; }
 #pause-extras button { font-size:var(--text-sm); padding:8px; }
@@ -126,6 +129,18 @@ kbd { font:700 var(--text-xs) var(--font-body); background:var(--paper-soft); co
 /* En ventanas angostas la mano se achica o pasa por encima de la voz y el celular. */
 @media (max-width:1100px) { #walk { width:clamp(300px,calc(100vw - 610px),430px); } }
 @media (max-width:900px) { #walk { bottom:118px; width:min(430px,94vw); } #directional-caption { bottom:268px; } }
+/* Aguante para correr (ODD-09): arriba de la tarjeta de la mano, solo si no está lleno */
+#stamina { width:min(300px,80%); display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; background:var(--board-veil); color:var(--on-board); border-radius:99px; padding:4px 12px; font:700 var(--text-xs) var(--font-body); }
+#stamina[hidden] { display:none; }
+.stamina-track { position:relative; height:8px; border-radius:99px; background:#ffffff30; overflow:hidden; }
+.stamina-track::after { content:""; position:absolute; left:30%; top:0; bottom:0; width:2px; background:#ffffff80; }
+#stamina-fill { display:block; height:100%; width:100%; border-radius:99px; background:var(--amber-bright); }
+#stamina kbd { font:700 11px var(--font-body); background:var(--paper); color:var(--ink); border-radius:6px; padding:0 6px; }
+#stamina[data-state=winded] #stamina-fill { background:var(--brick); }
+#stamina[data-state=winded] { animation:stamina-pulse 1s ease-in-out infinite; }
+@keyframes stamina-pulse { 50% { opacity:.7; } }
+@media (prefers-reduced-motion:reduce) { #stamina[data-state=winded] { animation:none; } }
+.pause-note { font-size:var(--text-xs); color:var(--ink-soft); margin:var(--space-1) 0 var(--space-2); }
 /* Ruedita de colocar (ODD-08) */
 #placing { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 #placing [hidden] { display:none !important; }

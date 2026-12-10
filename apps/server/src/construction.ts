@@ -207,7 +207,7 @@ export class ConstructionBots {
       const key = errand ? errand.key : wrong ? "devolver" : ring ? "campana" : owns ? "obra" : target!.id;
       let route = this.routes.get(actor.id);
       if (route?.goal !== key || (physics.layout.custom && physics.tick % 90 === 0)) {
-        route = { goal:key, via:physics.layout.custom ? physics.layout.route(pose.position,destination,match.state.houses) : errand ? errandRoute(pose.position,destination,errand.inside) : routeTo(pose.position,destination,actor.team%2 ? 1 : -1) };
+        route = { goal:key, via:physics.layout.custom ? physics.layout.route(pose.position,destination,match.state.houses) : errand ? errandRoute(pose.position,destination,errand.inside,errand.approach) : routeTo(pose.position,destination,actor.team%2 ? 1 : -1) };
         this.routes.set(actor.id, route);
       }
       // A rival can kick a parcel away after a bot has started its trip.
@@ -253,7 +253,9 @@ export class ConstructionBots {
       if (elapsed < mind.dodgeUntil) strafe = mind.dodge;
       const intent: InputIntent = {
         sequence:physics.tick, forward:close ? 0 : person.pace*arrive*(facing < 0 ? .4 : .75+.25*facing), strafe,
-        yaw:close ? Math.atan2(-dx,-dz) : mind.yaw, sprint:false, jump, action:close ? "grab" : "none",
+        // Corre como cualquier vecino (ODD-09): en tramos largos, derecho y con las manos libres; el aguante lo cuenta la física.
+        yaw:close ? Math.atan2(-dx,-dz) : mind.yaw, jump, action:close ? "grab" : "none",
+        sprint:!owns && facing > .8 && Math.hypot(destination.x-pose.position.x,destination.z-pose.position.z) > 12,
         face:{gazeX:0,gazeY:owns ? 0 : -.25,mouth:0,emotion:owns ? 2 : 0},
       };
       if (close) mind.yaw = intent.yaw;

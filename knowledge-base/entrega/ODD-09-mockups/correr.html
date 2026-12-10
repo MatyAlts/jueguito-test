@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta ODD-09 · Correr con aguante y pantalla completa</title>
+<style>
+@import url("../../../design-system/tokens.css");
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;font:var(--text-md)/1.4 var(--font-body);color:var(--ink);background:#111}
+.states{position:fixed;z-index:20;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:max-content;max-width:96vw;background:#111a;border-radius:99px;padding:5px 8px}
+.states a{color:#fff;font-size:12px;text-decoration:none;padding:3px 10px;border-radius:99px}
+.states a[aria-current=true]{background:#fff;color:#111}
+.game{position:relative;height:100dvh;overflow:hidden;background:linear-gradient(#9fd0e8 0 46%,#b9c98e 46% 100%)}
+.game svg{position:absolute;inset:0;width:100%;height:100%}
+#walk{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(430px,94vw);display:grid;justify-items:center;gap:var(--space-2)}
+#context{background:var(--board-veil);color:var(--on-board);border-radius:99px;padding:7px 16px;text-align:center;width:max-content;max-width:92vw;font-size:var(--text-sm)}
+#hand{width:100%;display:grid;grid-template-columns:56px 1fr;gap:var(--space-1) var(--space-3);align-items:center;background:var(--board-veil);color:var(--on-board);border:2px solid var(--amber);border-radius:var(--radius-md);box-shadow:var(--shadow-chip);padding:var(--space-2) var(--space-3)}
+#hand .slot{width:56px;height:56px;border-radius:var(--radius-sm);background:var(--board-raised);display:grid;place-items:center;font-size:26px}
+#hand b{display:block;font-family:var(--font-display)}
+#hand small{color:var(--on-board-soft)}
+/* Aguante: arriba de la tarjeta de la mano, solo cuando no está lleno */
+.stamina{width:min(300px,80%);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;background:var(--board-veil);color:var(--on-board);border-radius:99px;padding:4px 12px;font:700 var(--text-xs) var(--font-body);transition:opacity var(--dur-ui)}
+.stamina .track{height:8px;border-radius:99px;background:#ffffff30;overflow:hidden}
+.stamina .fill{height:100%;width:var(--p);border-radius:99px;background:var(--amber-bright);transition:width .1s linear}
+.stamina .mark{position:relative}
+.stamina .mark::after{content:"";position:absolute;left:30%;top:-3px;bottom:-3px;width:2px;background:#ffffff80}
+.stamina[data-state=winded] .fill{background:var(--brick)}
+.stamina[data-state=winded]{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.7}}
+.keys{font:700 11px var(--font-body);background:var(--paper);color:var(--ink);border-radius:6px;padding:0 6px}
+/* Menú de pausa con la opción nueva */
+.pause{position:absolute;inset:0;display:grid;place-items:center;background:#17362bb8}
+.pause .panel{width:min(440px,92vw);background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4)}
+.pause h2{font:800 var(--text-xl) var(--font-display);margin:0 0 var(--space-3)}
+.pause button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);font:700 var(--text-sm) var(--font-body);border:2px solid var(--line-soft);border-radius:var(--radius-md);padding:10px 12px;background:var(--paper-soft);color:var(--ink);margin-bottom:8px;text-align:left}
+.pause button.main{background:var(--board);color:var(--on-board);border-color:var(--board)}
+.pause button.new{border-color:var(--amber);background:#fff5d8}
+.pause button small{font-weight:600;color:var(--ink-soft)}
+.pause table{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+.pause td{border-bottom:1px solid var(--line-soft);padding:6px 4px}
+.pause td:last-child{text-align:right}
+.pause tr.new td{background:#fff5d8}
+.pause p{font-size:var(--text-xs);color:var(--ink-soft);margin:var(--space-2) 0 0}
+.legend{position:absolute;top:52px;right:14px;width:min(330px,calc(100vw - 28px));background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-3);font-size:var(--text-sm)}
+.legend h2{font:800 var(--text-lg) var(--font-display);margin:0 0 4px}
+.legend ul{margin:0;padding-left:18px}
+@media (max-width:640px){.legend{top:auto;bottom:170px;left:14px;right:14px;width:auto;font-size:var(--text-xs)}}
+@media (prefers-reduced-motion:reduce){.stamina[data-state=winded]{animation:none}}
+</style>
+</head>
+<body>
+<nav class="states" aria-label="Estados de la maqueta">
+  <a href="#lleno">Caminando · aguante lleno</a>
+  <a href="#corriendo">Corriendo</a>
+  <a href="#sin-aire">Sin aire</a>
+  <a href="#cargando">Con material</a>
+  <a href="#pausa">Pausa · pantalla completa</a>
+  <a href="#teclas">Teclas</a>
+</nav>
+<div class="game">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M520 900 700 470h40l180 430Z" fill="#c9b48a"/>
+    <rect x="180" y="300" width="220" height="190" fill="#e8d8b8" stroke="#6b5a45" stroke-width="5"/>
+    <rect x="1050" y="320" width="240" height="170" fill="#e8d8b8" stroke="#6b5a45" stroke-width="5"/>
+  </svg>
+  <aside class="legend" id="legend">
+    <h2>Correr</h2>
+    <ul>
+      <li><b>Shift</b> mientras avanzás: de 6,3 a 10 m/s.</li>
+      <li>Aguante de 5 s. Se recupera caminando o quieto, después de un respiro.</li>
+      <li>Si se vacía, hay que esperar al 30 % (la rayita) para volver a correr.</li>
+      <li>Con material o algo pesado en la mano se camina.</li>
+      <li>En pantalla completa, <b>Ctrl</b> también corre.</li>
+    </ul>
+  </aside>
+  <div id="walk">
+    <div class="stamina" id="stamina" style="--p:60%"><span>Correr</span><span class="track mark"><span class="fill"></span></span><span class="keys" id="keys">Shift</span></div>
+    <div id="context">Shift para correr</div>
+    <div id="hand"><div class="slot" id="slot">✋</div><div><b id="hand-name">Nada</b><small id="hand-detail">No tenés ningún objeto seleccionado</small></div></div>
+  </div>
+  <div class="pause" id="pause" hidden>
+    <div class="panel" id="pause-main">
+      <h2>La Rotonda</h2>
+      <button class="main">Volver al barrio <small style="color:inherit">Esc</small></button>
+      <button class="new">Pantalla completa <small>Ctrl también corre</small></button>
+      <button>Configuración <small>Sonido · Mouse · Teclas</small></button>
+      <p>En pantalla completa el juego toma todas las teclas: Ctrl+W ya no cierra la pestaña. Para salir, mantené Esc.</p>
+    </div>
+    <div class="panel" id="pause-keys" hidden>
+      <h2>Teclas</h2>
+      <table aria-label="Teclas">
+        <tr><td>Avanzar</td><td>W</td></tr>
+        <tr><td>Saltar</td><td>Espacio</td></tr>
+        <tr class="new"><td>Correr</td><td>Shift · Ctrl en pantalla completa</td></tr>
+        <tr><td>Emotes</td><td>B</td></tr>
+        <tr><td>Pausa</td><td>Esc</td></tr>
+      </table>
+      <p>Ctrl no se puede elegir fuera de pantalla completa: Chrome cierra la pestaña con Ctrl+W.</p>
+    </div>
+  </div>
+</div>
+<script>
+const states={
+  lleno:{p:100,hidden:true,ctx:"Buscá cemento en tu corralón",state:"",hand:["✋","Nada","No tenés ningún objeto seleccionado"]},
+  corriendo:{p:60,ctx:"Corriendo",state:"run",hand:["✋","Nada","No tenés ningún objeto seleccionado"]},
+  "sin-aire":{p:12,ctx:"Sin aire · esperá a recuperar un poco",state:"winded",hand:["✋","Nada","No tenés ningún objeto seleccionado"]},
+  cargando:{p:80,ctx:"Con material se camina",state:"",hand:["🧱","Cemento","Llevalo a tu obra · 3/3 cimientos"]},
+  pausa:{p:100,hidden:true,ctx:"",pause:"main",hand:["✋","Nada",""]},
+  teclas:{p:100,hidden:true,ctx:"",pause:"keys",hand:["✋","Nada",""]},
+};
+let timer;
+function show(){
+  const key=(location.hash||"#corriendo").slice(1),s=states[key]??states.corriendo;
+  document.querySelectorAll(".states a").forEach(a=>a.setAttribute("aria-current",String(a.hash==="#"+key)));
+  const bar=document.getElementById("stamina");
+  bar.hidden=!!s.hidden;bar.dataset.state=s.state;bar.style.setProperty("--p",s.p+"%");
+  document.getElementById("context").textContent=s.ctx;document.getElementById("context").hidden=!s.ctx;
+  const [slot,name,detail]=s.hand;document.getElementById("slot").textContent=slot;document.getElementById("hand-name").textContent=name;document.getElementById("hand-detail").textContent=detail;
+  document.getElementById("pause").hidden=!s.pause;document.getElementById("legend").hidden=!!s.pause;
+  document.getElementById("pause-main").hidden=s.pause!=="main";document.getElementById("pause-keys").hidden=s.pause!=="keys";
+  clearInterval(timer);
+  if(key==="corriendo"){let p=100;timer=setInterval(()=>{p=p<=4?100:p-2;bar.style.setProperty("--p",p+"%");},100);}
+}
+addEventListener("hashchange",show);show();
+</script>
+</body>
+</html>

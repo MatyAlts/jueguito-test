@@ -5,7 +5,7 @@ import type { Vec3 } from "./protocol.js";
 import { dockSpacing,supplyDock } from "./content/docks.js";
 import { dockSolids,plotSolids,streetSolids } from "./content/street.js";
 import { plotCenter } from "./content/plots.js";
-import { aimAt,nearestStation,troublePoint,type Station } from "./content/shop.js";
+import { aimAt,nearestStation,shopFixtureSolids,troublePoint,type Station } from "./content/shop.js";
 import { ROULETTE_PAIRS,ROULETTE_STAND,counterFront,standPoint,type RouletteSpot } from "./content/roulette.js";
 import { neighborhoodSolids } from "./content/movement.js";
 import { mapHalf } from "./content/bounds.js";
@@ -56,6 +56,7 @@ export class NeighborhoodLayout {
       const insideShop=Math.abs(s.x)<6 && s.z>-9 && s.z<6 && s.width<20;
       this.solids.push(insideShop?this.solid(this.shop,s):s);
     }
+    for(const s of shopFixtureSolids)this.solids.push(this.solid(this.shop,s));
     this.solids.push(...streetSolids);
     for(const p of this.plots)for(const s of plotSolids)this.solids.push(this.solid(p,s));
     this.docks.forEach((p,team)=>{for(const s of dockSolids(team))this.solids.push(this.solid(p,s));});

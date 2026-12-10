@@ -89,8 +89,8 @@ export class NeighborhoodRoom extends Room {
     this.onMessage("input", (client, message: unknown) => {
       const actor = this.actors.get(client.sessionId);
       if (!actor || actor.bot || !isInputIntent(message) || message.sequence <= actor.acknowledged) return;
-      // Los vecinos humanos caminan: correr queda reservado a los residentes del barrio.
-      const value = {...message, sprint: false};
+      // Correr (ODD-09): lo limita el aguante, que cuenta la física.
+      const value = {...message, sprint: Boolean(message.sprint)};
       actor.acknowledged = value.sequence;
       // Moverse, saltar o agarrar algo corta el emote.
       if(actor.emote && (value.forward || value.strafe || value.jump || value.action!=="none")) delete actor.emote;

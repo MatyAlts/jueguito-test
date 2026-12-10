@@ -57,6 +57,8 @@ import "./ui.css";
 import {createHand} from "./hand";
 import {createMaterialMarkers,planMarkers} from "./material-markers";
 import {createPlacing} from "./placing";
+import {createFullscreen} from "./fullscreen";
+import {movement} from "../../../packages/shared/src/content/movement";
 import {nextBaseStage} from "../../../packages/shared/src/content/building";
 
 function element<E extends HTMLElement>(id:string) { return document.getElementById(id) as E; }
@@ -154,6 +156,20 @@ function boot() {
     canvas.requestPointerLock?.()?.catch(()=>{});
   }
   element("resume").onclick=resume;
+  createFullscreen(resume);
+  // Barrita de aguante (ODD-09): se ve solo cuando no está lleno.
+  const staminaBar=element("stamina"),staminaFill=element("stamina-fill"),staminaLabel=element("stamina-label"),staminaKey=element("stamina-key");
+  let carryHintAt=0;
+  function drawStamina(stamina:{stamina:number;winded:boolean},runKey:string,now:number,carrying:boolean,wantsRun:boolean){
+    const full=stamina.stamina>=movement.stamina-.01 && !stamina.winded;
+    staminaBar.hidden=full;
+    if(full)return;
+    staminaFill.style.width=(100*stamina.stamina/movement.stamina).toFixed(1)+"%";
+    staminaBar.dataset.state=stamina.winded?"winded":"";
+    staminaLabel.textContent=stamina.winded?"Sin aire":"Correr";
+    staminaKey.textContent=runKey;
+    if(carrying && wantsRun && now>carryHintAt){carryHintAt=now+4000;feedback("Con algo en la mano se camina",1400);}
+  }
   // El taser va por un mensaje aparte: no viaja en cada paquete de movimiento.
   window.addEventListener("keydown",event=>{
     if(event.repeat || !controls.enabled || settings.key(event.code)!=="KeyF")return;
@@ -223,7 +239,7 @@ function boot() {
     while (pending.length && pending[0].sequence<=local.acknowledged) pending.shift();
     prediction.syncConstruction(snapshot.match?.houses??[]);
     const alpha=Math.min(1,budget*30), shownBefore=blended.lerpVectors(stepFrom,stepTo,alpha).clone();
-    prediction.reset(local.position,local.velocity);
+    prediction.reset(local.position,local.velocity,local);
     predicted=local.position;
     let from=local.position;
     if (local.downUntil<=snapshot.tick) {
@@ -367,7 +383,9 @@ function boot() {
       if (connected) budget+=dt;
       while(budget>=1/30) {
         budget-=1/30;
-        const input=controls.next();sounds.action(input); input.face=facePayload;roomPanel?.schedule(()=>room?.send("input",input),false); pending.push(input);
+        const input=controls.next();sounds.action(input); input.face=facePayload;
+        // Cargando algo se camina (ODD-09): no se pide correr, así la predicción coincide con el servidor.
+        if(input.sprint && latest.props.some(p=>p.holder===actor.id || p.partner===actor.id)) input.sprint=false;roomPanel?.schedule(()=>room?.send("input",input),false); pending.push(input);
         if (pending.length>90) pending.shift();
         if (actor.downUntil<=latest.tick) {
           stepFrom.copy(stepTo); predicted=prediction.step(input,1/30); stepTo.set(predicted.x,predicted.y,predicted.z);
@@ -405,6 +423,9 @@ function boot() {
       if(pauseMenu.hidden && !selfie)markers.frame(planMarkers(latest,own,activeLayout),camera);
       else{markers.clear();element("item-card").hidden=true;}
       placing.frame({...state,tick:latest.tick},actor,camera,now,!pauseMenu.hidden||selfie);
+      const carrying=latest.props.some(p=>p.holder===actor.id || p.partner===actor.id);
+      drawStamina(actor.downUntil<=latest.tick?prediction.stamina():{stamina:actor.stamina??movement.stamina,winded:actor.winded??false},
+        keyText(settings.value.keys.ShiftLeft),now,carrying,controls.keys.has("ShiftLeft"));
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
       weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id,settings.value.calm);
       const charge=element<HTMLProgressElement>("charge");

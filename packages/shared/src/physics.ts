@@ -1,4 +1,5 @@
 ﻿import { builtinMaps } from "./maps.js";
+import { extrasKey, houseExtraSolids, type HouseExtras } from "./content/house-extras.js";
 import { createPhysicsFixtures,type PropBody } from "./physics-fixtures.js";
 import { parcelsPerDock } from "./content/docks.js";
 import { neighborhoodItems } from "./content/props.js";
@@ -31,11 +32,19 @@ interface ActorBody {
   /** Último tic en que se pidió saltar; sirve de ventana antes de aterrizar. */
   jumpAskedAt: number;
   boostUntil: number;
+  /** Aguante para correr, en segundos (ODD-09). */
+  stamina: number;
+  /** Se quedó sin aguante: no corre hasta recuperar un 30 %. */
+  winded: boolean;
+  /** Último tic en que corrió; el aguante vuelve después de un respiro. */
+  ranAt: number;
 }
 export class NeighborhoodPhysics {
   private readonly world = new RAPIER.World({ x: 0, y: movement.gravity, z: 0 });
   private readonly builtStages = new Map<number,string>();
   private readonly walls = new Map<string,RAPIER.Collider>();
+  private readonly extras = new Map<number,RAPIER.Collider[]>();
+  private readonly extrasStages = new Map<number,string>();
   private readonly events = new RAPIER.EventQueue(true);
   private readonly actors = new Map<string, ActorBody>();
   private readonly objects = new Map<string, PropBody>();
@@ -51,7 +60,19 @@ export class NeighborhoodPhysics {
     createPhysicsFixtures(this.world,this.objects,this.layout);
   }
 
-  syncConstruction(houses: readonly {team:number;built:number;style?:number}[]) {
+  syncConstruction(houses: readonly ({team:number;built:number;style?:number}&HouseExtras)[]) {
+    for (const house of houses) {
+      // Ambientes y muebles comprados (ODD-09): también frenan.
+      const extras=extrasKey(house);
+      if (this.extrasStages.get(house.team)!==extras) {
+        this.extrasStages.set(house.team,extras);
+        for (const collider of this.extras.get(house.team)??[]) this.world.removeCollider(collider,true);
+        this.extras.set(house.team,houseExtraSolids(house).map(local=>{
+          const s=this.layout.solid(this.layout.plot(house.team),local);
+          return this.world.createCollider(RAPIER.ColliderDesc.cuboid(s.width/2,s.height/2,s.depth/2).setTranslation(s.x,s.y,s.z));
+        }));
+      }
+    }
     for (const {team,built,style} of houses) {
       const stage=built+":"+style;
       if (this.builtStages.get(team) === stage) continue;
@@ -191,7 +212,7 @@ export class NeighborhoodPhysics {
       .setTranslation(position.x,position.y+height,position.z).lockRotations().setCcdEnabled(true));
     this.world.createCollider(RAPIER.ColliderDesc.capsule(movement.capsuleHalfSegment,movement.radius).setMass(8).setFriction(.1),body);
     this.actors.set(id,{body,downUntil:0,protectedUntil:0,action:"none",jump:false,lastInput:0,chargeStarted:null,groundedAt:-100,
-      smooth,jumpAskedAt:-100,boostUntil:0});
+      smooth,jumpAskedAt:-100,boostUntil:0,stamina:movement.stamina,winded:false,ranAt:-100});
   }
   /** Un mate cebado: salta más alto durante unos segundos. */
   boost(id:string,ticks:number) {
@@ -257,12 +278,14 @@ export class NeighborhoodPhysics {
 
   setTick(tick:number) { this.tick=tick; }
 
-  correctActor(id:string,position:Vec3,velocity:Vec3,downUntil:number) {
+  correctActor(id:string,position:Vec3,velocity:Vec3,downUntil:number,stamina?:{stamina?:number;winded?:boolean}) {
     const actor=this.actors.get(id);
     if (!actor) return;
     actor.body.setTranslation({x:position.x,y:position.y+height,z:position.z},true);
     actor.body.setLinvel(velocity,true);
     actor.downUntil=downUntil;
+    if (stamina?.stamina!==undefined) actor.stamina=stamina.stamina;
+    if (stamina?.winded!==undefined) actor.winded=stamina.winded;
   }
 
   setIntent(id:string,input:InputIntent) {
@@ -285,7 +308,9 @@ export class NeighborhoodPhysics {
     const actor=this.actors.get(id);
     if (!actor) return;
     const {x,y,z}=actor.body.translation();
-    return {position:{x,y:y-height,z},velocity:{...actor.body.linvel()},downUntil:actor.downUntil};
+    // El aguante viaja redondeado: alcanza para la barrita y para que la predicción no se desfase.
+    return {position:{x,y:y-height,z},velocity:{...actor.body.linvel()},downUntil:actor.downUntil,
+      stamina:Math.round(actor.stamina*100)/100,winded:actor.winded};
   }
 
   props():PropState[] {
@@ -373,7 +398,18 @@ export class NeighborhoodPhysics {
       factor=neighborhoodItems[p.item].heavy?(p.partner?.length?1:.34):1.65;
       break;
     }
-    const speed=factor*(input.sprint?movement.sprint:movement.walk)/Math.max(1,Math.hypot(input.forward,input.strafe));
+    // Correr (ODD-09): hacia adelante, con las manos libres y mientras quede aguante.
+    const holding=factor!==1 || [...this.objects.values()].some(p=>p.holder===id || p.partner===id);
+    if(actor.winded && actor.stamina>=movement.stamina*movement.staminaResume) actor.winded=false;
+    const running=fresh && input.sprint && input.forward>.3 && !holding && !actor.winded && actor.stamina>0;
+    if(running) {
+      actor.stamina=Math.max(0,actor.stamina-1/ticksPerSecond);
+      actor.ranAt=this.tick;
+      if(actor.stamina===0) actor.winded=true;
+    } else if(this.tick-actor.ranAt>movement.staminaDelaySeconds*ticksPerSecond) {
+      actor.stamina=Math.min(movement.stamina,actor.stamina+movement.staminaRegen/ticksPerSecond);
+    }
+    const speed=factor*(running?movement.sprint:movement.walk)/Math.max(1,Math.hypot(input.forward,input.strafe));
     const sin=Math.sin(input.yaw), cos=Math.cos(input.yaw);
     const goalX=fresh?speed*(input.strafe*cos-input.forward*sin):0;
     const goalZ=fresh?speed*(-input.forward*cos-input.strafe*sin):0;
