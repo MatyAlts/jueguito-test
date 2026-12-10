@@ -18,7 +18,8 @@ it("renders ten demanding views of four completed plots, eight players and an ac
   try{
     const page=await browser.newPage({viewport:{width:1920,height:1080}});
     const errors=await enter(page,game.origin);
-    await page.waitForFunction(()=>{const p=window.vecinosRender!;return p.houses.length===4 && Math.min(...p.houses)>=12 && !!p.event;},undefined,{timeout:300000});
+    // ODD-08: cada material tarda 3–5 s en colocarse, así que los bots necesitan más tiempo para las cuatro casas.
+    await page.waitForFunction(()=>{const p=window.vecinosRender!;return p.houses.length===4 && Math.min(...p.houses)>=12 && !!p.event;},undefined,{timeout:480000});
     await page.keyboard.down("KeyQ");
     const result=await page.evaluate(()=>{const p=window.vecinosRender!;return {houses:p.houses,actors:p.actors,event:p.event,views:p.survey()};});
     const calls=Math.max(...result.views.map(v=>v.calls)),triangles=Math.max(...result.views.map(v=>v.triangles));
@@ -27,7 +28,7 @@ it("renders ten demanding views of four completed plots, eight players and an ac
     expect(calls).toBeLessThan(300);expect(triangles).toBeLessThan(500000);
     expect(errors).toEqual([]);
   }finally{await browser.close();game.stop();}
-},340000);
+},520000);
 
 it("stabilizes collected heap and resident WebGL resources through ten actual rematches",async()=>{
   const game=await startGame(120),browser=await launchBrowser();

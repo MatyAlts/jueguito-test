@@ -56,6 +56,7 @@ import "./style.css";
 import "./ui.css";
 import {createHand} from "./hand";
 import {createMaterialMarkers,planMarkers} from "./material-markers";
+import {createPlacing} from "./placing";
 import {nextBaseStage} from "../../../packages/shared/src/content/building";
 
 function element<E extends HTMLElement>(id:string) { return document.getElementById(id) as E; }
@@ -78,7 +79,7 @@ function boot() {
   const tutorial=createTutorial(settings),sounds=createSoundscape(settings);
   const calm=()=>settings.value.calm;
   const population=createPopulation(scene,calm);
-  const drawHand=createHand(settings),markers=createMaterialMarkers();
+  const drawHand=createHand(settings),markers=createMaterialMarkers(),placing=createPlacing();
   const effectsVolume=()=>settings.value.master*settings.value.effects*(voice?.speaking ? .28 : 1);
   const social=createSocialCues(scene,effectsVolume),district=createDistrictScene(scene,effectsVolume,sounds.announce),phone=createDistrictPanel(effectsVolume);
   let selfieUntil=0;
@@ -105,6 +106,10 @@ function boot() {
   camera.position.set(23,18,35); camera.lookAt(-4,.7,2);
   const buffer=new SnapshotBuffer();
   const view=new T.Vector3(), gait=createGait();
+  // ODD-08: el propio vecino se dibuja entre el paso anterior y el último de la simulación (30 por segundo),
+  // y las correcciones del servidor se absorben de a poco en vez de dar un tirón.
+  const stepFrom=new T.Vector3(), stepTo=new T.Vector3(), correction=new T.Vector3(), blended=new T.Vector3();
+  let ownVelocity={x:0,y:0,z:0};
   const pending:InputIntent[]=[];
   const debugNetwork=new URLSearchParams(location.search).get("debug")==="red";
   let room: Room | undefined, prediction: LocalPrediction | undefined;
@@ -217,12 +222,21 @@ function boot() {
     latest=snapshot; buffer.push(snapshot,performance.now());
     while (pending.length && pending[0].sequence<=local.acknowledged) pending.shift();
     prediction.syncConstruction(snapshot.match?.houses??[]);
+    const alpha=Math.min(1,budget*30), shownBefore=blended.lerpVectors(stepFrom,stepTo,alpha).clone();
     prediction.reset(local.position,local.velocity);
     predicted=local.position;
+    let from=local.position;
     if (local.downUntil<=snapshot.tick) {
-      for (const input of pending) predicted=prediction.step(input,1/30);
+      for (const input of pending) { from=predicted; predicted=prediction.step(input,1/30); }
     }
-    if (first) { controls.yaw=local.yaw; view.copy(predicted); }
+    ownVelocity=local.downUntil<=snapshot.tick?prediction.velocity():local.velocity;
+    stepFrom.set(from.x,from.y,from.z); stepTo.set(predicted.x,predicted.y,predicted.z);
+    if (first) { controls.yaw=local.yaw; view.copy(predicted); stepFrom.copy(stepTo); correction.set(0,0,0); }
+    else {
+      correction.add(shownBefore.sub(blended.lerpVectors(stepFrom,stepTo,alpha)));
+      // Un salto grande (reaparecer, quedar inconsciente) no se suaviza: se ve directo.
+      if (correction.lengthSq()>4) correction.set(0,0,0);
+    }
     drawPlots(snapshot.match?.houses??[],BASE_COMPLETE,local.team,snapshot.props.some(p=>p.holder===local.id && p.material),local.position);
     if(snapshot.phase!=="appraisal")toasts.reset();
     drawGuest(snapshot.district ? undefined : snapshot.match);
@@ -299,7 +313,10 @@ function boot() {
         social.receive(event);population.signal(event);if(["cry","laugh","gesture"].includes(event.kind))sounds.announce(event.text,event.position);
         if(event.actorId===room?.sessionId && ["gesture","cry","laugh"].includes(event.kind))selfieUntil=performance.now()+1200;
       });
-      room.onMessage<string>("notice",message=>feedback(message,message.length>60?4200:2500));
+      room.onMessage<string>("notice",message=>{
+        placing.notice(message,Boolean(latest?.actors.find(a=>a.id===room?.sessionId)?.placing)||message.startsWith("✓"));
+        feedback(message,message.length>60?4200:2500);
+      });
       room.onMessage<Feat>("feat",feat=>{
         const result=profile.apply(feat);
         toasts.show(feat,result.awards,profile.coins);
@@ -352,11 +369,15 @@ function boot() {
         budget-=1/30;
         const input=controls.next();sounds.action(input); input.face=facePayload;roomPanel?.schedule(()=>room?.send("input",input),false); pending.push(input);
         if (pending.length>90) pending.shift();
-        if (actor.downUntil<=latest.tick) predicted=prediction.step(input,1/30);
+        if (actor.downUntil<=latest.tick) {
+          stepFrom.copy(stepTo); predicted=prediction.step(input,1/30); stepTo.set(predicted.x,predicted.y,predicted.z);
+          ownVelocity=prediction.velocity();
+        }
       }
       const state=buffer.sample(now)!;
-      view.lerp(predicted,1-Math.exp(-dt*22));
-      const own={...actor,position:view,yaw:controls.yaw,face};
+      correction.multiplyScalar(Math.exp(-dt*10));
+      view.lerpVectors(stepFrom,stepTo,Math.min(1,budget*30)).add(correction);
+      const own={...actor,position:view,velocity:actor.downUntil<=latest.tick?ownVelocity:actor.velocity,yaw:controls.yaw,face};
       sounds.frame(own,voice?.speaking??false);
       // Con un emote en curso la cámara se aleja para que te veas.
       const selfie=controls.keys.has("KeyQ")||now<selfieUntil||Boolean(actor.emote);
@@ -383,6 +404,7 @@ function boot() {
       deliveryZone.frame(latest,own,activeLayout,now/1000,calm());
       if(pauseMenu.hidden && !selfie)markers.frame(planMarkers(latest,own,activeLayout),camera);
       else{markers.clear();element("item-card").hidden=true;}
+      placing.frame({...state,tick:latest.tick},actor,camera,now,!pauseMenu.hidden||selfie);
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
       weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id,settings.value.calm);
       const charge=element<HTMLProgressElement>("charge");

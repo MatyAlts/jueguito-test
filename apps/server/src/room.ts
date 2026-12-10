@@ -113,10 +113,7 @@ export class NeighborhoodRoom extends Room {
         client.send("notice",client.sessionId===this.hostId?"Para construir, empezá la partida arriba a la derecha":"La obra arranca cuando empiece la partida");
         return;
       }
-      const notice=applyAction(actor,value,this.physics,this.match,this.shop,()=>{
-        this.feat(actor.id,{stat:"deliveries"});
-        if(this.district?.state.event?.id==="rain")this.feat(actor.id,{stat:"rain"});
-      });
+      const notice=applyAction(actor,value,this.physics,this.match,this.shop);
       if (notice) client.send("notice",notice);
     });
     this.onMessage("emote",(client,value:unknown)=>{
@@ -178,7 +175,7 @@ export class NeighborhoodRoom extends Room {
       while (accrued >= 1000/30) {
         if (this.match && this.match.state.phase!=="appraisal") {
           const actors=[...this.actors.values()];
-          advanceNeighborhood(actors,this.physics,this.match,this.bots,this.clockSpeed/30,this.shop,this.district);
+          advanceNeighborhood(actors,this.physics,this.match,this.bots,this.clockSpeed/30,this.shop,this.district,this.placements);
         } else this.physics.step();
         this.progress();
         if (this.votingDeadline && this.physics.tick >= this.votingDeadline) this.startRound();
@@ -206,9 +203,20 @@ export class NeighborhoodRoom extends Room {
     for (const actor of this.actors.values()) {
       const index=this.members(actor.team).indexOf(actor);
       this.physics.addActor(actor.id,this.spawn(actor.team,index),!actor.bot);
+      delete actor.placing;
     }
   }
 
+  /** Ruedita de colocar (ODD-08): el aviso le llega al que colocaba y la entrega cuenta para los logros. */
+  private readonly placements={
+    placed:(actor:ActorState,notice:string)=>{
+      this.tell(actor.id,notice);
+      this.feat(actor.id,{stat:"deliveries"});
+      if(this.district?.state.event?.id==="rain")this.feat(actor.id,{stat:"rain"});
+    },
+    cut:(actor:ActorState,reason:string)=>this.tell(actor.id,reason),
+  };
+  private tell(id:string,notice:string){ this.clients.find(client=>client.sessionId===id)?.send("notice",notice); }
   /** Avisa un hecho para los logros; los bots no tienen perfil. */
   private feat(id:string,feat:Feat) {
     if(this.actors.get(id)?.bot) return;
@@ -220,6 +228,7 @@ export class NeighborhoodRoom extends Room {
     for(const actor of this.actors.values()){
       const emote=actor.emote&&emoteById(actor.emote.id);
       if(actor.emote && (!emote || tick>actor.emote.at+emote.seconds*30 || (this.physics.actor(actor.id)?.downUntil??0)>tick)) delete actor.emote;
+      if(actor.placing && (!this.match || this.match.state.phase==="appraisal")) delete actor.placing;
     }
     if(!this.match) return;
     for(const house of this.match.state.houses){

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta ODD-08 · Ruedita para colocar material</title>
+<style>
+@import url("../../../design-system/tokens.css");
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;font:var(--text-md)/1.4 var(--font-body);color:var(--ink);background:#111}
+.states{position:fixed;z-index:20;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:max-content;max-width:96vw;background:#111a;border-radius:99px;padding:5px 8px}
+.states a{color:#fff;font-size:12px;text-decoration:none;padding:3px 10px;border-radius:99px}
+.states a[aria-current=true]{background:#fff;color:#111}
+.game{position:relative;height:100dvh;overflow:hidden;background:linear-gradient(#9fd0e8 0 46%,#b9c98e 46% 100%)}
+.game svg.scene{position:absolute;inset:0;width:100%;height:100%}
+/* HUD como el del juego */
+#walk{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(430px,94vw);display:grid;justify-items:center;gap:var(--space-2)}
+#context{background:var(--board-veil);color:var(--on-board);border-radius:99px;padding:7px 16px;text-align:center;max-width:min(640px,92vw);width:max-content;font-size:var(--text-sm)}
+#hand{width:100%;display:grid;grid-template-columns:56px 1fr;gap:var(--space-1) var(--space-3);align-items:center;background:var(--board-veil);color:var(--on-board);border:2px solid var(--amber);border-radius:var(--radius-md);box-shadow:var(--shadow-chip);padding:var(--space-2) var(--space-3)}
+#hand .slot{width:56px;height:56px;border-radius:var(--radius-sm);background:var(--mat-ladrillos);display:grid;place-items:center;font:800 var(--text-lg) var(--font-display)}
+#hand b{display:block;font-family:var(--font-display)}
+#hand small{color:var(--on-board-soft)}
+/* La ruedita: en el centro de la pantalla, cerca de la mira */
+.place{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;pointer-events:none}
+.ring{position:relative;width:92px;height:92px;filter:drop-shadow(0 3px 0 #0005)}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .track{fill:var(--board-veil);stroke:#ffffff40;stroke-width:9}
+.ring .fill{fill:none;stroke:var(--amber-bright);stroke-width:9;stroke-linecap:round;stroke-dasharray:226.2;stroke-dashoffset:226.2;animation:fill var(--secs) linear infinite}
+.ring .icon{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}
+.ring .secs{position:absolute;right:-8px;bottom:-6px;font:800 var(--text-sm) var(--font-display);background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:99px;padding:0 8px;font-variant-numeric:tabular-nums}
+.label{font:800 var(--text-md) var(--font-display);color:var(--on-board);background:var(--board-veil);border-radius:99px;padding:3px 14px;text-align:center}
+.label small{display:block;font:600 var(--text-xs) var(--font-body);color:var(--on-board-soft)}
+@keyframes fill{to{stroke-dashoffset:0}}
+.cut .fill{animation:none;stroke:var(--brick);stroke-dashoffset:120}
+.cut .ring{animation:shake .35s var(--ease-out) 2}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.done .fill{animation:none;stroke:var(--ok);stroke-dashoffset:0}
+.done .ring{animation:pop .4s var(--ease-pop)}
+@keyframes pop{50%{transform:scale(1.12)}}
+/* Ruedita chica arriba de la cabeza de otro vecino */
+.rival{position:absolute;display:grid;justify-items:center;gap:3px;transform:translate(-50%,-100%)}
+.rival .ring{width:40px;height:40px}
+.rival .ring .track,.rival .ring .fill{stroke-width:11}
+.rival .ring .icon{font-size:16px}
+.plate{font:800 11px var(--font-display);background:#312b2a;color:#fff3d6;border-radius:99px;padding:1px 9px}
+.legend{position:absolute;top:52px;right:14px;width:min(330px,calc(100vw - 28px));background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-3);font-size:var(--text-sm)}
+.legend h2{font:800 var(--text-lg) var(--font-display);margin:0 0 4px}
+.legend table{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+.legend td{border-bottom:1px solid var(--line-soft);padding:3px 2px}
+.legend td:last-child{text-align:right;font-weight:800}
+.legend tr[aria-current=true] td{background:var(--amber-bright)}
+@media (max-width:640px){.legend{top:auto;bottom:150px;left:14px;right:14px;width:auto;font-size:var(--text-xs);padding:var(--space-2)}.legend p{display:none}}
+@media (prefers-reduced-motion:reduce){.ring .fill{animation-duration:calc(var(--secs) * 1)}.cut .ring,.done .ring{animation:none}}
+</style>
+</head>
+<body>
+<nav class="states" aria-label="Estados de la maqueta">
+  <a href="#inicio">Casa recién empezada · 3 s</a>
+  <a href="#avanzada">Casa avanzada · 5 s</a>
+  <a href="#listo">Colocado</a>
+  <a href="#cortado">Se cortó</a>
+  <a href="#rival">Otro vecino colocando</a>
+</nav>
+<div class="game">
+  <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect x="470" y="250" width="500" height="320" fill="#e8d8b8" stroke="#6b5a45" stroke-width="6"/>
+    <g id="walls"><rect x="470" y="430" width="500" height="140" fill="#c76a4a"/><path d="M470 470h500M470 510h500M470 550h500" stroke="#8d4532" stroke-width="4"/></g>
+    <path d="M440 260 720 120 1000 260Z" fill="#9b4b3a" opacity=".35" stroke="#6b5a45" stroke-width="4" stroke-dasharray="14 10"/>
+    <rect x="660" y="570" width="120" height="16" fill="#6b5a45"/>
+    <ellipse cx="720" cy="640" rx="210" ry="38" fill="#f5b84355" stroke="#f5b843" stroke-width="4" stroke-dasharray="12 9"/>
+    <g id="rival-body" transform="translate(1110 470)"><ellipse cx="0" cy="175" rx="42" ry="10" fill="#0003"/><rect x="-30" y="40" width="60" height="80" rx="26" fill="#e46d4f"/><rect x="-28" y="110" width="56" height="62" rx="20" fill="#38556a"/><circle cy="0" r="40" fill="#cc8b6c"/><rect x="-44" y="62" width="88" height="34" rx="12" fill="var(--mat-tejas, #b65b3c)"/></g>
+  </svg>
+  <div class="place" id="place" style="--secs:3s">
+    <div class="ring"><svg viewBox="0 0 92 92"><circle class="track" cx="46" cy="46" r="36"/><circle class="fill" cx="46" cy="46" r="36"/></svg><span class="icon">🧱</span><span class="secs" id="secs">3,0 s</span></div>
+    <div class="label" id="label">Colocando ladrillos<small>Quedate cerca de la obra</small></div>
+  </div>
+  <div class="rival" id="rival" style="left:76.9%;top:50%;--secs:4.2s" hidden>
+    <div class="ring"><svg viewBox="0 0 92 92"><circle class="track" cx="46" cy="46" r="36"/><circle class="fill" cx="46" cy="46" r="36"/></svg><span class="icon">🏠</span></div>
+    <span class="plate">Marce</span>
+  </div>
+  <aside class="legend">
+    <h2>Cuánto tarda</h2>
+    <p>Apretás <b>E</b> una vez en la obra con el material en la mano. Si te alejás, te pegan, te dan con el taser o soltás el material, se corta y el material sigue en tu mano.</p>
+    <table aria-label="Segundos por avance de la casa">
+      <tr data-step="inicio"><td>Base al 0 %</td><td>3,0 s</td></tr>
+      <tr><td>Base al 50 %</td><td>4,0 s</td></tr>
+      <tr data-step="avanzada"><td>Base al 100 % y mejoras</td><td>5,0 s</td></tr>
+    </table>
+  </aside>
+  <div id="walk">
+    <div id="context">Colocando… no te alejes</div>
+    <div id="hand"><div class="slot">🧱</div><div><b>Ladrillos</b><small>Para las paredes · 7/12 colocados</small></div></div>
+  </div>
+</div>
+<script>
+const states={
+  inicio:{secs:3,label:"Colocando ladrillos",sub:"Quedate cerca de la obra",context:"Colocando… no te alejes",icon:"🧱",cls:"",rival:false},
+  avanzada:{secs:5,label:"Colocando tejas",sub:"Casa avanzada: tarda más",context:"Colocando… no te alejes",icon:"🏠",cls:"",rival:false},
+  listo:{secs:3,label:"✓ Paredes 8/12",sub:"Material colocado",context:"Buscá más ladrillos en el corralón",icon:"🧱",cls:"done",rival:false},
+  cortado:{secs:3,label:"Se cortó",sub:"Te alejaste de la obra · el material sigue en tu mano",context:"Volvé a la obra y apretá E",icon:"🧱",cls:"cut",rival:false},
+  rival:{secs:3,label:"Colocando ladrillos",sub:"Quedate cerca de la obra",context:"Marce está colocando en su casa: un empujón se lo corta",icon:"🧱",cls:"",rival:true},
+};
+let timer;
+function show(){
+  const key=(location.hash||"#inicio").slice(1), s=states[key]??states.inicio;
+  document.querySelectorAll(".states a").forEach(a=>a.setAttribute("aria-current",String(a.hash==="#"+key)));
+  document.querySelectorAll(".legend tr").forEach(r=>r.setAttribute("aria-current",String(r.dataset.step===key)));
+  const place=document.getElementById("place");
+  place.className="place "+s.cls; place.style.setProperty("--secs",s.secs+"s");
+  const fill=place.querySelector(".fill"); fill.style.animation="none"; fill.getBoundingClientRect(); fill.style.animation="";
+  place.querySelector(".icon").textContent=s.icon;
+  document.getElementById("label").innerHTML=s.label+"<small>"+s.sub+"</small>";
+  document.getElementById("context").textContent=s.context;
+  document.getElementById("rival").hidden=!s.rival;
+  clearInterval(timer);
+  const secs=document.getElementById("secs");
+  if(s.cls){secs.hidden=true;return;}
+  secs.hidden=false; const start=performance.now();
+  const tick=()=>{const left=s.secs-((performance.now()-start)/1000)%s.secs;secs.textContent=left.toFixed(1).replace(".",",")+" s";};
+  tick(); timer=setInterval(tick,100);
+}
+addEventListener("hashchange",show); show();
+</script>
+</body>
+</html>

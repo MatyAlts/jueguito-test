@@ -25,4 +25,20 @@ describe("remote interpolation", () => {
     buffer.push(sample(4,0,0),1100);
     expect(buffer.sample(1500)!.tick).toBe(5);
   });
+  it("places snapshots by server tick so a jittery link still draws an even walk (ODD-08)", () => {
+    const buffer = new SnapshotBuffer();
+    // Una foto cada 3 tics (100 ms) caminando a 3 m/s, con llegadas que se atrasan hasta 40 ms.
+    const jitter = [0, 35, 5, 40, 0, 28, 12, 39, 3, 30];
+    for (let i = 0; i < jitter.length; i++) buffer.push(sample(i * 3, i * .3, 0), 1000 + i * 100 + jitter[i]);
+    const steps: number[] = [];
+    let previous = buffer.sample(1300)!.actors[0].position.x;
+    for (let now = 1316; now <= 1900; now += 16) {
+      const x = buffer.sample(now)!.actors[0].position.x;
+      steps.push(x - previous);
+      previous = x;
+    }
+    // Avanza siempre y a ritmo parejo: ningún cuadro salta el doble ni se queda quieto.
+    expect(Math.min(...steps)).toBeGreaterThan(0);
+    expect(Math.max(...steps) / Math.min(...steps)).toBeLessThan(1.6);
+  });
 });

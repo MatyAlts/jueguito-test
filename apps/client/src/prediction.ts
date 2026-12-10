@@ -27,6 +27,8 @@ export class LocalPrediction {
     }
     return this.simulation.actor("local")!.position;
   }
+  /** Velocidad predicha del propio vecino: la animación del salto y del paso no espera al servidor. */
+  velocity(): Vec3 { return this.simulation.actor("local")?.velocity ?? { x: 0, y: 0, z: 0 }; }
   dispose() { this.simulation.dispose(); }
 }
 

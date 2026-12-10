@@ -23,18 +23,29 @@ function orientation(a: PropState["rotation"], b: PropState["rotation"], t: numb
   return {x:x/length,y:y/length,z:z/length,w:w/length};
 }
 
+/**
+ * Fotos del servidor para dibujar a los demás 100 ms atrás. Desde ODD-08 cada foto se ubica por su tic
+ * (30 por segundo) y no por cuándo llegó: la red despareja ya no hace temblar a los vecinos.
+ */
 export class SnapshotBuffer {
   private readonly entries: Timed[] = [];
+  /** Diferencia entre el reloj local y el del servidor; baja enseguida y sube despacio. */
+  private offset: number | undefined;
   constructor(private readonly capacity=20) {}
 
   push(state: Snapshot, time: number) {
-    if (state.tick <= (this.entries.at(-1)?.state.tick ?? -1)) return;
-    this.entries.push({state,time});
+    const last = this.entries.at(-1)?.state.tick ?? -1;
+    // Sala nueva o servidor reiniciado: el reloj vuelve a empezar.
+    if (state.tick < last - 300) { this.entries.length = 0; this.offset = undefined; }
+    else if (state.tick <= last) return;
+    const serverTime = state.tick * 1000 / 30, measured = time - serverTime;
+    this.offset = this.offset === undefined || measured < this.offset ? measured : this.offset + (measured - this.offset) * .02;
+    this.entries.push({state,time:serverTime});
     if (this.entries.length > this.capacity) this.entries.shift();
   }
 
   sample(now: number): Snapshot | undefined {
-    const target = now - 100;
+    const target = now - 100 - (this.offset ?? 0);
     const next = this.entries.findIndex(entry => entry.time >= target);
     if (next < 0) return this.entries.at(-1)?.state;
     if (!next) return this.entries[0].state;

@@ -1,6 +1,6 @@
 // 2: guardarropa (equipment), emotes y avisos de logros (ODD-06).
 // 3: fotos parciales entre una completa por segundo (patch, ODD-07).
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export type Phase = "lobby" | "morning" | "afternoon" | "night" | "appraisal";
 export interface Vec3 { x: number; y: number; z: number }
 export interface Face { cross?:number; brow?:number; gazeX: number; gazeY: number; mouth: number; emotion: number }
@@ -33,6 +33,8 @@ export interface ActorState {
   equipment?: import("./content/wardrobe").Equipment;
   /** Emote en curso y el tic en que empezó. */
   emote?: { id: string; at: number };
+  /** Colocando material en la obra: tic en que empezó y cuántos tics tarda (ODD-08). */
+  placing?: { at: number; ticks: number };
 }
 export interface Rotation extends Vec3 { w: number }
 export interface PropState { battery?:number; item?:import("./content/props").NeighborhoodItem; partner?:string; material?:string; rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }

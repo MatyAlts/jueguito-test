@@ -17,6 +17,10 @@ const routes={
 const activities={porota:"espía desde la vereda",inspector:"revisa permisos",rulo:"reparte materiales",chorizo:"olfatea la calle",patrol:"vigila la cuadra"};
 type Say=(author:string,text:string,style?:"chat"|"audio"|"sticker"|"chain")=>void;
 function point(pair:readonly number[]):Vec3 {return {x:pair[0],y:0,z:pair[1]};}
+const wrap=(angle:number)=>Math.atan2(Math.sin(angle),Math.cos(angle));
+const clamp=(value:number,low:number,high:number)=>Math.max(low,Math.min(high,value));
+/** Velocidad actual y pausa para mirar a un vecino que pasa (ODD-08). */
+interface Gait { speed:number; pauseUntil:number; lookAt?:Vec3 }
 export class DistrictResidents {
   readonly list:Resident[]=[];
   heat=0;
@@ -33,6 +37,8 @@ export class DistrictResidents {
   private fines=[0,0,0,0];
   private lastOffense=0;
   private claimed=new Map<string,number>();
+  private gaits=new Map<ResidentId,Gait>();
+  private greeted=new Map<string,number>();
   constructor(private match:MatchEngine,private physics:NeighborhoodPhysics,private say:Say) {
     for(const id of ["porota","inspector","rulo","chorizo"] as const) this.spawn(id);
   }
@@ -80,7 +86,8 @@ export class DistrictResidents {
         r.position={...guest.position};r.yaw=guest.yaw;r.activity=guest.inside?"visita la inauguración":"camina a la inauguración";continue;
       }
       const route=routes[r.id], index=this.place.get(r.id)!;
-      let goal=point(route[index]),speed=r.id==="rulo"?3.1:1.6,action=activities[r.id];
+      const waypoint=point(route[index]);
+      let goal=waypoint,speed=r.id==="rulo"?3.1:1.6,action=activities[r.id];
       if(r.id==="porota" && ["assembly","raffle","street-party"].includes(event??"")){goal={x:9,y:0,z:7};action="espera en la plaza";}
       if(r.id==="chorizo"){
         const friend=this.dogFriend && this.physics.actor(this.dogFriend)?.position;
@@ -108,11 +115,33 @@ export class DistrictResidents {
           this.nextFine=now+45;this.calm();
         }
       }
-      const d=distance(goal,r.position);
-      if(d>.35){
-        r.yaw=Math.atan2(r.position.x-goal.x,r.position.z-goal.z);
-        const t=Math.min(1,speed*dt/d);r.position.x+=(goal.x-r.position.x)*t;r.position.z+=(goal.z-r.position.z)*t;
-      }else{
+      const gait=this.gaits.get(r.id)??{speed:0,pauseUntil:0};
+      this.gaits.set(r.id,gait);
+      const onRoute=goal===waypoint;
+      // Un vecino de carne y hueso pasa cerca: se frena un momento y lo mira (cada uno, cada tanto).
+      if(onRoute && r.id!=="chorizo" && now>=gait.pauseUntil){
+        const passer=actors.find(a=>!a.bot && distance(this.physics.actor(a.id)?.position??{x:1e3,y:0,z:1e3},r.position)<3.2
+          && now-(this.greeted.get(r.id+"/"+a.id)??-100)>25);
+        if(passer){this.greeted.set(r.id+"/"+passer.id,now);gait.pauseUntil=now+1.6;gait.lookAt=this.physics.actor(passer.id)!.position;}
+      }
+      const pausing=now<gait.pauseUntil && gait.lookAt;
+      const look=pausing?gait.lookAt!:goal;
+      const d=distance(goal,r.position), toLook=distance(look,r.position);
+      // En las esquinas dobla antes de llegar; persiguiendo a alguien frena al lado.
+      const reach=onRoute?Math.min(1.2,speed*.5):.35;
+      if(toLook>.05){
+        const want=Math.atan2(r.position.x-look.x,r.position.z-look.z), turn=wrap(want-r.yaw);
+        const limit=d<1.5 && !pausing?Math.PI:4.5*dt;
+        r.yaw=wrap(r.yaw+clamp(turn,-limit,limit));
+      }
+      const pace=pausing || d<=reach?0:speed*Math.max(.25,Math.cos(wrap(Math.atan2(r.position.x-goal.x,r.position.z-goal.z)-r.yaw)))*(onRoute?1:Math.min(1,d/1.5));
+      // Acelera y frena de a poco: nada de arrancar y parar en seco.
+      gait.speed+=clamp(pace-gait.speed,-5*dt,3*dt);
+      if(gait.speed>0){
+        const step=Math.min(gait.speed*dt,d);
+        r.position.x-=Math.sin(r.yaw)*step;r.position.z-=Math.cos(r.yaw)*step;
+      }
+      if(d<=reach){
         this.place.set(r.id,(index+1)%route.length);
         if(r.id==="rulo" && this.truckTeam!==undefined){
           this.physics.delivery(this.truckTeam,"cemento",{...goal,z:goal.z+1});this.truckTeam=undefined;
