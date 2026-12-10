@@ -15,7 +15,8 @@ export function site(team: number) {
 
 export { requestedMaterial };
 
-export function applyAction(actor: ActorState, input: InputIntent, physics: NeighborhoodPhysics, match?: MatchEngine, shop?:NeighborhoodShop) {
+/** onDeliver: se entregó un material en la obra propia (cuenta para los logros). */
+export function applyAction(actor: ActorState, input: InputIntent, physics: NeighborhoodPhysics, match?: MatchEngine, shop?:NeighborhoodShop, onDeliver?:()=>void) {
   if (shop && (input.action==="grab" || input.action==="throw") && shop.interact(actor,input.action)) {
     physics.setIntent(actor.id,{...input,action:"none"});
     return;
@@ -29,6 +30,7 @@ export function applyAction(actor: ActorState, input: InputIntent, physics: Neig
         if (held.material !== requested) return "Acá hace falta " + requested + ". Acercalo desde el corralón.";
         if (!match.contribute(actor.team,choiceAtSite(match.state.houses[actor.team],pose.position,physics.layout.plot(actor.team)))) return "Ya completaste las mejoras que podés pagar.";
         physics.deliver(actor.id);
+        onDeliver?.();
         physics.setIntent(actor.id, {...input,action:"none"});
         return progressNotice(match.state.houses[actor.team].built);
       }

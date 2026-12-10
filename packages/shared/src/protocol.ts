@@ -1,4 +1,5 @@
-export const PROTOCOL_VERSION = 1;
+// 2: guardarropa (equipment), emotes y avisos de logros (ODD-06).
+export const PROTOCOL_VERSION = 2;
 export type Phase = "lobby" | "morning" | "afternoon" | "night" | "appraisal";
 export interface Vec3 { x: number; y: number; z: number }
 export interface Face { cross?:number; brow?:number; gazeX: number; gazeY: number; mouth: number; emotion: number }
@@ -27,6 +28,10 @@ export interface ActorState {
   downUntil: number;
   /** Accesorio ganado en la ruleta (sombrero, lentes…). */
   cosmetic?: string;
+  /** Lo que se puso en el guardarropa (una prenda por lugar). */
+  equipment?: import("./content/wardrobe").Equipment;
+  /** Emote en curso y el tic en que empezó. */
+  emote?: { id: string; at: number };
 }
 export interface Rotation extends Vec3 { w: number }
 export interface PropState { battery?:number; item?:import("./content/props").NeighborhoodItem; partner?:string; material?:string; rotation: Rotation; id: string; position: Vec3; holder: string | null; kind: "brick" | "bucket" | "ball" }

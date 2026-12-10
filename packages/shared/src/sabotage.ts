@@ -17,6 +17,8 @@ interface Recovery {
 }
 interface Hooks {
   effect?:(id:SabotageId,target:number,source:number,active:boolean)=>void;
+  /** Un problema se arregló a tiempo: quiénes lo arreglaron (para los logros). */
+  repaired?:(id:SabotageId,target:number,helpers:readonly string[])=>void;
 }
 
 export class SabotageSystem {
@@ -149,6 +151,7 @@ export class SabotageSystem {
     if(recovery.active) h.damage=Math.max(0,h.damage-def.penalty);
     this.match.reassess(t.target);
     if(repaired) this.#immunity.set(t.target+t.id,at+protectionSeconds);
+    if(repaired) this.hooks.repaired?.(t.id,t.target,[...t.helpers]);
     this.state.troubles.splice(this.state.troubles.indexOf(t),1);
     this.#recovery.delete(t);
     this.match.state.headline=repaired?`Parcela ${t.target+1}: ${def.counter}. ¡Asunto arreglado!`:def.phrase;

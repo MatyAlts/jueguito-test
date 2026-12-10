@@ -2,6 +2,8 @@
 import {characters,characterIndex} from "../../../packages/shared/src/content/characters";
 import * as T from "three";
 import type { ActorState } from "@vecinos/shared/protocol";
+import { emoteById, itemById, type Equipment } from "../../../packages/shared/src/content/wardrobe";
+import { dress } from "./wardrobe-parts";
 
 const teamColors = ["#23888b", "#e46d4f", "#8168ae", "#ebad36"];
 
@@ -28,7 +30,7 @@ function makeNameplate(name: string) {
   return { sprite, dispose() { material.dispose(); texture.dispose(); } };
 }
 
-export function createAvatar(name: string, team: number, character = 0, outfit=0, cosmetic?: string) {
+export function createAvatar(name: string, team: number, character = 0, outfit=0, cosmetic?: string, equipment: Equipment = {}) {
   const root = new T.Group();
   // Detached skeleton supplies avatar-local matrices to one instanced draw.
   const skeleton = new T.Group();
@@ -101,25 +103,14 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
       shape(head,"#687c85",0,.23,-.19,.36,.045,.16);
     }
   }
-  if(outfit===1)shape(head,"#c44242",0,.258,-.035,.39,.045,.32);
-  if(outfit===2)for(const side of [-1,1])shape(head,"#8c5a4a",side*.288,.094,-.294,.022,.1,.022);
-  if(outfit===3)for(let i=0;i<4;i++)shape(hip,"#f2d594",0,.14+i*.087,-.153,.24,.02,.08);
-  // Accesorios de la Ruleta del barrio, apoyados sobre el casco.
-  if(cosmetic==="galera"){
-    shape(head,"#26222a",0,.49,0,.42,.03,.36);shape(head,"#26222a",0,.66,0,.25,.2,.22);shape(head,"#c44242",0,.53,0,.26,.04,.23);
-  }
-  if(cosmetic==="gorra"){shape(head,"#2f6fb0",0,.5,0,.31,.1,.27);shape(head,"#24538a",0,.47,-.29,.22,.025,.17);}
-  if(cosmetic==="lentes"){
-    for(const side of [-1,1])shape(head,"#1d1f26",side*.157,.08,-.3,.12,.075,.03);
-    shape(head,"#1d1f26",0,.1,-.31,.06,.016,.016);
-  }
-  if(cosmetic==="corona"){
-    shape(head,"#f2c230",0,.5,0,.31,.05,.27);
-    for(let i=0;i<5;i++){const a=i*Math.PI*2/5;shape(head,"#f7d65a",Math.sin(a)*.25,.57,Math.cos(a)*.21,.05,.08,.05);}
-  }
-  if(cosmetic==="antenitas")for(const side of [-1,1]){
-    shape(head,"#2b2b2b",side*.11,.6,0,.018,.14,.018);shape(head,"#e8457a",side*.12,.76,0,.06,.06,.06);
-  }
+  // Lo que lleva puesto: guardarropa, los conjuntos viejos del menú (outfit 1–3) y el accesorio de la
+  // ruleta de esta partida, que manda sobre su lugar.
+  const worn: Equipment = { ...equipment };
+  if (outfit === 1) worn.cabeza ??= "vincha";
+  if (outfit === 2) worn.cara ??= "lectura";
+  if (outfit === 3) worn.cuello ??= "pijama";
+  const prize = cosmetic ? itemById(cosmetic) : undefined;
+  if (prize) worn[prize.slot] = prize.id;
   const jaw = shape(head, "#762f36", 0, -0.166, -0.258, 0.105, 0.029, 0.05);
   const limbs = [-1, 1].map(side => {
     shape(head, skin, side * 0.365, -0.015, 0.022, 0.082, 0.11, 0.062);
@@ -144,6 +135,7 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
     return { side, eye, pupil, glint, brow, arm, leg };
   });
 
+  dress({ shape, head, hip, hand: limbs[1].arm, legs: limbs.map(limb => limb.leg) }, worn);
   const geometry = new T.SphereGeometry(1, 12, 9);
   const material = new T.MeshStandardMaterial({ roughness: 0.86 });
   const body = new T.InstancedMesh(geometry, material, parts.length);
@@ -165,10 +157,34 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
   let last = Number.NaN;
   let tumble = 0;
   let action:SocialKind|undefined, actionAt=-10;
+  // Emote en curso: se ancla al reloj local para que la animación no salte con cada foto del servidor.
+  let dance="", danceStart=0, danceKey="";
   let gazeX = 0;
   let gazeY = 0;
   let mouth = 0;
   let blinkStart=-1, nextBlink=0;
+  /** Poses de cada emote (t: segundos desde que empezó; f: entrada y salida suaves, 0 a 1). */
+  function perform(id:string,t:number,f:number){
+    const right=limbs[1];
+    const mix=(node:T.Object3D,axis:"x"|"y"|"z",value:number)=>{node.rotation[axis]+=(value-node.rotation[axis])*f;};
+    if(id==="saludar"){mix(right.arm,"x",-2.7);mix(right.arm,"z",.35+.45*Math.sin(t*11));head.rotation.z+=.1*f;}
+    else if(id==="aplaudir"){for(const l of limbs){mix(l.arm,"x",-1.35);mix(l.arm,"z",-l.side*(.25+.28*Math.abs(Math.sin(t*9))));}}
+    else if(id==="festejar"){for(const l of limbs){mix(l.arm,"x",-2.8);mix(l.arm,"z",l.side*(.3+.2*Math.sin(t*10)));}hip.position.y+=Math.abs(Math.sin(t*8))*.14*f;}
+    else if(id==="pulgar"){mix(right.arm,"x",-1.55);mix(right.arm,"z",-.25);head.rotation.x-=.12*f;}
+    else if(id==="cumbia"){
+      hip.rotation.z+=Math.sin(t*6)*.16*f;hip.rotation.y+=Math.sin(t*3)*.45*f;
+      for(const l of limbs){mix(l.arm,"x",-1.05+.35*Math.sin(t*6+l.side));mix(l.arm,"z",l.side*.5);mix(l.leg,"x",.35*Math.sin(t*6+l.side*1.6));}
+    }
+    else if(id==="brindis"){mix(right.arm,"x",t<.6?-1.2:-2.5);mix(right.arm,"z",-.15);head.rotation.x-=(t>.6?.25:0)*f;}
+    else if(id==="ganador"){hip.rotation.y+=t*5*f;for(const l of limbs)mix(l.arm,"x",-2.6+.5*Math.sin(t*12+l.side));hip.position.y+=Math.abs(Math.sin(t*10))*.1*f;}
+    else if(id==="siesta"){hip.rotation.z+=1.48*f;hip.position.y-=.32*f;for(const l of limbs)l.eye.scale.y*=1-.9*f;jaw.scale.y+=.05*f*Math.abs(Math.sin(t*1.5));}
+    else if(id==="robot"){
+      const beat=Math.floor(t*4);
+      for(const l of limbs){mix(l.arm,"x",-1.57*((beat+(l.side>0?0:1))%2));mix(l.arm,"z",l.side*.08);}
+      head.rotation.y+=(beat%2?.4:-.4)*f;hip.rotation.y+=(beat%4<2?.2:-.2)*f;
+    }
+    else if(id==="mareo"){head.rotation.z+=Math.sin(t*5)*.35*f;hip.rotation.z+=Math.sin(t*3.2)*.12*f;for(const l of limbs){l.pupil.position.x+=Math.sin(t*9)*.04*f;l.pupil.position.y+=Math.cos(t*9)*.035*f;}}
+  }
   return {
     root,
     signal(kind:SocialKind,seconds:number){action=kind;actionAt=seconds;},
@@ -232,7 +248,14 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
           head.rotation.z+=.13*envelope;
         }
       }
-      plate.sprite.position.y = 2.14 - tumble * 0.89;
+      const emote=actor.emote && !down ? emoteById(actor.emote.id) : undefined;
+      if(emote && actor.emote){
+        const key=emote.id+"@"+actor.emote.at;
+        if(key!==danceKey){danceKey=key;dance=emote.id;danceStart=seconds-Math.max(0,tick-actor.emote.at)/30;}
+        const t=seconds-danceStart, fade=Math.min(1,t/.25,Math.max(0,(emote.seconds-t)/.25));
+        if(fade>0)perform(dance,t,fade);
+      } else danceKey="";
+      plate.sprite.position.y = 2.14 - tumble * 0.89 - (dance==="siesta"&&danceKey?.7:0);
       pose();
     },
     dispose() {

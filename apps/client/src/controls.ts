@@ -11,6 +11,9 @@ export class Controls {
   private cursorY = 0;
   private readonly wheel = document.getElementById("wheel")!;
   private readonly choices: HTMLElement[] = [];
+  /** Rueda de emotes de la tecla B (la dibuja emote-wheel.ts); -1 = nada elegido. */
+  private emoteChosen = -1;
+  emotes?: { open(): void; choose(index: number): void; hide(): void; readonly size: number; send(index: number): void };
   private chosen = 0;
 
   private showChoice() {
@@ -51,6 +54,9 @@ export class Controls {
       if (code === "Escape") { pause(); return; }
       this.keys.add(code);
       if (code === "Space") { event.preventDefault(); this.jump = true; }
+      if (code === "KeyB" && this.emotes) {
+        this.emoteChosen=-1; this.cursorX=0; this.cursorY=0; this.emotes.open();
+      }
       if (code === "KeyQ") {
         this.page="caras"; this.cursorX=0; this.cursorY=0; this.wheel.hidden=false;
         this.showChoice(); feedback((this.page==="caras"?expressions:calls)[this.chosen]);
@@ -59,6 +65,10 @@ export class Controls {
     window.addEventListener("keyup",event => {
       const code=settings.key(event.code);this.keys.delete(code);
       if (code==="KeyE")this.face.cross=0;
+      if (code === "KeyB" && this.emotes) {
+        if(this.enabled && this.emoteChosen>=0) this.emotes.send(this.emoteChosen);
+        this.emotes.hide(); this.emoteChosen=-1;
+      }
       if (code === "KeyQ") {
         if(!this.wheel.hidden&&this.enabled&&this.page==="barrio")signal(socialKinds[this.chosen]);
         this.wheel.hidden=true;
@@ -67,9 +77,17 @@ export class Controls {
     window.addEventListener("blur",() => this.clear());
     window.addEventListener("mousemove",event => {
       if (!this.enabled) return;
-      if (!document.pointerLockElement && !this.keys.has("KeyQ") && !this.keys.has("KeyE")
+      if (!document.pointerLockElement && !this.keys.has("KeyQ") && !this.keys.has("KeyE") && !this.keys.has("KeyB")
         && (event.target !== canvas || event.buttons === 0)) return;
-      if (this.keys.has("KeyQ")) {
+      if (this.keys.has("KeyB") && this.emotes) {
+        // Mientras se elige un emote la cámara no gira: el mouse apunta una porción de la rueda.
+        this.cursorX=limit(this.cursorX+event.movementX,-80,80);
+        this.cursorY=limit(this.cursorY+event.movementY,-80,80);
+        const n=this.emotes.size;
+        const next=Math.hypot(this.cursorX,this.cursorY)>12 && n
+          ? (Math.round((Math.atan2(this.cursorY,this.cursorX)+Math.PI/2)/(2*Math.PI/n))%n+n)%n : -1;
+        if(next!==this.emoteChosen){this.emoteChosen=next;this.emotes.choose(next);}
+      } else if (this.keys.has("KeyQ")) {
         this.cursorX=limit(this.cursorX+event.movementX,-80,80);
         this.cursorY=limit(this.cursorY+event.movementY,-80,80);
         if (Math.hypot(this.cursorX,this.cursorY)>9) {
@@ -108,6 +126,7 @@ export class Controls {
 
   clear() {
     this.wheel.hidden=true;
+    this.emotes?.hide(); this.emoteChosen=-1;
     this.keys.clear(); this.charging=false; this.action="none"; this.jump=false;
     this.face.mouth=0; this.face.emotion=0;this.face.cross=0;
   }

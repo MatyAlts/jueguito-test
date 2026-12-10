@@ -1,6 +1,6 @@
 ﻿const bindings={
   KeyW:"Avanzar",KeyS:"Retroceder",KeyA:"Izquierda",KeyD:"Derecha",Space:"Saltar",
-  KeyQ:"Gestos",KeyE:"Mirada",KeyV:"Voz",KeyF:"Taser",Escape:"Pausa",
+  KeyQ:"Gestos",KeyE:"Mirada",KeyV:"Voz",KeyF:"Taser",KeyB:"Emotes",Escape:"Pausa",
 };
 export type Canonical=keyof typeof bindings;
 export interface Preferences{

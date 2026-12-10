@@ -16,8 +16,10 @@ import { PROTOCOL_VERSION, isInputIntent, type ActorState, type Snapshot } from 
 import { NeighborhoodShop } from "./shop.js";
 import { advanceNeighborhood } from "./simulation.js";
 import { applyAction, ConstructionBots } from "./construction.js";
+import { BASE_COMPLETE } from "../../../packages/shared/src/content/building.js";
+import { cleanEquipment, emoteById, type Feat } from "../../../packages/shared/src/content/wardrobe.js";
 
-interface Admission { protocol?: unknown; name?: unknown; character?:unknown; outfit?:unknown }
+interface Admission { protocol?: unknown; name?: unknown; character?:unknown; outfit?:unknown; equipment?:unknown }
 const botNames=characters.map(c=>c.name);
 
 function fields(value: unknown, keys: string[]): value is Record<string,unknown> {
@@ -53,6 +55,9 @@ export class NeighborhoodRoom extends Room {
   private readonly rematchVotes = new Set<string>();
   private bots = new ConstructionBots();
   private hostId?: string;
+  /** Logros: obras terminadas esta ronda y si ya se pagaron las fichas de la tasación. */
+  private readonly finished=new Set<number>();
+  private paid=false;
 
   async onCreate(options:{map?:unknown;mapCode?:unknown}={}): Promise<void> {
     if(options.map!==undefined && options.mapCode!==undefined)throw new ServerError(4002,"Elegí un solo origen para el barrio.");
@@ -85,6 +90,8 @@ export class NeighborhoodRoom extends Room {
       // Los vecinos humanos caminan: correr queda reservado a los residentes del barrio.
       const value = {...message, sprint: false};
       actor.acknowledged = value.sequence;
+      // Moverse, saltar o agarrar algo corta el emote.
+      if(actor.emote && (value.forward || value.strafe || value.jump || value.action!=="none")) delete actor.emote;
       actor.yaw = Math.atan2(Math.sin(value.yaw), Math.cos(value.yaw));
       if(this.physics.tick-(this.lastFace.get(actor.id)??-2)>=2) {
         actor.face=quantizeFace(value.face);
@@ -104,8 +111,18 @@ export class NeighborhoodRoom extends Room {
         client.send("notice",client.sessionId===this.hostId?"Para construir, empezá la partida arriba a la derecha":"La obra arranca cuando empiece la partida");
         return;
       }
-      const notice=applyAction(actor,value,this.physics,this.match,this.shop);
+      const notice=applyAction(actor,value,this.physics,this.match,this.shop,()=>{
+        this.feat(actor.id,{stat:"deliveries"});
+        if(this.district?.state.event?.id==="rain")this.feat(actor.id,{stat:"rain"});
+      });
       if (notice) client.send("notice",notice);
+    });
+    this.onMessage("emote",(client,value:unknown)=>{
+      const actor=this.actors.get(client.sessionId),pose=this.physics.actor(client.sessionId);
+      if(!actor || !pose || !fields(value,["id"]) || typeof value.id!=="string" || !emoteById(value.id)) return;
+      if(pose.downUntil>this.physics.tick) return;
+      // Sin cuentas no se puede saber si es suyo: el emote es solo de muestra y no da ventaja.
+      actor.emote={id:value.id,at:this.physics.tick};
     });
     this.onMessage("taser",(client,value:unknown)=>{
       const actor=this.actors.get(client.sessionId);
@@ -161,6 +178,7 @@ export class NeighborhoodRoom extends Room {
           const actors=[...this.actors.values()];
           advanceNeighborhood(actors,this.physics,this.match,this.bots,this.clockSpeed/30,this.shop,this.district);
         } else this.physics.step();
+        this.progress();
         if (this.votingDeadline && this.physics.tick >= this.votingDeadline) this.startRound();
         accrued -= 1000/30;
       }
@@ -175,7 +193,8 @@ export class NeighborhoodRoom extends Room {
     this.votingDeadline = 0;
     this.bots=new ConstructionBots(seed);
     this.shop=new NeighborhoodShop(this.match,this.physics,seed,process.env.VECINOS_TIMBA!=="off",
-      (id,text)=>this.clients.find(c=>c.sessionId===id)?.send("notice",text));
+      (id,text)=>this.clients.find(c=>c.sessionId===id)?.send("notice",text),(id,feat)=>this.feat(id,feat));
+    this.finished.clear();this.paid=false;
     this.district?.dispose();
     this.district=new NeighborhoodDistrict(this.match,this.physics,seed,this.shop,(id,text)=>this.clients.find(c=>c.sessionId===id)?.send("notice",text));
     for (const actor of [...this.actors.values()]) this.physics.removeActor(actor.id);
@@ -187,16 +206,46 @@ export class NeighborhoodRoom extends Room {
     }
   }
 
+  /** Avisa un hecho para los logros; los bots no tienen perfil. */
+  private feat(id:string,feat:Feat) {
+    if(this.actors.get(id)?.bot) return;
+    this.clients.find(client=>client.sessionId===id)?.send("feat",feat);
+  }
+  /** Obras terminadas, puestos de la tasación y fin de los emotes. */
+  private progress() {
+    const tick=this.physics.tick;
+    for(const actor of this.actors.values()){
+      const emote=actor.emote&&emoteById(actor.emote.id);
+      if(actor.emote && (!emote || tick>actor.emote.at+emote.seconds*30 || (this.physics.actor(actor.id)?.downUntil??0)>tick)) delete actor.emote;
+    }
+    if(!this.match) return;
+    for(const house of this.match.state.houses){
+      if(house.built<BASE_COMPLETE || this.finished.has(house.team)) continue;
+      this.finished.add(house.team);
+      for(const member of this.members(house.team)){
+        this.feat(member.id,{stat:"housesDone"});
+        if(this.finished.size===1)this.feat(member.id,{stat:"firstDone"});
+      }
+    }
+    if(this.match.state.phase!=="appraisal" || this.paid) return;
+    this.paid=true;
+    const houses=this.match.state.houses,winner=this.match.state.winner;
+    for(const actor of this.actors.values()){
+      const own=houses[actor.team];
+      const place=actor.team===winner?1:1+houses.filter(h=>h.team!==own.team && (h.team===winner || h.score>own.score)).length;
+      this.feat(actor.id,{place,of:houses.length});
+    }
+  }
   private spawn(team:number,index:number) {
     return this.physics.layout.spawn(team,index);
   }
   private members(team:number) {
     return [...this.actors.values()].filter(actor=>actor.team===team);
   }
-  private add(id:string,name:string,team:number,bot:boolean,character=0,outfit=0) {
+  private add(id:string,name:string,team:number,bot:boolean,character=0,outfit=0,equipment={}) {
     const position=this.spawn(team,this.members(team).length);
     this.physics.addActor(id,position,!bot);
-    this.actors.set(id,{id,name,team,bot,character,outfit,position,velocity:{x:0,y:0,z:0},yaw:0,
+    this.actors.set(id,{id,name,team,bot,character,outfit,equipment,position,velocity:{x:0,y:0,z:0},yaw:0,
       face:{gazeX:0,gazeY:0,mouth:0,emotion:0},acknowledged:-1,downUntil:0});
   }
   private fillBots() {
@@ -229,7 +278,8 @@ export class NeighborhoodRoom extends Room {
     }
     this.hostId??=client.sessionId;
     this.add(client.sessionId,neighborName(options.name),team,false,characterIndex(options.character),
-      typeof options.outfit==="number" && Number.isInteger(options.outfit) && options.outfit>=0 && options.outfit<=3 ? options.outfit:0);
+      typeof options.outfit==="number" && Number.isInteger(options.outfit) && options.outfit>=0 && options.outfit<=3 ? options.outfit:0,
+      cleanEquipment(options.equipment));
   }
 
   onDrop(client:Client) {
