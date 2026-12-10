@@ -62,7 +62,7 @@ export class BotErrands {
 }
 
 export function errandRoute(from:Vec3,end:Vec3,inside:boolean):Vec3[] {
-  const inShop=Math.abs(from.x)<5.3 && from.z<2.7 && from.z>-5;
+  const inShop=Math.abs(from.x)<5.3 && from.z<2.7 && from.z>-8;
   if(inside && inShop) return [end];
   const side=Math.sign(from.x)||1;
   const entrance={x:-.7,y:0,z:3.8};

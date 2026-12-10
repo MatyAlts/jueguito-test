@@ -32,20 +32,20 @@ const byCost=(ids:readonly string[])=>goods.filter(g=>ids.includes(g.id)).sort((
  */
 export const SHOP_SECTIONS:readonly {id:string;name:string;hint:string;where:string;arrow:string;color:string;facing:Facing;items:readonly Good[]|null;slot:(i:number)=>{x:number;z:number}}[]=[
   {id:"casa",name:"Cuidá tu casa",hint:"Defensas",where:"Pared izquierda",arrow:"←",color:"#2f7a53",facing:"+x",
-    items:byCost(DEFENSES.map(d=>d.id)),slot:i=>({x:-4.95,z:.9-i*.8})},
+    items:byCost(DEFENSES.map(d=>d.id)),slot:i=>({x:-4.95,z:1.2-i*1.2})},
   {id:"obra",name:"Servicios y obra",hint:"Sabotajes · luz, agua, obra",where:"Isla, lado de atrás",arrow:"↑",color:"#c87847",facing:"-z",
-    items:byCost(["cement","tool","water","sprinkler","power"]),slot:i=>({x:2.2-i*1.1,z:-2.15})},
+    items:byCost(["cement","tool","water","sprinkler","power"]),slot:i=>({x:2.5-i*1.25,z:-3.65})},
   {id:"mugre",name:"Mugre y desorden",hint:"Sabotajes · ensuciar",where:"Isla, lado de adelante",arrow:"↑",color:"#9c3524",facing:"+z",
-    items:byCost(["banana","theft","trash","paint","barricade"]),slot:i=>({x:-2.2+i*1.1,z:-1.65})},
+    items:byCost(["banana","theft","trash","paint","barricade"]),slot:i=>({x:-2.5+i*1.25,z:-3.15})},
   {id:"bromas",name:"Bromas pesadas",hint:"Sabotajes · molestar",where:"Fondo",arrow:"↑",color:"#b54b8a",facing:"+z",
-    items:byCost(["letter","helium","sign","pizza","goose","report","bang","gnome"]),slot:i=>({x:-3.5+i,z:-4.55})},
+    items:byCost(["letter","helium","sign","pizza","goose","report","bang","gnome"]),slot:i=>({x:-3.85+i*1.1,z:-7.55})},
   {id:"herr",name:"Herramientas",hint:"Para trabajar más rápido",where:"Pared derecha, adelante",arrow:"→",color:"#2d6f9e",facing:"-x",
-    items:byCost(TOOLS.map(t=>t.id)),slot:i=>({x:4.95,z:-.5+i*.85})},
+    items:byCost(TOOLS.map(t=>t.id)),slot:i=>({x:4.95,z:-.6+i*1.2})},
   {id:"timba",name:"La Timba",hint:"De noche · $"+stake,where:"Rincón del fondo, a la derecha",arrow:"↗",color:"#6d3f6b",facing:"-x",
-    items:null,slot:i=>({x:4.85,z:-3.9+i})},
+    items:null,slot:i=>({x:4.85,z:-6.6+i*1.4})},
 ];
-/** La caja, a la izquierda de la puerta: se paga al salir sin cruzar el súper. */
-export const checkout={x:-2.8,z:1.65} as const;
+/** La caja, al centro entre la puerta y la isla (pedido del usuario al agrandar el súper en ODD-06). */
+export const checkout={x:0,z:-.2} as const;
 export const stations:Station[]=[
   ...SHOP_SECTIONS.flatMap(section=>(section.items??[]).map((item,i):Station=>({
     id:"shelf-"+item.id,sku:item.id,label:item.name,kind:"shelf",...section.slot(i),section:section.id,facing:section.facing,
@@ -68,7 +68,7 @@ export function aimAt(p:Vec3,yaw:number,x:number,z:number) {
   return distance<1.05?distance:Infinity;
 }
 export function nearestStation(p:Vec3,yaw:number):Station|undefined {
-  if(p.y>2 || p.x< -5.6 || p.x>5.6 || p.z< -5.1 || p.z>2.8) return;
+  if(p.y>2 || p.x< -5.6 || p.x>5.6 || p.z< -8.1 || p.z>2.8) return;
   let nearest:Station|undefined,best=Infinity;
   for(const station of stations) {
     const distance=aimAt(p,yaw,station.x,station.z);

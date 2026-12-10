@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta ODD-06 · Súper de Don Tito más grande</title>
+<style>
+@import url("../../../design-system/tokens.css");
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;font:var(--text-md)/1.4 var(--font-body);color:var(--ink);background:#c9b48a}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.1}
+.states{position:sticky;z-index:10;top:8px;margin:8px auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:max-content;max-width:96vw;background:#111a;border-radius:99px;padding:5px 8px}
+.states a{color:#fff;font-size:12px;text-decoration:none;padding:3px 10px;border-radius:99px}
+.states a[aria-current=true]{background:#fff;color:#111}
+main{max-width:1380px;margin:0 auto;padding:var(--space-4) var(--space-3) var(--space-6)}
+header.title{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);align-items:baseline;margin:var(--space-3) 0 var(--space-4)}
+header.title p{margin:0;color:var(--ink-soft);font-size:var(--text-sm)}
+.panel{background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4)}
+.panel h2{font-size:var(--text-lg);margin-bottom:var(--space-2)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);align-items:start}
+@media (max-width:900px){.compare{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto}
+ul{margin:var(--space-2) 0 0;padding-left:18px;font-size:var(--text-sm)}
+table{width:100%;border-collapse:collapse;font-size:var(--text-sm);margin-top:var(--space-3)}
+th,td{border-bottom:1px solid var(--line-soft);padding:5px 4px;text-align:left}
+td:nth-child(2),td:nth-child(3){font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:var(--text-xs);color:var(--ink-soft);margin-top:var(--space-2)}
+</style>
+</head>
+<body>
+<nav class="states" aria-label="Estados de la maqueta">
+  <a href="#planos">Hoy y propuesta · plano</a>
+  <a href="#entrada">Propuesta · vista desde la puerta</a>
+</nav>
+<main>
+  <header class="title">
+    <h1>Súper de Don Tito más grande</h1>
+    <p>Revisión de la maqueta ODD-05 (aprobada) · design system 1 · esquema: en el juego se usan los modelos 3D</p>
+  </header>
+  <section id="v-planos">
+    <div class="compare">
+      <div class="panel"><h2>Hoy (ODD-05): 11 × 7,5 m</h2><div id="plan-old"></div></div>
+      <div class="panel"><h2>Propuesta: 11 × 10,5 m, crece hacia el fondo</h2><div id="plan-new"></div></div>
+    </div>
+    <div class="panel" style="margin-top:var(--space-4)">
+      <h2>Qué cambia</h2>
+      <ul>
+        <li>El local crece 3 m hacia atrás. Más ancho no se puede: las calles laterales pasan a 7 m del centro.</li>
+        <li>Se mantienen las mismas secciones, colores, carteles y entrada. Solo se separa todo.</li>
+        <li>Los productos quedan a 1,1–1,4 m entre sí, y los carteles de precio son un poco más angostos (0,82 m), así que ya no se tocan.</li>
+        <li>La isla baja se corre al medio del local nuevo, y el pasillo del fondo pasa de 1,9 a 3,4 m.</li>
+        <li>La Timba ocupa todo el rincón del fondo a la derecha, con más aire entre mesas.</li>
+        <li>La caja pasa al centro, entre la entrada y la isla, con Don Tito mirando a la puerta.</li>
+      </ul>
+      <table>
+        <thead><tr><th></th><th>Hoy</th><th>Propuesta</th></tr></thead>
+        <tbody>
+          <tr><td>Interior</td><td>11 × 7,5 m</td><td>11 × 10,5 m</td></tr>
+          <tr><td>Entre productos (pared izquierda)</td><td>0,80 m</td><td>1,20 m</td></tr>
+          <tr><td>Entre productos (isla)</td><td>1,10 m</td><td>1,25 m</td></tr>
+          <tr><td>Entre productos (fondo)</td><td>1,00 m</td><td>1,10 m</td></tr>
+          <tr><td>Entre mesas de la Timba</td><td>1,00 m</td><td>1,40 m</td></tr>
+          <tr><td>Pasillo del fondo</td><td>1,90 m</td><td>3,40 m</td></tr>
+          <tr><td>De la puerta a la caja</td><td>caja al costado</td><td>2,40 m (caja al centro)</td></tr>
+          <tr><td>De la caja a la isla</td><td>—</td><td>2,40 m</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Las ruletas y el pizarrón «¿Qué buscás?» de la vereda no cambian.</p>
+    </div>
+  </section>
+  <section id="v-entrada" class="panel" hidden>
+    <h2>Lo que ves al entrar (cámara a 1,6 m, en la puerta)</h2>
+    <div id="view-door"></div>
+    <p class="note">El fondo queda más lejos y los carteles colgados se leen escalonados: adelante la isla y atrás «Bromas pesadas».</p>
+  </section>
+</main>
+<script src="../../../design-system/brand.js"></script>
+<script>
+const sections = {
+  casa: { name: "Cuidá tu casa", color: "#2f7a53" }, obra: { name: "Servicios y obra", color: "#c87847" },
+  mugre: { name: "Mugre y desorden", color: "#9c3524" }, bromas: { name: "Bromas pesadas", color: "#b54b8a" },
+  herr: { name: "Herramientas", color: "#2d6f9e" }, timba: { name: "La Timba", color: "#6d3f6b" },
+};
+const prices = { casa: [12, 15, 18, 19, 22, 26, 28], obra: [12, 14, 15, 17, 18], mugre: [8, 9, 12, 16, 16], bromas: [10, 10, 13, 18, 20, 20, 20, 22], herr: [12, 14, 22], timba: [5, 5, 5] };
+// Las dos disposiciones: hoy (ODD-05) y la propuesta, en metros, relativas al centro del súper (+z = calle).
+const layouts = {
+  old: { back: -5, sign: .96, cash: { x: -2.8, z: 1.65 }, slots: {
+      casa: i => ({ x: -4.95, z: .9 - i * .8, face: "+x" }), obra: i => ({ x: 2.2 - i * 1.1, z: -2.15, face: "-z" }),
+      mugre: i => ({ x: -2.2 + i * 1.1, z: -1.65, face: "+z" }), bromas: i => ({ x: -3.5 + i, z: -4.55, face: "+z" }),
+      herr: i => ({ x: 4.95, z: -.5 + i * .85, face: "-x" }), timba: i => ({ x: 4.85, z: -3.9 + i, face: "-x" }) },
+    island: [-2.75, 2.75, -2.45, -1.35] },
+  new: { back: -8, sign: .82, cash: { x: 0, z: -.2 }, slots: {
+      casa: i => ({ x: -4.95, z: 1.2 - i * 1.2, face: "+x" }), obra: i => ({ x: 2.5 - i * 1.25, z: -3.65, face: "-z" }),
+      mugre: i => ({ x: -2.5 + i * 1.25, z: -3.15, face: "+z" }), bromas: i => ({ x: -3.85 + i * 1.1, z: -7.55, face: "+z" }),
+      herr: i => ({ x: 4.95, z: -.6 + i * 1.2, face: "-x" }), timba: i => ({ x: 4.85, z: -6.6 + i * 1.4, face: "-x" }) },
+    island: [-3.1, 3.1, -3.95, -2.85] },
+};
+const S = 52, X0 = 5.75, el = (tag, attrs, text) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+function plan(L) {
+  const top = L.back - .25, depth = 2.85 - top, px = x => (x + X0) * S, pz = z => (z - top) * S;
+  const svg = el("svg", { viewBox: `-10 -10 ${11.5 * S + 20} ${depth * S + 50}`, role: "img" });
+  svg.append(el("rect", { x: px(-5.6), y: pz(L.back), width: 11.2 * S, height: (2.6 - L.back) * S, fill: "#e8d6ad" }));
+  for (const [x1, z1, x2, z2] of [[-5.75, L.back, 5.75, L.back], [-5.6, L.back, -5.6, 2.6], [5.6, L.back, 5.6, 2.6], [-5.6, 2.6, -1.3, 2.6], [1.3, 2.6, 5.6, 2.6]])
+    svg.append(el("line", { x1: px(x1), y1: pz(z1), x2: px(x2), y2: pz(z2), stroke: "#204640", "stroke-width": 8, "stroke-linecap": "square" }));
+  const [ix1, ix2, iz1, iz2] = L.island;
+  svg.append(el("rect", { x: px(ix1), y: pz(iz1), width: (ix2 - ix1) * S, height: (iz2 - iz1) * S, rx: 6, fill: "#ab7751", stroke: "#6b4a31", "stroke-width": 2 }));
+  for (const id in L.slots) prices[id].forEach((price, i) => {
+    const s = L.slots[id](i), vertical = s.face === "+x" || s.face === "-x";
+    if (id === "timba") svg.append(el("rect", { x: px(s.x) - .3 * S, y: pz(s.z) - .27 * S, width: .6 * S, height: .54 * S, rx: 4, fill: "#744c4b" }));
+    // Producto y cartel de precio del lado del pasillo.
+    const w = (vertical ? .45 : .6) * S, h = (vertical ? .6 : .45) * S;
+    svg.append(el("rect", { x: px(s.x) - w / 2, y: pz(s.z) - h / 2, width: w, height: h, rx: 5, fill: sections[id].color }));
+    const n = { "+x": [1, 0], "-x": [-1, 0], "+z": [0, 1], "-z": [0, -1] }[s.face], sw = L.sign * S;
+    svg.append(el("rect", { x: px(s.x + n[0] * .32) - (vertical ? 3 : sw / 2), y: pz(s.z + n[1] * .32) - (vertical ? sw / 2 : 3), width: vertical ? 6 : sw, height: vertical ? sw : 6, fill: "#fff3cb", stroke: "#204640", "stroke-width": 1.5 }));
+    svg.append(el("text", { x: px(s.x), y: pz(s.z) + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 900, fill: "#fff", "font-family": "Georgia" }, "$" + price));
+  });
+  svg.append(el("rect", { x: px(L.cash.x - .55), y: pz(L.cash.z - .3), width: 1.1 * S, height: .65 * S, rx: 6, fill: "#e6c19a", stroke: "#bf7956", "stroke-width": 3 }));
+  svg.append(el("text", { x: px(L.cash.x), y: pz(L.cash.z) + 7, "text-anchor": "middle", "font-size": 12, "font-weight": 900 }, "CAJA"));
+  svg.append(el("text", { x: px(0), y: pz(2.6) + 30, "text-anchor": "middle", "font-size": 14, "font-weight": 800 }, "Entrada"));
+  return svg;
+}
+// Vista desde la puerta de la propuesta (perspectiva de un punto, ojo a 1,6 m).
+function door(L) {
+  const Wv = 1000, Hv = 560, f = 450, cx = Wv / 2, cy = Hv * .44, eyeZ = 3.4, eyeY = 1.6;
+  const P = (x, y, z) => { const d = eyeZ - z; return [cx + x / d * f, cy - (y - eyeY) / d * f]; };
+  const svg = el("svg", { viewBox: `0 0 ${Wv} ${Hv}`, role: "img" });
+  const poly = (pts, fill, extra = {}) => svg.append(el("polygon", { points: pts.map(p => p.join(",")).join(" "), fill, ...extra }));
+  const B = L.back;
+  poly([P(-5.6, 0, 2.6), P(5.6, 0, 2.6), P(5.6, 0, B), P(-5.6, 0, B)], "#e8d6ad");
+  poly([P(-5.6, 0, B), P(5.6, 0, B), P(5.6, 4, B), P(-5.6, 4, B)], "#f4bc70");
+  poly([P(-5.6, 0, 2.6), P(-5.6, 0, B), P(-5.6, 4, B), P(-5.6, 4, 2.6)], "#e9ad62");
+  poly([P(5.6, 0, 2.6), P(5.6, 0, B), P(5.6, 4, B), P(5.6, 4, 2.6)], "#e9ad62");
+  poly([P(-5.6, 4, 2.6), P(5.6, 4, 2.6), P(5.6, 4, B), P(-5.6, 4, B)], "#965a3d");
+  const box = (x1, x2, y1, y2, z1, z2, fill, top = "#c79a6d") => { poly([P(x1, y2, z2), P(x2, y2, z2), P(x2, y2, z1), P(x1, y2, z1)], top); poly([P(x1, y1, z2), P(x2, y1, z2), P(x2, y2, z2), P(x1, y2, z2)], fill, { stroke: "#0003" }); };
+  box(-4.3, 4.3, 0, 1.6, B, B + .75, "#ab7751");
+  prices.bromas.forEach((_, i) => { const s = L.slots.bromas(i), [a, b] = [P(s.x - .25, .9, s.z + .25), P(s.x + .25, 1.3, s.z + .25)]; svg.append(el("rect", { x: a[0], y: b[1], width: b[0] - a[0], height: a[1] - b[1], rx: 3, fill: sections.bromas.color })); });
+  const [ix1, ix2, iz1, iz2] = L.island;
+  box(ix1, ix2, 0, 1.1, iz1, iz2, "#ab7751");
+  prices.mugre.forEach((_, i) => { const s = L.slots.mugre(i), [a, b] = [P(s.x - .28, .62, iz2), P(s.x + .28, 1.02, iz2)]; svg.append(el("rect", { x: a[0], y: b[1], width: b[0] - a[0], height: a[1] - b[1], rx: 4, fill: sections.mugre.color })); });
+  const side = (x, id) => prices[id].forEach((_, i) => { const s = L.slots[id](i), d = x < 0 ? .02 : -.02; poly([P(x + d, .9, s.z - .22), P(x + d, .9, s.z + .22), P(x + d, 1.32, s.z + .22), P(x + d, 1.32, s.z - .22)], sections[id].color); });
+  poly([P(-5.2, 0, -6.3), P(-5.2, 0, 1.6), P(-5.2, 1.6, 1.6), P(-5.2, 1.6, -6.3)], "#ab7751"); side(-5.18, "casa");
+  poly([P(5.2, 0, -1), P(5.2, 0, 2.2), P(5.2, 1.6, 2.2), P(5.2, 1.6, -1)], "#ab7751"); side(5.18, "herr");
+  prices.timba.forEach((_, i) => { const s = L.slots.timba(i); box(4.55, 5.15, 0, .9, s.z - .25, s.z + .25, "#744c4b", "#e8b351"); });
+  const hang = (id, x, y, z, w) => { const [a, b] = [P(x - w / 2, y, z), P(x + w / 2, y + .4, z)]; svg.append(el("rect", { x: a[0], y: b[1], width: b[0] - a[0], height: a[1] - b[1], rx: 6, fill: sections[id].color, stroke: "#fff", "stroke-width": 3 }));
+    svg.append(el("text", { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 + 5, "text-anchor": "middle", "font-size": Math.max(11, (b[0] - a[0]) / sections[id].name.length * 1.5), "font-weight": 800, fill: "#fff" }, sections[id].name)); };
+  box(-.55, .55, 0, 1.0, -.5, .1, "#bf7956", "#e6c19a");
+  hang("bromas", 0, 3.35, -7.5, 3.2); hang("obra", -1.6, 2.15, -3.9, 2.2); hang("mugre", 1.9, 2.25, -2.9, 1.9);
+  hang("casa", -4.1, 2.5, -2.4, 1.8); hang("timba", 4.6, 3.3, -5.2, 1.5); hang("herr", 3.9, 2.0, .6, 1.4);
+  return svg;
+}
+document.getElementById("plan-old").append(plan(layouts.old));
+document.getElementById("plan-new").append(plan(layouts.new));
+document.getElementById("view-door").append(door(layouts.new));
+function show() {
+  const id = (location.hash || "#planos").slice(1);
+  document.getElementById("v-planos").hidden = id !== "planos"; document.getElementById("v-entrada").hidden = id !== "entrada";
+  for (const a of document.querySelectorAll(".states a")) a.setAttribute("aria-current", String(a.hash === "#" + id));
+}
+addEventListener("hashchange", show); show();
+</script>
+</body>
+</html>

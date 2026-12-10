@@ -13,19 +13,14 @@ import { createItemCard } from "./item-card";
 import { priceSign } from "./price-sign";
 
 
-function sign(text:string, width:number, height:number) {
-  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=96;
-  const ctx=canvas.getContext("2d")!;
-  ctx.fillStyle="#255247";ctx.fillRect(0,0,512,96);
-  ctx.fillStyle="#fff1c4";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 62px system-ui";
-  ctx.fillText(text,256,47,480);
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-  const mesh=new T.Sprite(new T.SpriteMaterial({map:texture}));
-  mesh.scale.set(width,height,1);return mesh;
-}
 
-/** Cartel colgado de una sección: fondo de color, borde blanco y nombre; se lee de los dos lados. */
+/** Cartel colgado de una sección: fondo de color, borde blanco y nombre; se lee derecho de los dos lados. */
 function sectionSign(text:string,color:string,width:number,height:number) {
+  const front=signFace(text,color,width,height), back=signFace(text,color,width,height);
+  back.rotation.y=Math.PI;
+  const group=new T.Group();group.add(front,back);return group;
+}
+function signFace(text:string,color:string,width:number,height:number) {
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=Math.round(512*height/width);
   const ctx=canvas.getContext("2d")!;
   ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -33,7 +28,7 @@ function sectionSign(text:string,color:string,width:number,height:number) {
   ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
   ctx.font="800 "+Math.round(canvas.height*.52)+"px system-ui";ctx.fillText(text,256,canvas.height/2+2,470);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-  return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));
+  return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture}));
 }
 
 /** Pizarrón de la vereda con cada sección: flecha, dónde queda, para qué es y el rango de precios. */
@@ -73,8 +68,8 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));
     mesh.position.set(x,y,z);fixtures.add(mesh);return mesh;
   }
-  const roof=new T.Mesh(new T.BoxGeometry(11.5,.28,8),new T.MeshStandardMaterial({color:0x965a3d,transparent:true}));
-  roof.position.set(0,3.97,-1.25);interior.add(roof);
+  const roof=new T.Mesh(new T.BoxGeometry(11.5,.28,11),new T.MeshStandardMaterial({color:0x965a3d,transparent:true}));
+  roof.position.set(0,3.97,-2.75);interior.add(roof);
   let checkout={x:0,z:0};
   // Hacia dónde mira cada góndola: el cartel de precio queda del lado del pasillo.
   const normal={"+x":[1,0],"-x":[-1,0],"+z":[0,1],"-z":[0,-1]} as const;
@@ -90,14 +85,16 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
       const item=table(station.sku);item.position.set(x,.72,z);item.scale.setScalar(.8);item.rotation.y=Math.atan2(nx,nz);
       interior.add(item);
       const info=itemInfo(station.sku)!;
-      const sign=priceSign(.96,.42);sign.draw(info.name,"$"+info.price);
+      // Carteles de 0,82 m: con productos a 1,1–1,4 m entre sí ya no se tocan.
+      const sign=priceSign(.82,.38);sign.draw(info.name,"$"+info.price);
       sign.mesh.position.set(x+nx*.29,.55,z+nz*.29);sign.mesh.rotation.y=Math.atan2(nx,nz);interior.add(sign.mesh);
       goods.set(station.sku,{item,sign,lift:0});
     } else if(station.kind==="cash") {
       checkout={x,z};
       box(.98,.79,.59,0xbf7956,x,.55,z);box(1.08,.12,.68,0xe6c19a,x,1,z);
       box(.42,.18,.29,0x647870,x,1.14,z);box(.31,.24,.1,0x417161,x,1.27,z-.09);
-      const label=sign("Caja de Tito",1.5,.29);label.position.set(x,2.47,z);interior.add(label);
+      // Cartel en el frente del mostrador: colgado arriba tapaba los carteles del fondo vistos desde la puerta.
+      const label=sectionSign("Caja de Tito","#255247",.9,.24);label.position.set(x,.68,z+.31);interior.add(label);
     } else {
       box(.58,.67,.5,0x744c4b,x,.47,z);box(.63,.12,.55,0xe8b351,x,.87,z);
       const bet=BETS.find(b=>b.id===station.sku)!;
@@ -109,19 +106,19 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
     }
   }
   // Muebles de cada sección: respaldos contra las paredes, la isla baja del medio y franjas en el piso.
-  box(.12,1.7,6.0,0x8d6141,-5.3,.85,-1.1);
-  box(8.2,1.7,.12,0x8d6141,0,.85,-4.9);
-  box(.12,1.7,2.5,0x8d6141,5.3,.85,.35);
-  box(5.5,.6,1.0,0x9b6a47,0,.3,-1.9);
+  box(.12,1.7,7.8,0x8d6141,-5.3,.85,-2.4);
+  box(8.6,1.7,.12,0x8d6141,0,.85,-7.9);
+  box(.12,1.7,3.0,0x8d6141,5.3,.85,.6);
+  box(6.2,.6,1.1,0x9b6a47,0,.3,-3.4);
   // Franjas opacas (color de la sección mezclado con el piso): así se juntan con el resto de los muebles.
   const floor=new T.Color(0xd4c5a7);
   const stripe=(id:string,x:number,z:number,w:number,d:number)=>
     box(w,.01,d,floor.clone().lerp(new T.Color(SHOP_SECTIONS.find(s=>s.id===id)!.color),.42).getHex(),x,.145,z);
-  stripe("casa",-4.25,-1.5,.7,5.6);stripe("bromas",0,-4.03,8,.45);stripe("obra",0,-2.58,5.5,.35);
-  stripe("mugre",0,-1.08,5.5,.35);stripe("herr",4.3,.33,.6,2.55);stripe("timba",4.3,-2.9,.7,3);
+  stripe("casa",-4.25,-2.4,.7,7.8);stripe("bromas",0,-7.03,8.6,.45);stripe("obra",0,-4.1,6.2,.35);
+  stripe("mugre",0,-2.68,6.2,.35);stripe("herr",4.3,.6,.6,3.0);stripe("timba",4.3,-5.2,.7,3.6);
   // Carteles colgados a la vista desde la puerta, con el color de cada sección (los dos lados se leen).
-  for(const [id,x,y,z,w] of [["bromas",0,3.55,-4.5,3.2],["obra",-1.5,2.65,-2.6,2.2],["mugre",1.9,2.45,-1.2,1.9],
-    ["casa",-4.1,2.7,-3,1.8],["timba",4.6,3.5,-3.6,1.5],["herr",3.9,2.2,-.9,1.4]] as const){
+  for(const [id,x,y,z,w] of [["bromas",0,3.55,-7.5,3.2],["obra",-1.6,2.35,-3.9,2.2],["mugre",1.9,2.45,-2.9,1.9],
+    ["casa",-4.1,2.7,-2.4,1.8],["timba",4.6,3.5,-5.2,1.5],["herr",3.9,2.2,.6,1.4]] as const){
     const section=SHOP_SECTIONS.find(s=>s.id===id)!;
     const hanging=sectionSign(section.name,section.color,w,.4);hanging.position.set(x,y,z);interior.add(hanging);
     for(const side of [-1,1])box(.02,3.83-y-.2,.02,0x333333,x+side*w*.3,(3.83+y+.2)/2,z);
@@ -147,7 +144,7 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
   function frame(snapshot:Snapshot,local:ActorState,now:number,dt:number) {
     placeLayer(interior,layout().shop);
     const pos=layout().localShop(local.position);
-    const inside=Math.abs(pos.x)<5.55 && pos.z<2.6 && pos.z> -5.1;
+    const inside=Math.abs(pos.x)<5.55 && pos.z<2.6 && pos.z> -8.1;
     const mat=roof.material;
     mat.opacity=T.MathUtils.lerp(mat.opacity,inside?.10:1,1-Math.exp(-dt*8));
     mat.depthWrite=!inside;

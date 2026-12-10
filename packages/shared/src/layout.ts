@@ -52,7 +52,8 @@ export class NeighborhoodLayout {
     }
     this.custom=modified || Boolean(map && JSON.stringify(map.pieces)!==JSON.stringify(official.pieces));
     for(const s of neighborhoodSolids){
-      const insideShop=Math.abs(s.x)<6 && Math.abs(s.z)<6 && s.width<20;
+      // Paredes del súper: se mueven con la pieza del súper (llega hasta z = −8).
+      const insideShop=Math.abs(s.x)<6 && s.z>-9 && s.z<6 && s.width<20;
       this.solids.push(insideShop?this.solid(this.shop,s):s);
     }
     this.solids.push(...streetSolids);

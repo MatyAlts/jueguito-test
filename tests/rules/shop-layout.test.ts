@@ -29,16 +29,25 @@ describe("Tito's shop, sorted by section", () => {
     }
   });
 
-  it("keeps aisles of at least 1.7 m and the entrance free", () => {
+  it("keeps aisles of at least 1.7 m, products apart and the entrance free", () => {
+    // ODD-06: el súper creció; ningún producto queda a menos de 1,1 m del vecino de góndola.
+    for (const section of SHOP_SECTIONS) {
+      const spots = stations.filter(s => s.section === section.id);
+      for (let i = 1; i < spots.length; i++) expect(Math.hypot(spots[i].x - spots[i - 1].x, spots[i].z - spots[i - 1].z), section.id).toBeGreaterThanOrEqual(1.099);
+    }
     const at = (id: string) => stations.filter(s => s.section === id);
     const island = [...at("obra"), ...at("mugre")];
     // Fondo ↔ isla, isla ↔ paredes laterales (bordes de las góndolas de .48 m).
-    expect(Math.min(...island.map(s => s.z)) - .24 - (Math.max(...at("bromas").map(s => s.z)) + .24)).toBeGreaterThanOrEqual(1.7);
-    expect(Math.min(...island.map(s => s.x)) - .35 - (Math.max(...at("casa").map(s => s.x)) + .24)).toBeGreaterThanOrEqual(1.7);
-    expect(Math.min(...at("timba").map(s => s.x)) - .3 - (Math.max(...island.map(s => s.x)) + .35)).toBeGreaterThanOrEqual(1.7);
+    expect(Math.min(...island.map(s => s.z)) - .24 - (Math.max(...at("bromas").map(s => s.z)) + .24)).toBeGreaterThanOrEqual(1.699);
+    expect(Math.min(...island.map(s => s.x)) - .35 - (Math.max(...at("casa").map(s => s.x)) + .24)).toBeGreaterThanOrEqual(1.699);
+    expect(Math.min(...at("timba").map(s => s.x)) - .3 - (Math.max(...island.map(s => s.x)) + .35)).toBeGreaterThanOrEqual(1.699);
     // Sin poste en la puerta: nada sólido entre la entrada y la isla.
     expect(neighborhoodSolids.some(s => s.y > 0 && Math.abs(s.x) < 1.3 && s.z > -1 && s.z < 2.4 && s.height < 3)).toBe(false);
-    expect(checkout.x).toBeLessThan(-1.3);
+    // ODD-06: la caja va al centro, entre la puerta (z = 2,5) y la isla, con lugar para pasar de los dos lados.
+    expect(checkout.x).toBe(0);
+    const islandFront = Math.max(...island.map(s => s.z)) + .24;
+    expect(2.5 - (checkout.z + .3)).toBeGreaterThanOrEqual(2);
+    expect(checkout.z - .3 - islandFront).toBeGreaterThanOrEqual(2);
   });
 });
 

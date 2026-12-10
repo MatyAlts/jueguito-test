@@ -167,20 +167,20 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
   function perform(id:string,t:number,f:number){
     const right=limbs[1];
     const mix=(node:T.Object3D,axis:"x"|"y"|"z",value:number)=>{node.rotation[axis]+=(value-node.rotation[axis])*f;};
-    if(id==="saludar"){mix(right.arm,"x",-2.7);mix(right.arm,"z",.35+.45*Math.sin(t*11));head.rotation.z+=.1*f;}
-    else if(id==="aplaudir"){for(const l of limbs){mix(l.arm,"x",-1.35);mix(l.arm,"z",-l.side*(.25+.28*Math.abs(Math.sin(t*9))));}}
-    else if(id==="festejar"){for(const l of limbs){mix(l.arm,"x",-2.8);mix(l.arm,"z",l.side*(.3+.2*Math.sin(t*10)));}hip.position.y+=Math.abs(Math.sin(t*8))*.14*f;}
-    else if(id==="pulgar"){mix(right.arm,"x",-1.55);mix(right.arm,"z",-.25);head.rotation.x-=.12*f;}
+    if(id==="saludar"){mix(right.arm,"x",2.7);mix(right.arm,"z",.35+.45*Math.sin(t*11));head.rotation.z+=.1*f;}
+    else if(id==="aplaudir"){for(const l of limbs){mix(l.arm,"x",1.35);mix(l.arm,"z",-l.side*(.25+.28*Math.abs(Math.sin(t*9))));}}
+    else if(id==="festejar"){for(const l of limbs){mix(l.arm,"x",2.8);mix(l.arm,"z",l.side*(.3+.2*Math.sin(t*10)));}hip.position.y+=Math.abs(Math.sin(t*8))*.14*f;}
+    else if(id==="pulgar"){mix(right.arm,"x",1.55);mix(right.arm,"z",-.25);head.rotation.x-=.12*f;}
     else if(id==="cumbia"){
       hip.rotation.z+=Math.sin(t*6)*.16*f;hip.rotation.y+=Math.sin(t*3)*.45*f;
-      for(const l of limbs){mix(l.arm,"x",-1.05+.35*Math.sin(t*6+l.side));mix(l.arm,"z",l.side*.5);mix(l.leg,"x",.35*Math.sin(t*6+l.side*1.6));}
+      for(const l of limbs){mix(l.arm,"x",1.05+.35*Math.sin(t*6+l.side));mix(l.arm,"z",l.side*.5);mix(l.leg,"x",.35*Math.sin(t*6+l.side*1.6));}
     }
-    else if(id==="brindis"){mix(right.arm,"x",t<.6?-1.2:-2.5);mix(right.arm,"z",-.15);head.rotation.x-=(t>.6?.25:0)*f;}
-    else if(id==="ganador"){hip.rotation.y+=t*5*f;for(const l of limbs)mix(l.arm,"x",-2.6+.5*Math.sin(t*12+l.side));hip.position.y+=Math.abs(Math.sin(t*10))*.1*f;}
+    else if(id==="brindis"){mix(right.arm,"x",t<.6?1.2:2.5);mix(right.arm,"z",-.15);head.rotation.x-=(t>.6?.25:0)*f;}
+    else if(id==="ganador"){hip.rotation.y+=t*5*f;for(const l of limbs)mix(l.arm,"x",2.6+.5*Math.sin(t*12+l.side));hip.position.y+=Math.abs(Math.sin(t*10))*.1*f;}
     else if(id==="siesta"){hip.rotation.z+=1.48*f;hip.position.y-=.32*f;for(const l of limbs)l.eye.scale.y*=1-.9*f;jaw.scale.y+=.05*f*Math.abs(Math.sin(t*1.5));}
     else if(id==="robot"){
       const beat=Math.floor(t*4);
-      for(const l of limbs){mix(l.arm,"x",-1.57*((beat+(l.side>0?0:1))%2));mix(l.arm,"z",l.side*.08);}
+      for(const l of limbs){mix(l.arm,"x",1.57*((beat+(l.side>0?0:1))%2));mix(l.arm,"z",l.side*.08);}
       head.rotation.y+=(beat%2?.4:-.4)*f;hip.rotation.y+=(beat%4<2?.2:-.2)*f;
     }
     else if(id==="mareo"){head.rotation.z+=Math.sin(t*5)*.35*f;hip.rotation.z+=Math.sin(t*3.2)*.12*f;for(const l of limbs){l.pupil.position.x+=Math.sin(t*9)*.04*f;l.pupil.position.y+=Math.cos(t*9)*.035*f;}}
@@ -238,13 +238,14 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
         const envelope=Math.sin(Math.PI*age/1.25), wave=Math.sin(age*(8+character*.8));
         if(action==="gesture"||action==="cry"||action==="laugh"){
           const side=character%2===0?0:1, arm=limbs[side].arm;
-          arm.rotation.x-=(.55+.15*(character%4))*envelope;
+          arm.rotation.x+=(.55+.15*(character%4))*envelope;
           arm.rotation.z+=(side===0?-1:1)*envelope*(.65+.38*Math.sin(age*(5+character)));
           hip.rotation.z+=envelope*wave*(.06+.03*(character%3));
           head.rotation.x+=action==="laugh"?wave*.15:action==="cry"?-.24*envelope:envelope*.11;
           jaw.scale.y+=envelope*(action==="cry"?.13:.09*Math.abs(wave));
         } else {
-          limbs[1].arm.rotation.x-=1.47*envelope;
+          // Señalar: el brazo va adelante (el vecino mira hacia −z).
+          limbs[1].arm.rotation.x+=1.47*envelope;
           head.rotation.z+=.13*envelope;
         }
       }
