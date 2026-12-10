@@ -427,7 +427,7 @@ function boot() {
       drawStamina(actor.downUntil<=latest.tick?prediction.stamina():{stamina:actor.stamina??movement.stamina,winded:actor.winded??false},
         keyText(settings.value.keys.ShiftLeft),now,carrying,controls.keys.has("ShiftLeft"));
       inspect(latest.phase==="appraisal",now,latest.tick,camera);
-      weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id,settings.value.calm);
+      weather(latest.phase,latest.match?.houses??[],camera,dt,latest.district?.event?.id,settings.value.calm,latest.match?.options?.sky);
       const charge=element<HTMLProgressElement>("charge");
       charge.hidden=!controls.charging || !latest.props.some(prop=>prop.holder===own.id || prop.partner===own.id);
       if (controls.charging) charge.value=Math.min(1,(now-controls.chargedAt)/1000);

@@ -46,6 +46,7 @@ export function createPopulation(scene: T.Scene, calm: () => boolean = () => fal
       avatar.root.position.copy(actor.position);
       avatar.root.rotation.y = actor.yaw;
       avatar.root.visible = actor.id !== local.id || selfie;
+      avatar.detail(Math.hypot(actor.position.x-local.position.x,actor.position.z-local.position.z)<16);
       avatar.update(actor,state.tick,seconds);
     }
     for (const [id,mesh] of loose) {

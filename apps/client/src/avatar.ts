@@ -6,6 +6,14 @@ import { emoteById, itemById, type Equipment } from "../../../packages/shared/sr
 import { dress } from "./wardrobe-parts";
 
 const teamColors = ["#23888b", "#e46d4f", "#8168ae", "#ebad36"];
+/**
+ * Piezas lisas de cerca y simples de lejos (ODD-10): la versión suave tiene más piezas y no debe
+ * cargar la placa de video con vecinos que se ven chiquitos. Se comparten entre todos los vecinos.
+ */
+const nearPiece = new T.SphereGeometry(1, 16, 11);
+const farPiece = new T.SphereGeometry(1, 9, 6);
+/** Color de ojos de cada personaje (ODD-10). */
+const irisColors = ["#6b4a2e", "#4f6b3a", "#3b2a22", "#5a6f86", "#6b4a2e", "#3b2a22", "#4a6a5a", "#5b4030"];
 
 function makeNameplate(name: string) {
   const canvas = document.createElement("canvas");
@@ -55,25 +63,36 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
   const brass = "#f5b843";
   const uniform = teamColors[team % teamColors.length] ?? teamColors[0];
   const uniformDark = "#" + new T.Color(uniform).multiplyScalar(0.75).getHexString();
-  const denimDark = "#2e4757", glove = "#a9653e";
+  const denimDark = "#2e4757";
+  // ODD-10, versión «suave»: misma caricatura, más redondeada y humana (maqueta aprobada).
+  const tone = (color: string, amount: number) => "#" + new T.Color(color).multiplyScalar(amount).getHexString();
+  const cheek = "#" + new T.Color(skin).lerp(new T.Color("#e5866d"), .55).getHexString();
+  const lip = "#" + new T.Color(skin).lerp(new T.Color("#8f3f3a"), .6).getHexString();
   const hip = joint(skeleton, 0, 0.55, 0);
-  shape(hip, denim, 0, 0, 0, 0.27, 0.19, 0.19);
-  shape(hip, denimDark, 0, -0.02, -0.17, 0.2, 0.05, 0.03);
+  shape(hip, denim, 0, -0.01, 0, 0.25, 0.16, 0.18);
+  shape(hip, denim, 0, -0.06, 0.05, 0.23, 0.12, 0.14);
   // ODD-08: el torso gira aparte de la cadera y la cabeza va sobre un cuello.
   const spine = joint(hip, 0, 0.12, 0);
   const chest = joint(spine, 0, 0, 0);
   // Ancla con las medidas de la cadera que sigue al torso: adornos de cada vecino y prendas del pecho.
   const torso = joint(chest, 0, -0.12, 0);
-  shape(chest, uniform, 0, 0.17, 0, 0.32, 0.35, 0.22);
-  shape(chest, uniformDark, 0, 0.33, -0.02, 0.2, 0.05, 0.17);
-  shape(chest, denim, 0, 0.05, -0.14, 0.25, 0.22, 0.085);
-  shape(chest, denimDark, 0.02, 0.09, -0.222, 0.1, 0.065, 0.014);
-  shape(chest, "#d9d2bf", 0.055, 0.13, -0.225, 0.012, 0.05, 0.012);
+  // Torso con cintura y pecho en vez de un huevo.
+  shape(chest, uniform, 0, 0.07, 0, 0.25, 0.17, 0.18);
+  shape(chest, uniform, 0, 0.21, 0, 0.3, 0.2, 0.2);
+  shape(chest, uniformDark, 0, 0.375, -0.01, 0.12, 0.03, 0.1);
+  shape(chest, denim, 0, 0.08, -0.135, 0.22, 0.2, 0.07);
+  shape(chest, denimDark, 0.03, 0.11, -0.198, 0.08, 0.055, 0.012);
+  shape(chest, "#d9d2bf", 0.06, 0.15, -0.2, 0.012, 0.045, 0.012);
   const neck = joint(spine, 0, 0.40, 0);
-  shape(neck, skin, 0, 0.02, -0.005, 0.1, 0.09, 0.1);
+  shape(neck, skin, 0, 0.04, -0.005, 0.085, 0.1, 0.085);
   const head = joint(neck, 0, 0.32, -0.012);
-  shape(head, skin, 0, 0, 0, 0.39, 0.35, 0.30);
-  shape(head, "#eeaa77", 0, -0.016, -0.32, 0.105, 0.083, 0.10);
+  // Cabeza: cráneo, mandíbula, mentón y mejillas; nariz con puente y punta.
+  shape(head, skin, 0, 0.03, 0.01, 0.37, 0.33, 0.3);
+  shape(head, skin, 0, -0.12, -0.06, 0.27, 0.2, 0.24);
+  shape(head, skin, 0, -0.2, -0.17, 0.13, 0.08, 0.09);
+  for (const side of [-1, 1]) shape(head, cheek, side * 0.19, -0.08, -0.2, 0.07, 0.05, 0.045);
+  shape(head, skin, 0, 0.02, -0.29, 0.045, 0.08, 0.05);
+  shape(head, tone(skin, 1.08), 0, -0.035, -0.325, 0.085, 0.065, 0.07);
   if(character===0){
   shape(head, "#e5a637", 0, 0.24, -0.018, 0.43, 0.057, 0.35);
   shape(head, brass, 0, 0.28, 0.01, 0.36, 0.22, 0.28);
@@ -93,7 +112,7 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
         const a=i*Math.PI/3.5;
         shape(head,i%2?"#b98dbb":"#e3a6b7",.29*Math.cos(a),.28,.22*Math.sin(a),.12,.13,.1);
       }
-      shape(torso,"#a079ab",0,.14,.02,.36,.23,.24);
+      shape(torso,"#a079ab",0,.12,.01,.29,.16,.21);
     }else if(character===4){
       for(const side of [-1,1]) {
         shape(head,"#292e42",side*.16,.176,-.303,.15,.023,.021);
@@ -104,7 +123,7 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
     }else if(character===5){
       shape(head,"#e4c6a3",0,.27,-.01,.39,.075,.29);
       shape(head,"#ba6745",-.37,.13,.09,.065,.16,.07);
-      shape(torso,"#eadbb5",0,.25,-.16,.25,.28,.09);
+      shape(torso,"#eadbb5",0,.22,-.17,.21,.24,.06);
     }else if(character===6){
       shape(head,person.hair,-.29,.07,.18,.12,.25,.13);
       shape(torso,"#70a566",.32,.56,.02,.1,.17,.1);
@@ -124,56 +143,67 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
   if (outfit === 3) worn.cuello ??= "pijama";
   const prize = cosmetic ? itemById(cosmetic) : undefined;
   if (prize) worn[prize.slot] = prize.id;
-  const jaw = shape(head, "#762f36", 0, -0.166, -0.258, 0.105, 0.029, 0.05);
+  const jaw = shape(head, "#5e2229", 0, -0.155, -0.255, 0.085, 0.022, 0.04);
+  shape(head, lip, 0, -0.132, -0.268, 0.09, 0.02, 0.035);
+  shape(head, lip, 0, -0.178, -0.262, 0.075, 0.022, 0.033);
   const limbs = [-1, 1].map(side => {
-    shape(head, skin, side * 0.365, -0.015, 0.022, 0.082, 0.11, 0.062);
-    const eye = joint(head, side * 0.157, 0.08, -0.24);
-    shape(eye, "#fffae9", 0, 0, 0, 0.15, 0.14, 0.102);
-    const pupil = shape(eye, dark, 0, 0, -0.095, 0.061, 0.076, 0.025);
-    const glint = shape(eye, "#fffef1", 0, 0, -0.119, 0.016, 0.019, 0.008);
-    const brow = shape(head, dark, side * 0.16, 0.213, -0.236, 0.131, 0.025, 0.044);
+    // Oreja con hueco.
+    shape(head, skin, side * 0.355, -0.01, 0.03, 0.06, 0.1, 0.05);
+    shape(head, tone(skin, .82), side * 0.37, -0.01, 0.025, 0.03, 0.06, 0.03);
+    // Ojo con iris de color y párpado; el iris y la pupila se mueven juntos al mirar.
+    const eye = joint(head, side * 0.14, 0.07, -0.24);
+    shape(eye, "#fffaf0", 0, 0, 0, 0.13, 0.135, 0.097);
+    const pupil = joint(eye, 0, 0, 0);
+    shape(pupil, irisColors[characterIndex(character) % irisColors.length], 0, 0, -0.081, 0.07, 0.076, 0.032);
+    shape(pupil, dark, 0, 0, -0.099, 0.038, 0.043, 0.022);
+    const glint = shape(eye, "#ffffff", -0.019, 0.024, -0.108, 0.015, 0.017, 0.008);
+    shape(eye, skin, 0, 0.121, 0, 0.135, 0.03, 0.097);
+    const brow = shape(head, dark, side * 0.145, 0.2, -0.25, 0.1, 0.022, 0.035);
     if(character===0 || character===5){
-    const moustache = shape(head, dark, side * 0.065, -0.09, -0.285, 0.086, 0.033, 0.05);
-    moustache.rotation.z = side * -0.16;
+    const moustache = shape(head, dark, side * 0.055, -0.1, -0.3, 0.075, 0.026, 0.04);
+    moustache.rotation.z = side * -0.2;
     }
-    shape(chest, denim, side * 0.17, 0.22, -0.147, 0.048, 0.20, 0.04);
-    shape(chest, brass, side * 0.17, 0.135, -0.196, 0.026, 0.027, 0.011);
+    shape(chest, denim, side * 0.15, 0.24, -0.14, 0.04, 0.16, 0.03);
+    shape(chest, brass, side * 0.15, 0.13, -0.19, 0.022, 0.022, 0.01);
     // Brazo con codo, muñeca, dedos y pulgar; pierna con rodilla y tobillo (ODD-08).
-    const arm = joint(chest, side * 0.28, 0.28, 0);
-    shape(arm, uniform, side * 0.036, -0.075, 0, 0.115, 0.13, 0.115);
-    shape(arm, skin, side * 0.05, -0.16, -0.004, 0.075, 0.09, 0.078);
-    const elbow = joint(arm, side * 0.055, -0.2, 0);
-    shape(elbow, uniformDark, side * 0.004, 0.015, 0, 0.082, 0.03, 0.085);
-    shape(elbow, skin, side * 0.012, -0.075, -0.004, 0.074, 0.11, 0.078);
-    const wrist = joint(elbow, side * 0.02, -0.165, -0.01);
-    shape(wrist, "#8c5232", 0, 0.025, 0, 0.08, 0.03, 0.082);
-    shape(wrist, glove, 0, -0.03, -0.005, 0.078, 0.07, 0.062);
-    const fingers = joint(wrist, 0, -0.075, -0.01);
-    shape(fingers, glove, 0, -0.035, -0.005, 0.068, 0.06, 0.056);
-    const thumb = joint(wrist, -side * 0.045, -0.03, -0.04);
-    shape(thumb, glove, 0, -0.03, 0, 0.026, 0.045, 0.028);
+    // Brazo: hombro, manga, codo, antebrazo afinado y mano con cuatro dedos y pulgar.
+    const arm = joint(chest, side * 0.27, 0.28, 0);
+    shape(arm, uniform, side * 0.03, -0.02, 0, 0.095, 0.09, 0.1);
+    shape(arm, uniform, side * 0.035, -0.09, 0, 0.095, 0.1, 0.095);
+    shape(arm, skin, side * 0.045, -0.17, -0.003, 0.065, 0.1, 0.068);
+    const elbow = joint(arm, side * 0.05, -0.22, 0);
+    shape(elbow, skin, 0, 0, 0, 0.055, 0.055, 0.055);
+    shape(elbow, skin, side * 0.008, -0.08, -0.004, 0.058, 0.1, 0.06);
+    shape(elbow, skin, side * 0.012, -0.15, -0.006, 0.045, 0.05, 0.048);
+    const wrist = joint(elbow, side * 0.015, -0.18, -0.008);
+    shape(wrist, skin, 0, -0.035, -0.004, 0.055, 0.055, 0.035);
+    const fingers = joint(wrist, 0, -0.07, -0.005);
+    for (const [i, dz] of [-0.028, -0.009, 0.01, 0.028].entries())
+      shape(fingers, skin, side * 0.002, -0.03 - (i === 1 ? 0.006 : 0), dz, 0.017, 0.042 + (i === 1 || i === 2 ? 0.006 : 0), 0.016);
+    const thumb = joint(wrist, -side * 0.03, -0.02, -0.035);
+    shape(thumb, skin, 0, -0.025, -0.008, 0.018, 0.04, 0.018);
     // Las prendas de mano se escribieron con medidas del brazo entero: esta ancla las lleva en la muñeca.
-    const grip = joint(wrist, -side * 0.075, 0.365, 0.01);
-    const leg = joint(hip, side * 0.146, -0.037, 0);
-    shape(leg, denim, 0, -0.115, 0, 0.12, 0.15, 0.134);
-    const knee = joint(leg, 0, -0.23, 0);
-    shape(knee, denimDark, 0, 0, -0.06, 0.085, 0.07, 0.04);
-    shape(knee, denim, 0, -0.1, 0, 0.108, 0.14, 0.118);
-    const ankle = joint(knee, 0, -0.2, 0);
-    shape(ankle, denim, 0, 0.02, 0, 0.112, 0.03, 0.122);
-    shape(ankle, "#644539", 0, -0.035, -0.035, 0.13, 0.07, 0.165);
-    shape(ankle, "#7a5444", 0, -0.04, -0.17, 0.1, 0.05, 0.06);
-    shape(ankle, "#e8d9b0", 0, 0, -0.12, 0.05, 0.012, 0.04);
-    shape(ankle, "#2b211d", 0, -0.083, -0.045, 0.14, 0.022, 0.19);
+    const grip = joint(wrist, -side * 0.065, 0.4, 0.008);
+    const leg = joint(hip, side * 0.12, -0.04, 0);
+    shape(leg, denim, 0, -0.12, 0, 0.105, 0.16, 0.115);
+    const knee = joint(leg, 0, -0.24, 0);
+    shape(knee, denim, 0, 0, -0.01, 0.085, 0.07, 0.095);
+    shape(knee, denim, 0, -0.1, 0.005, 0.085, 0.13, 0.095);
+    const ankle = joint(knee, 0, -0.21, 0);
+    shape(ankle, denimDark, 0, 0.02, 0, 0.09, 0.03, 0.1);
+    // Zapatilla redondeada con suela y puntera.
+    shape(ankle, "#6b4a3c", 0, -0.025, -0.04, 0.095, 0.06, 0.15);
+    shape(ankle, "#6b4a3c", 0, -0.04, -0.14, 0.08, 0.045, 0.07);
+    shape(ankle, "#e8d9b0", 0, 0, -0.09, 0.045, 0.01, 0.04);
+    shape(ankle, "#2b211d", 0, -0.068, -0.06, 0.1, 0.018, 0.175);
     // Igual para el calzado del guardarropa, escrito con medidas de la pierna entera.
-    const foot = joint(ankle, 0, 0.43, 0);
+    const foot = joint(ankle, 0, 0.45, 0);
     return { side, eye, pupil, glint, brow, arm, elbow, wrist, fingers, thumb, grip, leg, knee, ankle, foot };
   });
 
   dress({ shape, head, hip: torso, hand: limbs[1].grip, legs: limbs.map(limb => limb.foot) }, worn);
-  const geometry = new T.SphereGeometry(1, 12, 9);
-  const material = new T.MeshStandardMaterial({ roughness: 0.86 });
-  const body = new T.InstancedMesh(geometry, material, parts.length);
+  const material = new T.MeshStandardMaterial({ roughness: 0.8 });
+  const body = new T.InstancedMesh(nearPiece, material, parts.length);
   body.instanceMatrix.setUsage(T.DynamicDrawUsage);
   body.boundingSphere = new T.Sphere(new T.Vector3(0, 0.88, 0), 1.75);
   body.castShadow = true;
@@ -320,7 +350,7 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
         pupil.position.y = gazeY * 0.045 + dizzy * Math.cos(seconds * 8) * .032;
         glint.position.x = pupil.position.x - 0.011;
         glint.position.y = pupil.position.y + 0.026;
-        brow.position.y = 0.213 + surprise * 0.047 + (actor.face.brow??0)*.075;
+        brow.position.y = 0.2 + surprise * 0.047 + (actor.face.brow??0)*.075;
         brow.rotation.z = side * (actor.face.emotion === 4 ? 0.31 : -0.115 - surprise * 0.12);
       }
       const up = T.MathUtils.clamp(vy / 7, -1, 1), rise = airborne ? Math.max(0, up) : 0, fall = airborne ? Math.max(0, -up) : 0;
@@ -376,10 +406,11 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
       plate.sprite.position.y = 2.14 - tumble * 0.89 - (dance==="siesta"&&danceKey?.7:0);
       pose();
     },
+    /** De cerca, piezas lisas; de lejos, simples. */
+    detail(near: boolean) { body.geometry = near ? nearPiece : farPiece; },
     dispose() {
       root.removeFromParent();
       body.dispose();
-      geometry.dispose();
       material.dispose();
       plate.dispose();
     },

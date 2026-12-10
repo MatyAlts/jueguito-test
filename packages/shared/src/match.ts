@@ -2,6 +2,7 @@
 import type { HouseState, MatchState, Vec3 } from "./protocol";
 import { additions, BASE_COMPLETE, building as b, combinations, furnishings, nextBaseStage, rooms, styles } from "./content/building";
 import { decorValue } from "./content/roulette";
+import { defaultMatchOptions, matchClock, type MatchClock, type MatchOptions } from "./content/match-options";
 
 export { BASE_COMPLETE };
 type Room = typeof rooms[number];
@@ -65,18 +66,23 @@ function shuffledTeams(seed: number) {
 export class MatchEngine {
   readonly state: LiveMatch;
   readonly #scale: number;
+  readonly #clock: MatchClock;
   readonly #tieOrder: number[];
   #guestDeparted = 0;
   #guestPath:Vec3[]=[];
   #legLengths:number[]=[];
 
-  constructor(seed: number, short: boolean, round: number,private layout=new NeighborhoodLayout()) {
-    const duration = short ? b.shortSeconds : b.standardSeconds;
+  /** setup: corta (10 min) o estándar (16 min) como siempre, o las opciones de la sala previa (ODD-10). */
+  constructor(seed: number, setup: boolean | MatchOptions, round: number,private layout=new NeighborhoodLayout()) {
+    const options = typeof setup === "boolean" ? undefined : setup;
+    const duration = options ? options.minutes * 60 : setup ? b.shortSeconds : b.standardSeconds;
     this.#scale = duration / b.standardSeconds;
+    this.#clock = matchClock(duration, options?.dusk);
     this.#tieOrder = shuffledTeams(seed ^ Math.imul(round, 2654435761));
     this.state = {
       phase: "morning", elapsed: 0, duration, houses: [0, 1, 2, 3].map(makeHouse), winner: null,
       party: null, round, headline: "¡Arranca la obra! Alcanzá un material al plano de tu parcela.",
+      options: options ?? { ...defaultMatchOptions, minutes: duration === b.shortSeconds ? 10 : 15 }, clock: this.#clock,
     };
   }
 
@@ -132,7 +138,7 @@ export class MatchEngine {
     const s = this.state;
     const h = s.houses[team];
     if (!h || h.built < BASE_COMPLETE || s.phase === "appraisal" || s.party
-      || s.elapsed < b.earliestBell * this.#scale || s.elapsed + b.partySeconds * this.#scale > s.duration) return false;
+      || s.elapsed < this.#clock.bell || s.elapsed + b.partySeconds * this.#scale > s.duration) return false;
     s.party = { team, ends: s.elapsed + b.partySeconds * this.#scale };
     this.#guestDeparted = s.elapsed;
     const start=this.layout.shopPoint({x:0,y:0,z:3.5}),outside=this.layout.site(team),plot=this.layout.plot(team);
@@ -170,7 +176,7 @@ export class MatchEngine {
       guest.inside=inside;
       if (until >= party.ends) {
         s.party = null;
-        if (h.power && h.water && h.door && guest.inside && h.guests > 0 && party.ends >= b.earliestVictory * this.#scale) {
+        if (h.power && h.water && h.door && guest.inside && h.guests > 0 && party.ends >= this.#clock.victory) {
           h.inaugurated = true;
           s.elapsed = party.ends;
           this.#finish();
@@ -181,8 +187,8 @@ export class MatchEngine {
     }
     s.elapsed = until;
     if (until === s.duration) this.#finish();
-    else if (until >= b.nightAt * this.#scale) s.phase = "night";
-    else if (until >= b.afternoonAt * this.#scale) s.phase = "afternoon";
+    else if (until >= this.#clock.night) s.phase = "night";
+    else if (until >= this.#clock.afternoon) s.phase = "afternoon";
   }
 
   #finish() {

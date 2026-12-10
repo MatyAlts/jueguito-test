@@ -8,7 +8,7 @@ async function enter(page:Page,origin:string) {
   page.on("pageerror",error=>{errors.push(error.message);console.error("Error del navegador durante G10",error.message);});
   await page.goto(origin+"?debug=render");
   await page.locator("#enter:enabled").click();
-  await page.locator("#short").click();
+  await page.locator("#start").click();
   await page.waitForFunction(()=>window.vecinosRender?.actors===8);
   return errors;
 }

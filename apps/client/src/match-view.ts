@@ -3,6 +3,11 @@ import {defaultLayout} from "./mapped-layer";
 import type { Assessment, MatchHouse } from "../../../packages/shared/src/match";
 import type { ActorState, PropState, Snapshot } from "../../../packages/shared/src/protocol";
 import { houseNames } from "./plots";
+import { cleanMatchOptions, defaultMatchOptions, describeMatchOptions, type MatchOptions } from "../../../packages/shared/src/content/match-options";
+
+const botHints = { calm:"Tranquilos: no corren, sabotean poco y se distraen más.", normal:"Normales: compran, sabotean y arreglan como hasta ahora.",
+  spicy:"Picantes: corren seguido, le apuntan al que va primero y se defienden." } as const;
+const optionNames = { minutes:"opt-minutes", bots:"opt-bots", difficulty:"opt-difficulty", sky:"opt-sky", dusk:"opt-dusk" } as const;
 
 const labels: Record<keyof Assessment,string> = {
   construction:"Obra", rooms:"Ambientes", furniture:"Muebles", style:"Combinación", expansions:"Ampliaciones",
@@ -33,8 +38,30 @@ export function createMatchView(send:(kind:string,data:object)=>void,layout=defa
     const option=document.createElement("option");option.value=String(i);option.textContent=name;team.append(option);
   });
   team.onchange=()=>send("team",{team:Number(team.value)});
-  ui("start").onclick=()=>send("start",{short:false});
-  ui("short").onclick=()=>send("start",{short:true});
+  // Opciones de la partida (ODD-10): el anfitrión elige y todos ven el resumen.
+  let chosen:MatchOptions={...defaultMatchOptions}, edited=false;
+  const radios=(key:keyof MatchOptions)=>[...document.querySelectorAll<HTMLInputElement>("input[name="+optionNames[key]+"]")];
+  function paint(options:MatchOptions) {
+    for(const key of Object.keys(optionNames) as (keyof MatchOptions)[])
+      for(const radio of radios(key)) radio.checked=radio.value===String(options[key]);
+    ui("bot-hint").textContent=options.bots===0?"Sin bots: juegan solo los vecinos de la sala.":botHints[options.difficulty];
+    const dusk=radios("dusk"), cycle=options.sky==="cycle";
+    dusk.forEach(r=>r.disabled=!cycle);dusk[0].closest(".seg")!.setAttribute("aria-disabled",String(!cycle));
+    radios("difficulty").forEach(r=>r.disabled=options.bots===0);
+    radios("difficulty")[0].closest(".seg")!.setAttribute("aria-disabled",String(options.bots===0));
+  }
+  function read():MatchOptions {
+    const raw:Record<string,unknown>={};
+    for(const key of Object.keys(optionNames) as (keyof MatchOptions)[]){
+      const value=radios(key).find(r=>r.checked)?.value;
+      raw[key]=key==="minutes"||key==="bots"?Number(value):value;
+    }
+    return cleanMatchOptions(raw,chosen);
+  }
+  for(const key of Object.keys(optionNames) as (keyof MatchOptions)[])
+    for(const radio of radios(key)) radio.onchange=()=>{chosen=read();edited=true;paint(chosen);send("options",chosen);};
+  paint(chosen);
+  ui("start").onclick=()=>send("start",{options:chosen});
   ui("rematch").onclick=()=>{
     send("rematch",{});ui("rematch-status").textContent="¡Revancha pedida!";
   };
@@ -56,6 +83,16 @@ export function createMatchView(send:(kind:string,data:object)=>void,layout=defa
     team.value=String(local.team);
     const host=local.id===(snapshot.hostId??humans[0]?.id);
     ui("host-start").hidden=!host;ui("waiting").hidden=host;
+    if(lobby && snapshot.lobby){
+      // El anfitrión arranca con lo que guarda la sala; los demás ven el resumen.
+      if(host && !edited && JSON.stringify(snapshot.lobby)!==JSON.stringify(chosen)){chosen=snapshot.lobby;paint(chosen);}
+      const summary=ui("lobby-summary");summary.hidden=host;
+      if(!host){
+        const text=describeMatchOptions(snapshot.lobby);
+        const html="<span>Duración: <b>"+text.minutes+"</b></span><span>Bots: <b>"+text.bots+"</b></span><span>Cielo: <b>"+text.sky+"</b></span>";
+        if(summary.innerHTML!==html)summary.innerHTML=html;
+      }
+    }
     ui("match-hud").hidden=lobby || appraisal;ui("appraisal").hidden=!appraisal;
     if(previous==="appraisal" && !appraisal) {ui("rematch-status").textContent="";onNewRound();}
     if(appraisal && previous!=="appraisal") onResult();
@@ -101,7 +138,7 @@ export function createMatchView(send:(kind:string,data:object)=>void,layout=defa
     if(carried?.item) return carried.partner?"Carga compartida · Avancen juntos":"Clic para soltar · Con tu pareja pesa menos";
     if (carried?.kind==="brick") return distance<=2.5?"Clic para encajar el material":"Llevá el material al cartel "+houseNames[local.team]+" · "+Math.ceil(distance)+" m";
     if(!carried && distance<=2.5 && house.built>=BASE_COMPLETE) {
-      const unlock=building.earliestBell*match.duration/building.standardSeconds;
+      const unlock=match.clock?.bell??building.earliestBell*match.duration/building.standardSeconds;
       return match.elapsed>=unlock?"Clic para tocar la campana":"Campana disponible en "+clock(unlock-match.elapsed);
     }
     return "";

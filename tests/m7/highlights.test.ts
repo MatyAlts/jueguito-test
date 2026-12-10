@@ -29,7 +29,7 @@ it("plays a real slow-motion clip, exports a silent video on request and downloa
     page.on("pageerror",e=>console.error("Error del juego",e.message));
     const encodes=()=>page.evaluate(()=>(window as unknown as {captureKinds:string[][]}).captureKinds);
     await page.goto(game.origin);await page.locator("#nickname").fill("Mabel");
-    await page.locator("#enter:enabled").click();await page.locator("#short").click();
+    await page.locator("#enter:enabled").click();await page.locator("#start").click();
     await page.locator("#match-hud").waitFor();
     await page.keyboard.press("Escape");await page.locator("#photo-mode").click();
     await expect.poll(()=>page.locator("body").getAttribute("data-camera-mode")).toBe("photo");

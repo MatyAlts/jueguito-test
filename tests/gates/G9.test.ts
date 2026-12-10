@@ -99,7 +99,7 @@ it("authors, publishes, downloads, shares and plays the edited layout and trigge
     await play.goto(share.toString());
     await play.locator("#enter:enabled").click();
     await play.waitForURL(url=>url.searchParams.has("sala"));
-    await play.locator("#short").click();
+    await play.locator("#start").click();
     await play.locator("#match-hud").waitFor({state:"visible"});
     const pose=()=>play.evaluate(()=>(window as unknown as {vecinosNetwork:{rendered:{x:number;z:number}}}).vecinosNetwork.rendered);
     await expect.poll(async()=>{const p=await pose();return Math.hypot(p.x+5,p.z-24);},{timeout:5000}).toBeLessThan(.45);

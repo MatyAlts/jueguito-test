@@ -8,10 +8,18 @@ interface Trip { sku:string; target:number; expires:number }
 /** approach: dónde pararse frente a la góndola, del lado del pasillo (ODD-09: los muebles ya frenan). */
 export interface ErrandGoal { key:string; destination:Vec3; inside:boolean; interact:boolean; approach?:Vec3 }
 
+export type Difficulty = "calm" | "normal" | "spicy";
+/** Cada cuánto van al súper y cuánto se defienden, según cómo juegan (ODD-10). */
+const temper = {
+  calm: { first: 35, every: 1.6, defend: .55, leader: false },
+  normal: { first: 18, every: 1, defend: .35, leader: false },
+  spicy: { first: 10, every: .6, defend: .3, leader: true },
+} as const;
+
 export class BotErrands {
   private readonly trips = new Map<string,Trip>();
   private readonly nextVisit = new Map<string,number>();
-  constructor(private readonly random:()=>number) {}
+  constructor(private readonly random:()=>number, private readonly difficulty:Difficulty="normal") {}
 
   plan(actor:ActorState,match:MatchEngine,shop:NeighborhoodShop,carrying:boolean):ErrandGoal|undefined {
     if(carrying) return;
@@ -28,17 +36,20 @@ export class BotErrands {
     if(!trip && !cargo && shop.state.troubles.some(s=>s.target===actor.team)) {
       return {key:"repair",destination:plot(actor.team),inside:false,interact:true};
     }
-    if(!this.nextVisit.has(actor.id)) this.nextVisit.set(actor.id,18+this.random()*45);
+    const mood=temper[this.difficulty];
+    if(!this.nextVisit.has(actor.id)) this.nextVisit.set(actor.id,mood.first+this.random()*45);
     if(!trip && t>=this.nextVisit.get(actor.id)!) {
-      this.nextVisit.set(actor.id,t+65+this.random()*65);
+      this.nextVisit.set(actor.id,t+(65+this.random()*65)*mood.every);
       const house=match.state.houses[actor.team];
-      const defend=this.random()<.35;
+      const defend=this.random()<mood.defend;
       const goods=defend?DEFENSES.filter(d=>!shop.state.defenses[actor.team].includes(d.id)):SABOTAGES;
       const affordable=goods.filter(d=>d.cost<=house.money);
       if(!affordable.length) return;
       const item=affordable[Math.floor(this.random()*affordable.length)];
       const targets=match.state.houses.filter(h=>h.team!==actor.team);
-      const target=targets[Math.floor(this.random()*targets.length)].team;
+      // Los picantes le apuntan al que va primero.
+      const leader=targets.reduce((a,b)=>b.score>a.score||b.built>a.built?b:a);
+      const target=mood.leader?leader.team:targets[Math.floor(this.random()*targets.length)].team;
       trip={sku:item.id,target:defend?actor.team:target,expires:t+45};
       this.trips.set(actor.id,trip);
     }

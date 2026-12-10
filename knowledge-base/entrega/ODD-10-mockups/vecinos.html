@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta ODD-10 · Vecinos más humanos</title>
+<style>
+@import url("../../../design-system/tokens.css");
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;font:var(--text-md)/1.4 var(--font-body);color:var(--ink);background:linear-gradient(#c0dfcf,#e9dcb6)}
+h1,h2{font-family:var(--font-display);margin:0;line-height:1.1}
+main{max-width:1280px;margin:0 auto;padding:var(--space-4) var(--space-3) var(--space-5);display:grid;gap:var(--space-3)}
+header p{margin:var(--space-1) 0 0;color:var(--ink-soft);font-size:var(--text-sm)}
+.stage{position:relative;background:radial-gradient(circle at 50% 35%,#fffbed,#f1e2b4);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:min(62vh,560px);cursor:grab}
+.labels{position:absolute;inset:auto 0 10px;display:grid;grid-template-columns:1fr 1fr 1fr;pointer-events:none}
+.labels span{justify-self:center;font:800 var(--text-sm) var(--font-display);background:var(--paper);border:2px solid var(--line);border-radius:99px;padding:3px 12px;box-shadow:var(--shadow-chip)}
+.labels span b{color:var(--primary)}
+.poses{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.poses button{font:700 var(--text-sm) var(--font-body);border:2px solid var(--line-soft);border-radius:var(--radius-md);padding:7px 12px;background:var(--paper-soft);color:var(--ink);cursor:pointer;transition:transform var(--dur-press) var(--ease-out)}
+.poses button:active{transform:scale(.97)}
+.poses button:focus-visible{outline:var(--focus);outline-offset:3px}
+.poses button[aria-pressed=true]{background:var(--board);color:var(--on-board);border-color:var(--board)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-3)}
+.panel{background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-3) var(--space-4)}
+.panel h2{font-size:var(--text-lg);margin-bottom:var(--space-1)}
+.panel ul{margin:0;padding-left:18px;font-size:var(--text-sm)}
+.hint{font-size:var(--text-xs);color:var(--ink-soft);text-align:center;margin:0}
+</style>
+<script type="importmap">{"imports":{"three":"../../../node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Vecinos más humanos</h1>
+    <p>Izquierda: el de hoy. Centro: <b>suave</b>, la misma caricatura redondeada y con más detalle. Derecha: <b>realista</b>, cabeza más chica y cuerpo más alto. Arrastrá para girarlos.</p>
+  </header>
+  <div class="poses" role="group" aria-label="Pose">
+    <button data-pose="quieto">Quieto</button>
+    <button data-pose="caminar">Caminar</button>
+    <button data-pose="correr">Correr</button>
+    <button data-pose="salto">Salto</button>
+    <button data-pose="saludar">Saludar</button>
+    <button data-pose="pulgar">Pulgar arriba</button>
+    <button data-pose="cumbia">Cumbia</button>
+    <button data-pose="festejar">Festejar</button>
+  </div>
+  <div class="stage">
+    <canvas id="view" aria-label="Los dos vecinos animados"></canvas>
+    <div class="labels"><span>Hoy</span><span><b>Suave</b></span><span><b>Realista</b></span></div>
+  </div>
+  <p class="hint">En el juego sigue siendo un solo dibujo por vecino: las piezas nuevas no suman llamadas de dibujo.</p>
+  <section class="notes">
+    <div class="panel">
+      <h2>Suave (misma esencia)</h2>
+      <ul>
+        <li>Cabeza grande y ojos grandes como hoy, pero con cráneo, mandíbula, mentón y mejillas.</li>
+        <li>Ojos con iris de color y párpado; nariz con puente; labios alrededor de la boca; orejas con hueco.</li>
+        <li>Torso con cintura y hombros, brazos y piernas afinados, manos con cuatro dedos y pulgar, zapatillas redondeadas.</li>
+        <li>Piezas más lisas: sin facetas visibles de cerca.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Realista</h2>
+      <ul>
+        <li>Los mismos detalles, con la cabeza un 26 % más chica y los ojos más chicos.</li>
+        <li>Cuello, torso y piernas más largos: más alto que hoy.</li>
+        <li>Se parece más a una persona y menos a la caricatura de hoy.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Igual en las dos</h2>
+      <ul>
+        <li>Mismas articulaciones: los emotes, el salto y el paso de ODD-08 andan igual.</li>
+        <li>Cada vecino sigue siendo un solo dibujo.</li>
+        <li>Cada personaje conserva su pelo, sus adornos y el color de su pareja.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script type="module">
+import * as T from "three";
+import { createToday, createHuman, jumpAt } from "./rig10.js";
+
+const canvas = document.getElementById("view");
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(30, 1, .1, 50);
+scene.add(new T.HemisphereLight("#fff4dc", "#7d8f6a", 1.6));
+const sun = new T.DirectionalLight("#fff1d0", 2.2);
+sun.position.set(-3, 6, -4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -3; sun.shadow.camera.right = 3; sun.shadow.camera.top = 3; sun.shadow.camera.bottom = -3;
+scene.add(sun);
+const floor = new T.Mesh(new T.CircleGeometry(4.2, 48), new T.MeshStandardMaterial({ color: "#cdbb8c", roughness: 1 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const today = createToday(), soft = createHuman("suave"), real = createHuman("realista");
+const turn = new T.Group(); scene.add(turn);
+const left = new T.Group(), middle = new T.Group(), right = new T.Group();
+left.position.x = -1.3; right.position.x = 1.3;
+left.add(today.root); middle.add(soft.root); right.add(real.root); turn.add(left, middle, right);
+
+let pose = new URLSearchParams(location.search).get("pose") || "caminar";
+const params = new URLSearchParams(location.search);
+let spin = Math.PI + Number(params.get("angle") ?? .5), dragging = false, lastX = 0, autoSpin = !params.has("angle");
+const buttons = [...document.querySelectorAll(".poses button")];
+const select = name => { pose = name; if (typeof frame === "function") frame(); buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pose === name))); };
+buttons.forEach(b => b.addEventListener("click", () => select(b.dataset.pose)));
+select(pose);
+canvas.addEventListener("pointerdown", e => { dragging = true; autoSpin = false; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => { if (dragging) { spin += (e.clientX - lastX) * .01; lastX = e.clientX; } });
+canvas.addEventListener("pointerup", () => { dragging = false; });
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  const narrow = w < 600;
+  frame(narrow);
+}
+function frame(narrow = canvas.clientWidth < 600) {
+  const high = pose === "salto";
+  camera.position.set(0, high ? 1.9 : 1.2, (narrow ? 9.5 : 6.4) + (high ? 2.2 : 0)); camera.lookAt(0, high ? 1.45 : .85, 0); camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+let phase = 0, last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const t = now / 1000;
+  const speed = pose === "caminar" ? 6.3 : pose === "correr" ? 10 : 0;
+  phase += dt * (7 + speed);
+  const jump = pose === "salto" ? jumpAt(t) : { y: 0, vy: 0, air: false };
+  const motion = { speed, phase, ...jump };
+  today.pose(pose, t, motion, dt);
+  soft.pose(pose, t, motion, dt);
+  real.pose(pose, t, motion, dt);
+  if (autoSpin) spin += dt * .25;
+  left.rotation.y = middle.rotation.y = right.rotation.y = spin;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

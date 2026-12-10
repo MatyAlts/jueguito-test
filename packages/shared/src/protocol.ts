@@ -1,6 +1,6 @@
 // 2: guardarropa (equipment), emotes y avisos de logros (ODD-06).
 // 3: fotos parciales entre una completa por segundo (patch, ODD-07).
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 export type Phase = "lobby" | "morning" | "afternoon" | "night" | "appraisal";
 export interface Vec3 { x: number; y: number; z: number }
 export interface Face { cross?:number; brow?:number; gazeX: number; gazeY: number; mouth: number; emotion: number }
@@ -52,6 +52,9 @@ export interface MatchState {
   guest?:GuestState;
   phase:Phase; elapsed:number; duration:number; houses:HouseState[]; winner:number|null;
   party:{team:number; ends:number}|null; round:number; headline:string;
+  /** Opciones elegidas en la sala previa y los momentos de la partida que salen de ellas (ODD-10). */
+  options?:import("./content/match-options").MatchOptions;
+  clock?:import("./content/match-options").MatchClock;
 }
 export interface Trouble {
   position?:Vec3; yaw?:number; sourceName?:string; witnessName?:string;
@@ -76,6 +79,8 @@ export interface Snapshot {
   district?:import("./district").DistrictState;
   shop?:ShopState;
   hostId?:string;
+  /** En la sala previa: lo que va eligiendo el anfitrión, para que todos lo vean (ODD-10). */
+  lobby?:import("./content/match-options").MatchOptions;
   match?: MatchState;
   props: PropState[];
   tick: number;
