@@ -48,7 +48,11 @@
   - `delivery.test.ts`: 3/4/5 s, coloca al llenarse la ruedita y se corta al alejarse.
   - `interpolation.test.ts`: red despareja; falla con el buffer viejo.
   - `fluid-movement.test.ts`: residentes que aceleran y giran de a poco, y un bot que nunca queda quieto más de 4 s.
-- G-gates y `m1`, `m4`, `m5`, `m7`: corridas todas juntas, 9 fallaron por tiempo agotado (máquina saturada) y `m1/avatar` porque no encontró el Chromium de Playwright. Se están volviendo a correr de a una con Edge; el resultado queda pendiente al momento del push.
+- G-gates y suites de navegador, corridas de a una con Edge:
+  - Aprobadas: `m1/avatar`, G5, G11, `m5/district-ui`, `m5/roof-browser`, `m7/highlights` y `m7/menu`.
+  - G10 superó los 300 s de espera: los bots tardan más en completar las 4 casas por la ruedita. Se amplió la espera a 480 s, pero el usuario cortó la nueva corrida antes de terminar, así que no está verificado.
+  - `m4/camera` no llega a cargar el lector de caras en 60 s. Esta entrega no toca ese código y no se comprobó si ya fallaba antes.
+  - Corridas todas juntas, varias fallaron por tiempo agotado: la máquina estaba saturada.
 - Visual, con el módulo real del cliente (`ODD-08-mockups/verify/`):
   - la ruedita corriendo, terminada y cortada, en 1440 × 900 y 390 × 844;
   - el vecino en ocho poses;
