@@ -87,9 +87,11 @@ function checkAccess(map:BarrioMap){
     if(solid.y+solid.height/2>.8 && solid.y-solid.height/2<1.7)block(solid.x,solid.z,solid.width,solid.depth);
   }
   const buildings=pieces.filter(p=>p.kind==="plot" || p.kind==="shop");
+  // El súper llega 8 m hacia el fondo desde su centro (ODD-06): ocupa más que una parcela.
+  const reach=(p:MapPiece)=>(p.kind==="shop"?8.5:4)*p.scale, room=(p:MapPiece)=>(p.kind==="shop"?5.5:3)*p.scale;
   for(const [i,p] of buildings.entries()){
-    if(Math.abs(p.x)+4*p.scale>edge || Math.abs(p.z)+4*p.scale>edge)reject("Una construcci?n sale del terreno.");
-    for(const q of buildings.slice(0,i))if(Math.hypot(q.x-p.x,q.z-p.z)<3*(p.scale+q.scale))reject("Hay construcciones superpuestas.");
+    if(Math.abs(p.x)+reach(p)>edge || Math.abs(p.z)+reach(p)>edge)reject("Una construcci?n sale del terreno.");
+    for(const q of buildings.slice(0,i))if(Math.hypot(q.x-p.x,q.z-p.z)<room(p)+room(q))reject("Hay construcciones superpuestas.");
   }
   const points=pieces.filter(p=>["spawn","shop","depot","plot","secret","resident"].includes(p.kind));
   const cell=(p:{x:number;z:number})=>{

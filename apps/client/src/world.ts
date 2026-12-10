@@ -55,10 +55,11 @@ export function createNeighborhood(layout=new NeighborhoodLayout()) {
   disk(8,.08,0xe1c9a0,0,-.01,0);
   disk(7.3,.08,0x98b36f,0,.01,0);
   const shopStart=scene.children.length;
-  block(11,.12,7.5,0xd4c5a7,0,.08,-1.25);
-  block(11,3.75,.22,0xdfad67,0,1.95,-5);
+  // ODD-06: el súper creció 3 m hacia el fondo (11 × 10,5 m adentro).
+  block(11,.12,10.5,0xd4c5a7,0,.08,-2.75);
+  block(11,3.75,.22,0xdfad67,0,1.95,-8);
   for (const side of [-1,1]) {
-    block(.22,3.75,7.5,0xe2b875,side*5.5,1.95,-1.25);
+    block(.22,3.75,10.5,0xe2b875,side*5.5,1.95,-2.75);
     block(4.23,3.75,.22,0xe9bc75,side*3.39,1.95,2.5);
     block(2.7,1.45,.12,0x69a79c,side*3.39,2,2.67);
     block(.1,2.8,.2,0x266656,side*1.28,1.55,2.64);

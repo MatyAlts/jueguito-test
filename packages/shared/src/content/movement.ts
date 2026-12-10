@@ -17,9 +17,9 @@ export const movement = {
 export const neighborhoodSolids = [
   ...yardRoute,
   { x: 0, y: -0.5, z: 0, width: mapHalf*2+4, height: 1, depth: mapHalf*2+4 },
-  { x:0,y:2,z:-5,width:11,height:4,depth:.2 },
+  { x:0,y:2,z:-8,width:11,height:4,depth:.2 },
   ...[-1,1].flatMap(sign=>[
-    {x:sign*5.5,y:2,z:-1.25,width:.2,height:4,depth:7.5},
+    {x:sign*5.5,y:2,z:-2.75,width:.2,height:4,depth:10.5},
     {x:sign*3.4,y:2,z:2.5,width:4.2,height:4,depth:.18},
   ]),
   ...[-1, 1].flatMap(sign => [

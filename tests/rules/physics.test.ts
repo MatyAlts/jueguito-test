@@ -20,10 +20,10 @@ afterEach(() => world.dispose());
 
 describe("authoritative neighborhood physics", () => {
   it("walks into Tito through the open door and stops at the back wall", () => {
-    // ODD-05: ya no hay poste en la puerta; la pared del fondo (z = −5) sigue frenando.
-    for (let i = 0; i < 160; i++) command("A", {forward: 1, sprint: true});
-    expect(world.actor("A")!.position.z).toBeGreaterThan(-4.9);
-    expect(world.actor("A")!.position.z).toBeLessThan(-4.3);
+    // ODD-05: ya no hay poste en la puerta. ODD-06: la pared del fondo pasó a z = −8 y sigue frenando.
+    for (let i = 0; i < 220; i++) command("A", {forward: 1, sprint: true});
+    expect(world.actor("A")!.position.z).toBeGreaterThan(-7.9);
+    expect(world.actor("A")!.position.z).toBeLessThan(-7.3);
   });
   it("jumps from the ground and lands under gravity", () => {
     command("A", {jump: true});

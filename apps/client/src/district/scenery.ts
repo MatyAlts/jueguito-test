@@ -81,8 +81,8 @@ export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
   }
   poster("HOY NO SE BALDEA",2.5,.45,-5,1.6,22.45,"#986442");
   const postersStart=scene.children.length;
-  poster("OFERTA DE AYER",2,.39,-3.5,2.5,-4.80,"#a4523e");
-  poster("FIADO CON TESTIGO",2,.39,2.6,2.4,-4.80,"#415e55");
+  poster("OFERTA DE AYER",2,.39,-3.5,2.5,-7.80,"#a4523e");
+  poster("FIADO CON TESTIGO",2,.39,2.6,2.4,-7.80,"#415e55");
   for(const side of [-1,1]){
     const wall=5.62*side;
     poster(side===1?"TITO REPARTE":"ALMACÉN DEL BARRIO",3.5,.78,wall,2.48,-1.3,"#44766a").rotation.y=side*Math.PI/2;
@@ -94,10 +94,10 @@ export function addStreetDetails(scene:T.Scene,layout:NeighborhoodLayout){
     cylinder(.06,2.8,0x698981,wall+side*.07,1.46,1.73);
   }
   for(let j=0;j<3;j++){
-    box(.48,.31,.32,0xb37854,-3+j*.7,.24,-5.43);
-    const sprig=piece(new T.IcosahedronGeometry(.21,0),0x6e9556,-3+j*.7,.52,-5.43);sprig.scale.y=1.35;
+    box(.48,.31,.32,0xb37854,-3+j*.7,.24,-8.43);
+    const sprig=piece(new T.IcosahedronGeometry(.21,0),0x6e9556,-3+j*.7,.52,-8.43);sprig.scale.y=1.35;
   }
-  poster("DEPÓSITO",2.3,.57,0,2.6,-5.13,"#4d766c").rotation.y=Math.PI;
+  poster("DEPÓSITO",2.3,.57,0,2.6,-8.13,"#4d766c").rotation.y=Math.PI;
   transformFixture(scene.children.slice(postersStart),layout.shop);
   const pennants=[0xeca15f,0x87aba4,0xe6ca75,0xd67c70];
   for(let i=0;i<13;i++){

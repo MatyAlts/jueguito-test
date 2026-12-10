@@ -40,6 +40,14 @@ Ver `ODD-06-mockups/README.md`: 48 prendas, 10 emotes, 27 logros en 6 grupos, fi
 - `m7/menu`: aprobado después de rehacer el build. Con un build viejo falla, porque el cliente de producción tenía el protocolo 1 y el servidor ahora tiene el 2.
 - Verificación visual contra la maqueta: aprobada (`ODD-06-mockups/verify/` y su README).
 
+## Después de la prueba del usuario (2026-12-09)
+- «Las reacciones con la B se hacen como a la espalda»: el vecino mira hacia −z, y girar el brazo en x con ángulo negativo lo llevaba atrás. Se invirtió el signo en los 10 emotes y en los gestos de la rueda Q («Señalar» apuntaba hacia atrás). Verificado de frente: «Saludar» y «Aplaudir».
+- «La tienda es muy chica, están muy pegados los objetos»: el súper pasó de 11 × 7,5 a 11 × 10,5 m hacia el fondo (maqueta `tienda-grande.html`, aprobada con la caja al centro).
+  - Cambiaron paredes, piso, techo, colisiones (`movement.ts`; `layout.ts` mueve las paredes con la pieza hasta z = −9) y los adornos del fondo (`district/scenery.ts`).
+  - También las góndolas (1,1–1,4 m entre productos), los carteles (0,82 m), la caja en (0; −0,2) y `map-validation.ts` (alcance 8,5 m y radio 5,5 m del súper).
+  - Pruebas actualizadas: `physics.test.ts` (pared del fondo en −8) y `shop-layout.test.ts` (caja al centro y productos a 1,1 m o más).
+- Verificación: 185/185 en `tests/rules` + G7; G9, G10 (281 llamadas de dibujo) y `m7/menu` aprobados; visual del súper aprobada.
+
 ## Pendiente
 - Prueba manual del usuario: vestir al vecino, jugar una partida entera y ver el resumen de fichas; probar los emotes con otro jugador.
 - PR.
