@@ -10,6 +10,8 @@ import { lampSpots } from "../../packages/shared/src/content/street";
 import { DECOR, PRIZES, ROULETTE_PAIRS, TASER, counterFront, decorValue, rollPrize } from "../../packages/shared/src/content/roulette";
 import { EASTER_EGGS } from "../../packages/shared/src/content/easter-eggs";
 import type { ActorState, InputIntent } from "../../packages/shared/src/protocol";
+import type { Feat } from "../../packages/shared/src/content/wardrobe";
+import { SabotageSystem } from "../../packages/shared/src/sabotage";
 
 const face = { gazeX: 0, gazeY: 0, emotion: 0, mouth: 0 };
 const input: InputIntent = { sequence: 1, forward: 0, strafe: 0, yaw: 0, jump: false, sprint: false, action: "none", face };
@@ -80,7 +82,8 @@ describe("roulette, taser and easter eggs", () => {
   const place = (actor: ActorState, x: number, z: number, yaw = 0) => {
     physics.correctActor(actor.id, { x, y: 0, z }, { x: 0, y: 0, z: 0 }, 0); actor.yaw = yaw;
   };
-  const shopWith = (seed: number) => new NeighborhoodShop(match, physics, seed, true, (id, text) => notes.push([id, text]));
+  const feats: Array<[string, Feat]> = [];
+  const shopWith = (seed: number) => { feats.length = 0; return new NeighborhoodShop(match, physics, seed, true, (id, text) => notes.push([id, text]), (id, feat) => feats.push([id, feat])); };
 
   it("weights sum to 100 and every prize can come out", () => {
     expect(PRIZES.reduce((sum, p) => sum + p.weight, 0)).toBe(100);
@@ -173,6 +176,65 @@ describe("roulette, taser and easter eggs", () => {
     shop.interact(shooter, "grab");
     expect(shop.state.freeSpins).not.toContain(shooter.id);
     expect(house.money).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe("achievement feats from the shop", () => {
+  let physics: NeighborhoodPhysics, match: MatchEngine;
+  const feats: Array<[string, Feat]> = [];
+  const shooter = person("shooter", 0), victim = person("victim", 1);
+  beforeEach(async () => {
+    physics = await NeighborhoodPhysics.create(); feats.length = 0;
+    match = new MatchEngine(42, false, 1);
+    for (const actor of [shooter, victim]) { actor.cosmetic = undefined; physics.addActor(actor.id, { x: 0, y: 0, z: 30 }); }
+  });
+  afterEach(() => physics.dispose());
+  const place = (actor: ActorState, x: number, z: number, yaw = 0) => {
+    physics.correctActor(actor.id, { x, y: 0, z }, { x: 0, y: 0, z: 0 }, 0); actor.yaw = yaw;
+  };
+  const featsOf = (id: string) => feats.filter(([who]) => who === id).map(([, feat]) => feat);
+
+  it("reports taser knockouts, the double hit and the victim's fall", () => {
+    const shop = new NeighborhoodShop(match, physics, 7, true, () => undefined, (id, feat) => feats.push([id, feat]));
+    shop.state.tasers![shooter.id] = { uses: TASER.uses, readyAt: 0 };
+    place(shooter, 0, 30, 0); place(victim, 0, 25);
+    shop.taser(shooter, [shooter, victim]);
+    physics.setTick(physics.tick + TASER.rechargeSeconds * 30 + (TASER.knockoutSeconds * 30));
+    for (let i = 0; i < 3; i++) physics.step();
+    place(victim, 0, 25);
+    expect(shop.taser(shooter, [shooter, victim]).zap).toBeDefined();
+    expect(featsOf(shooter.id)).toEqual([{ stat: "knockouts" }, { stat: "knockouts" }, { stat: "doubleTaser" }]);
+    expect(featsOf(victim.id)).toEqual([{ stat: "knockedOut" }, { stat: "knockedOut" }]);
+  });
+
+  it("reports easter eggs and roulette spins with the accessory won", () => {
+    const shop = new NeighborhoodShop(match, physics, 3, true, () => undefined, (id, feat) => feats.push([id, feat]));
+    const mate = EASTER_EGGS.find(e => e.id === "mate")!;
+    place(shooter, mate.position.x, mate.position.z + .6);
+    shop.interact(shooter, "grab");
+    expect(featsOf(shooter.id)).toContainEqual({ set: "eggs", id: "mate" });
+    match.advance(660);
+    const spot = atCounter(0);
+    let cosmetic = false;
+    for (let seed = 1; seed < 400 && !cosmetic; seed++) {
+      feats.length = 0; shooter.cosmetic = undefined;
+      const wheel = new NeighborhoodShop(match, physics, Math.imul(seed, 2654435761) >>> 0, true, () => undefined, (id, feat) => feats.push([id, feat]));
+      match.state.houses[0].money = 100;
+      place(shooter, spot.x, spot.z, spot.yaw);
+      wheel.interact(shooter, "grab");
+      expect(featsOf(shooter.id).filter(f => "stat" in f && f.stat === "spins")).toHaveLength(1);
+      if (shooter.cosmetic) { cosmetic = true; expect(featsOf(shooter.id)).toContainEqual({ set: "cosmetics", id: shooter.cosmetic }); }
+    }
+    expect(cosmetic).toBe(true);
+  });
+
+  it("tells who repaired a sabotage in time", () => {
+    const repaired: string[][] = [];
+    const sabotage = new SabotageSystem(match, { repaired: (_id, _target, helpers) => repaired.push([...helpers]) });
+    expect(sabotage.install("trash", 1, 0, true)).toBe(true);
+    expect(sabotage.repair("trash", 0, "fixer")).toBe(true);
+    for (let i = 0; i < 400 && !repaired.length; i++) sabotage.step(.25);
+    expect(repaired).toEqual([["fixer"]]);
   });
 });
 

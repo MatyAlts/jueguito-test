@@ -1,6 +1,10 @@
 ﻿/// <reference types="vite/client" />
 import { createHighlights } from "./highlights/index";
 import {createSettings,keyText} from "./feel/settings";
+import { Profile } from "../../../packages/shared/src/profile";
+import type { Feat } from "../../../packages/shared/src/content/wardrobe";
+import { createWardrobe, createAchievementToasts } from "./wardrobe-ui";
+import { createEmoteWheel } from "./emote-wheel";
 import {createTutorial} from "./feel/tutorial";
 import {applyViewSettings,roomFailure} from "./feel/view";
 import {createSoundscape} from "./feel/soundscape";
@@ -83,7 +87,14 @@ function boot() {
   const camera=new T.PerspectiveCamera(54,1,.08,170);
   scene.add(camera);
   applyViewSettings(settings,renderer,camera,scene);
-  const casting=createCasting(camera);
+  let storage:Storage|undefined;
+  try{storage=localStorage;}catch{/* Sin almacenamiento: el perfil dura la sesión. */}
+  const profile=new Profile(storage);
+  const casting=createCasting(camera,profile);
+  let wardrobeOpen=false;
+  const wardrobe=createWardrobe(profile,{changed:()=>casting.refresh(),preview:id=>casting.preview(id),open:on=>{wardrobeOpen=on;}});
+  const toasts=createAchievementToasts();
+  const emoteWheel=createEmoteWheel(()=>keyText(settings.value.keys.KeyB));
   const measureRender=createRenderProbe(renderer,scene,camera);
   const warmup=createWarmup(renderer,scene,camera,()=>highlights.warm());
   camera.rotation.order="YXZ";
@@ -125,6 +136,8 @@ function boot() {
     pausedAt=performance.now(); confirmLeave(false);
   }
   const controls=new Controls(canvas,feedback,pause,kind=>{if(connected)room?.send("social",{kind});},settings);
+  controls.emotes={open:()=>emoteWheel.open(profile.wheel),choose:i=>emoteWheel.choose(i),hide:()=>emoteWheel.hide(),
+    get size(){return emoteWheel.size;},send:i=>{const id=emoteWheel.emote(i);if(id&&connected)room?.send("emote",{id});}};
   function resume() {
     if (!room) return;
     controls.enabled=true; pauseMenu.hidden=true; hud.hidden=false;
@@ -206,7 +219,7 @@ function boot() {
     }
     if (first) { controls.yaw=local.yaw; view.copy(predicted); }
     drawPlots(snapshot.match?.houses??[],BASE_COMPLETE,local.team,snapshot.props.some(p=>p.holder===local.id && p.material),local.position);
-    if(snapshot.phase==="appraisal" && room && snapshot.match)casting.reward(room.roomId+"-"+snapshot.match.round);
+    if(snapshot.phase!=="appraisal")toasts.reset();
     drawGuest(snapshot.district ? undefined : snapshot.match);
     drawChoices(snapshot.match?.houses??[],local.team,snapshot.props.some(p=>p.holder===local.id && p.material));
     drawHand(snapshot,local,controls.charging,activeLayout);
@@ -264,7 +277,7 @@ function boot() {
       const client=new Client(endpoint);
       const query=new URL(location.href);
       const code=query.searchParams.get("sala");
-      const options={ protocol:PROTOCOL_VERSION, character:casting.value,outfit:casting.outfit, name:element<HTMLInputElement>("nickname").value.trim() };
+      const options={ protocol:PROTOCOL_VERSION, character:casting.value,equipment:profile.equipped, name:element<HTMLInputElement>("nickname").value.trim() };
       room=code ? await client.joinById(code.toUpperCase(),options) : chosen ? await client.create("barrio",{...options,...(chosenCode?{mapCode:chosenCode}:{map:chosen})}) : await client.joinOrCreate("barrio",options);
       query.searchParams.set("sala",room.roomId); history.replaceState(null,"",query);
       const roomCode=document.createElement("b");roomCode.textContent=room.roomId;
@@ -280,6 +293,11 @@ function boot() {
         if(event.actorId===room?.sessionId && ["gesture","cry","laugh"].includes(event.kind))selfieUntil=performance.now()+1200;
       });
       room.onMessage<string>("notice",message=>feedback(message,message.length>60?4200:2500));
+      room.onMessage<Feat>("feat",feat=>{
+        const result=profile.apply(feat);
+        toasts.show(feat,result.awards,profile.coins);
+        wardrobe.unlocked(result.awards.flatMap(award=>award.unlocked));
+      });
       room.onMessage<ZapEvent>("zap",event=>{extras.zap(event);if(event.target===room?.sessionId)flash();});
       connected=true;
       room.onDrop(()=>{roomPanel?.suspend();voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
@@ -326,7 +344,8 @@ function boot() {
       view.lerp(predicted,1-Math.exp(-dt*22));
       const own={...actor,position:view,yaw:controls.yaw,face};
       sounds.frame(own,voice?.speaking??false);
-      const selfie=controls.keys.has("KeyQ")||now<selfieUntil;
+      // Con un emote en curso la cámara se aleja para que te veas.
+      const selfie=controls.keys.has("KeyQ")||now<selfieUntil||Boolean(actor.emote);
       social.update(now);
       population.update(state,own,selfie,now/1000);
       if(debugNetwork) Object.assign(window,{vecinosNetwork:{
@@ -336,8 +355,10 @@ function boot() {
       const down=actor.downUntil>latest.tick;
       const sway=gait.frame(view,dt,down||settings.value.calm);
       if (selfie) {
-        camera.position.set(view.x-Math.sin(controls.yaw)*2.4,view.y+1.8,view.z-Math.cos(controls.yaw)*2.4);
-        camera.lookAt(view.x,view.y+1.42,view.z);
+        // Con un emote la cámara se aleja más: se ve el cuerpo entero bailando.
+        const back=actor.emote?4.4:2.4, rise=actor.emote?1.55:1.8, aim=actor.emote?1.0:1.42;
+        camera.position.set(view.x-Math.sin(controls.yaw)*back,view.y+rise,view.z-Math.cos(controls.yaw)*back);
+        camera.lookAt(view.x,view.y+aim,view.z);
       } else {
         camera.position.set(view.x+sway.side*Math.cos(controls.yaw),view.y+(down&&!settings.value.calm?.67:1.62)+sway.lift,view.z-sway.side*Math.sin(controls.yaw));
         camera.rotation.set(controls.pitch+sway.nod,controls.yaw,down&&!settings.value.calm?.37:sway.roll);
@@ -361,7 +382,7 @@ function boot() {
           nearby && nearby.distance<1.7?"Clic para agarrar "+(nearby.prop.material??(nearby.prop.item?neighborhoodItems[nearby.prop.item].name:propNames[nearby.prop.kind])):waitingHint(latest,own);
       }
     }
-    casting.frame(!welcome.hidden,now);
+    casting.frame(!welcome.hidden||wardrobeOpen,now,wardrobe.stage());
     warmup(now);
     renderer.render(scene,highlights.frame(now));
     highlights.afterRender();

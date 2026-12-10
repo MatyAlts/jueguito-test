@@ -1,0 +1,93 @@
+/* Guardarropa, logros, rueda de emotes y avisos de logro (maqueta ODD-06 aprobada). */
+.coins{display:inline-flex;align-items:center;gap:6px;font:900 var(--text-lg) var(--font-display);color:var(--ink);background:var(--amber-bright);border:3px solid var(--line);border-radius:99px;padding:2px 14px 2px 6px;box-shadow:var(--shadow-chip);font-variant-numeric:tabular-nums}
+.coins i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c8,#e0a92a 60%,#a8741a);border:2px solid #7a5512}
+.coins.small{font-size:var(--text-sm);padding:0 10px 0 4px;border-width:2px;box-shadow:none}.coins.small i{width:16px;height:16px}
+#dressing{display:grid;gap:6px;margin:6px 0 10px}
+#dressing button.wide{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin:0}
+#dressing .hint{margin:0;font-size:var(--text-xs);color:var(--ink-soft)}
+
+.wardrobe-screen{position:fixed;inset:0;z-index:30;overflow:auto;padding:24px var(--space-4) var(--space-5);color:var(--ink);font:var(--text-md)/1.4 var(--font-body)}
+.wardrobe-screen h1,.wardrobe-screen h2{font-family:var(--font-display);margin:0;line-height:1.1}
+.wardrobe-screen button{font:700 var(--text-sm) var(--font-body);border:2px solid transparent;border-radius:var(--radius-md);padding:8px 12px;background:var(--primary);color:#fff;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-ui)}
+.wardrobe-screen button:hover{background:var(--primary-hover)}
+.wardrobe-screen button:active{transform:scale(.97)}
+.wardrobe-screen button:focus-visible{outline:var(--focus);outline-offset:3px}
+.wardrobe-screen button.secondary{background:var(--paper-soft);color:var(--ink);border-color:var(--line)}
+.wardrobe-screen button[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+.wardrobe-screen>.bar{position:relative;z-index:1;max-width:1280px;margin:0 auto var(--space-3);display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;justify-content:space-between}
+.wardrobe-screen>.bar h1{font-size:var(--text-xl)}
+.wardrobe-screen>.bar .right{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+#achievements{background:linear-gradient(#c0dfcf,#e9dcb6)}
+.wardrobe-screen .panel{position:relative;background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4)}
+.wardrobe-screen .grid2{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:360px minmax(0,1fr);gap:var(--space-4);align-items:start}
+@media (max-width:900px){.wardrobe-screen .grid2{grid-template-columns:1fr}}
+/* El marco de la vista previa es un hueco: atrás se ve el vecino 3D del menú. */
+.wardrobe-screen .preview{display:grid;gap:var(--space-3)}
+.wardrobe-screen .stage{height:340px;border-radius:var(--radius-md);border:3px solid var(--line);box-shadow:0 0 0 100vmax #d7e6d6f2}
+.wardrobe-screen .hint{font-size:var(--text-xs);color:var(--ink-soft);margin:var(--space-3) 0 0}
+.wardrobe-screen .preview .hint{margin:0 0 var(--space-2)}
+.worn{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--space-3);padding:0;list-style:none}
+.worn li{font-size:var(--text-xs);font-weight:700;background:var(--paper-soft);border:1px solid var(--line-soft);border-radius:99px;padding:3px 9px}
+.wardrobe-screen .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--space-3)}
+.wardrobe-screen .tabs button{background:var(--paper-soft);color:var(--ink);border-color:var(--line-soft)}
+.wardrobe-screen .tabs button[aria-selected=true]{background:var(--board);color:var(--on-board);border-color:var(--board)}
+.wardrobe-screen .tabs small{font-weight:600;opacity:.75;margin-left:4px}
+.wardrobe-screen .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--space-3)}
+.wardrobe-screen .card{position:relative;display:grid;gap:6px;align-content:start;background:var(--paper-soft);border:3px solid var(--line-soft);border-radius:var(--radius-md);padding:10px;min-height:178px}
+.wardrobe-screen .card .icon{position:relative;height:70px;border-radius:var(--radius-sm);display:grid;place-items:center;font-size:38px;background:linear-gradient(135deg,var(--c) 0 34%,#0000 34%),#f6ecd0;border:2px solid #0001}
+.wardrobe-screen .card b{font-size:var(--text-sm);line-height:1.2}
+.wardrobe-screen .card .how{font-size:var(--text-xs);color:var(--ink-soft)}
+.wardrobe-screen .bar:not(.right){}
+.wardrobe-screen .card .bar,.wardrobe-screen .ach .bar{height:7px;border-radius:99px;background:#e2d6b3;overflow:hidden}
+.wardrobe-screen .card .bar i,.wardrobe-screen .ach .bar i{display:block;height:100%;background:var(--ok)}
+.wardrobe-screen .card button{width:100%;padding:6px 8px}
+.wardrobe-screen .card.on{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-bright)}
+.wardrobe-screen .card.on::after{content:"Puesto";position:absolute;top:-10px;right:8px;font-size:11px;font-weight:900;background:var(--amber-bright);border:2px solid var(--line);border-radius:99px;padding:0 8px}
+.wardrobe-screen .card.locked .icon{filter:grayscale(1);opacity:.45}
+.wardrobe-screen .card.locked .icon::after{content:"🔒";position:absolute;top:2px;right:6px;font-size:20px}
+.wardrobe-screen .card .tag{justify-self:start;font-size:11px;font-weight:800;border-radius:99px;padding:1px 8px;color:#fff;background:var(--primary)}
+.wardrobe-screen .card .tag.ruleta{background:#6d3f6b}.wardrobe-screen .card .tag.logro{background:var(--brick-deep)}.wardrobe-screen .card .tag.compra{background:#8a5b1f}
+.wardrobe-screen .achievements{max-width:1280px;margin:0 auto}
+.wardrobe-screen .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:var(--space-4)}
+@media (max-width:420px){.wardrobe-screen .groups{grid-template-columns:1fr}}
+.wardrobe-screen .group h2{font-size:var(--text-lg);margin-bottom:var(--space-2)}
+.wardrobe-screen .ach{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line-soft)}
+.wardrobe-screen .ach:last-child{border-bottom:0}
+.wardrobe-screen .ach .medal{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 15px var(--font-display);background:#e2d6b3;color:#8a7d5a;border:3px solid #cbbd94}
+.wardrobe-screen .ach.done .medal{background:var(--amber-bright);color:var(--ink);border-color:var(--line)}
+.wardrobe-screen .ach strong{display:block;font-size:var(--text-sm)}
+.wardrobe-screen .ach small{display:block;font-size:var(--text-xs);color:var(--ink-soft)}
+.wardrobe-screen .ach .bar{margin-top:4px}
+.wardrobe-screen .ach .prize{text-align:right;font-size:var(--text-xs);font-weight:800;white-space:nowrap}
+.wardrobe-screen .ach .prize span{display:block;font-weight:600;color:var(--ink-soft);max-width:150px;white-space:normal}
+.wardrobe-screen .summary{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:center;margin-bottom:var(--space-4)}
+.wardrobe-screen .summary .big{font:900 var(--text-xl) var(--font-display)}
+
+#emote-wheel{position:fixed;z-index:12;left:50%;top:48%;width:min(440px,88vw);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+#emote-wheel svg{width:100%;height:100%;overflow:visible}
+#emote-wheel path{fill:#183f37ed;stroke:#f2bc69;stroke-width:3}
+#emote-wheel path.on{fill:#ffd15a}
+#emote-wheel text{text-anchor:middle}
+#emote-wheel .glyph{font-size:30px}
+#emote-wheel .label{font:800 13px var(--font-body);fill:#fff3ce}
+#emote-wheel .label.on{fill:#193b34}
+#emote-wheel .center{position:absolute;inset:34%;border-radius:50%;background:var(--board);color:var(--on-board);display:grid;place-items:center;align-content:center;text-align:center;padding:8px;font-size:var(--text-xs);border:3px solid var(--amber)}
+#emote-wheel .center b{display:block;font:900 var(--text-lg) var(--font-display);color:var(--amber-bright)}
+#emote-wheel .hint{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);background:var(--board-veil);color:var(--on-board);border-radius:99px;padding:6px 14px;font-size:var(--text-sm);font-weight:700;white-space:nowrap}
+
+.achievement-toast{position:fixed;z-index:14;left:50%;top:64px;transform:translateX(-50%);width:min(460px,92vw);display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:12px 14px;animation:achievement-drop var(--dur-panel) var(--ease-pop)}
+@keyframes achievement-drop{from{opacity:0;transform:translate(-50%,-14px) scale(.96)}}
+.achievement-toast .medal{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:var(--amber-bright);border:3px solid var(--line)}
+.achievement-toast small{display:block;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--brick-deep)}
+.achievement-toast strong{display:block;font:800 var(--text-lg) var(--font-display)}
+.achievement-toast p{margin:2px 0 0;font-size:var(--text-sm)}
+.coin-payout{position:fixed;z-index:14;right:16px;bottom:16px;width:min(340px,92vw);background:var(--paper);color:var(--ink);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4)}
+.coin-payout h2{font:800 var(--text-lg) var(--font-display);margin:0 0 var(--space-2)}
+.coin-payout table{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+.coin-payout td{padding:4px 0;border-bottom:1px solid var(--line-soft)}
+.coin-payout td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.coin-payout tr.total td{border:0;font:900 var(--text-lg) var(--font-display)}
+.coin-payout .hint{font-size:var(--text-xs);color:var(--ink-soft);margin:var(--space-2) 0 0}
+/* Sus reglas de display pisan el atributo hidden: hay que ocultarlos a mano. */
+.achievement-toast[hidden],.coin-payout[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.achievement-toast{animation:none}}

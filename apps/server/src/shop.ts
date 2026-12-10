@@ -7,6 +7,7 @@ import { EASTER_EGGS, nearestEgg } from "../../../packages/shared/src/content/ea
 import type { ActorState, ShopState, Trouble, Vec3, ZapEvent } from "../../../packages/shared/src/protocol.js";
 import type { NeighborhoodPhysics } from "../../../packages/shared/src/physics.js";
 import type { MatchEngine } from "../../../packages/shared/src/match.js";
+import type { Feat } from "../../../packages/shared/src/content/wardrobe.js";
 
 
 export class NeighborhoodShop {
@@ -25,9 +26,12 @@ export class NeighborhoodShop {
   private readonly hiddenTools=new Map<number,string>();
   private seed:number;
   constructor(private readonly match:MatchEngine, private readonly physics:NeighborhoodPhysics,seed:number,gambling=true,
-    private readonly whisper:(id:string,text:string)=>void=()=>{}) {
+    private readonly whisper:(id:string,text:string)=>void=()=>{},
+    /** Avisa a un vecino un hecho que cuenta para sus logros (ODD-06). */
+    private readonly feat:(id:string,feat:Feat)=>void=()=>{}) {
     this.seed=seed>>>0;
-    this.sabotage=new SabotageSystem(match,{effect:(id,target,source,active)=>this.effect(id,target,source,active)});
+    this.sabotage=new SabotageSystem(match,{effect:(id,target,source,active)=>this.effect(id,target,source,active),
+      repaired:(_id,_target,helpers)=>{for(const helper of helpers)this.feat(helper,{stat:"repairs"});}});
     this.state={cargo:{},troubles:[],notices:[],defenses:this.sabotage.state.defenses,tools:[[],[],[],[]],gambling,debts:[0,0,0,0],
       tasers:{},eggs:{},freeSpins:[]};
   }
@@ -55,12 +59,16 @@ export class NeighborhoodShop {
     if(kind==="cosmetic"){
       const cosmetic=this.pick(COSMETICS.filter(c=>c.id!==actor.cosmetic));
       actor.cosmetic=cosmetic.id;prize=cosmetic.name;
+      // Lo que sale en la ruleta queda en el guardarropa para siempre.
+      this.feat(actor.id,{set:"cosmetics",id:cosmetic.id});
     }
     if(kind==="taser"){
       const previous=this.state.tasers![actor.id];
       this.state.tasers![actor.id]={uses:TASER.uses,readyAt:previous?.readyAt??0};
       prize="¡"+TASER.name.toUpperCase()+"!";
+      this.feat(actor.id,{stat:"taserWon"});
     }
+    this.feat(actor.id,{stat:"spins"});
     this.state.betResult={seq:(this.state.betResult?.seq??0)+1,id:"sausage",team:actor.team,won:kind!=="nothing",actor:actor.id,prize,kind,stand};
     this.say(actor.name+" · Ruleta del barrio: "+(kind==="nothing"?"salió el casillero vacío.":prize+(prize.endsWith("!")?"":".")));
     this.whisper(actor.id,kind==="nothing"?"Ruleta: casillero vacío. Otra vez será.":kind==="taser"
@@ -93,6 +101,10 @@ export class NeighborhoodShop {
     this.physics.knockOut(best.actor.id,TASER.knockoutSeconds*30);
     gun.uses--;gun.readyAt=tick+TASER.rechargeSeconds*30;
     if(gun.uses<=0) delete this.state.tasers![actor.id];
+    const hits=(this.hits.get(actor.id)??0)+1;this.hits.set(actor.id,hits);
+    this.feat(actor.id,{stat:"knockouts"});
+    if(hits===2)this.feat(actor.id,{stat:"doubleTaser"});
+    this.feat(best.actor.id,{stat:"knockedOut"});
     this.say(actor.name+" le dio con el taser a "+best.actor.name+". Queda inconsciente "+TASER.knockoutSeconds+" s.");
     this.whisper(best.actor.id,"¡"+actor.name+" te dio con el taser! Quedás inconsciente "+TASER.knockoutSeconds+" segundos.");
     return {notice:gun.uses>0?"¡Zap! Te queda "+gun.uses+" uso · recarga en "+TASER.rechargeSeconds+" s":"¡Zap! Era el último: se terminó el taser.",
@@ -106,6 +118,7 @@ export class NeighborhoodShop {
     const found=this.state.eggs![actor.id]??=[];
     if(found.includes(egg.id)){this.whisper(actor.id,egg.name+" · ya lo encontraste esta ronda");return true;}
     found.push(egg.id);
+    this.feat(actor.id,{set:"eggs",id:egg.id});
     const reward=egg.reward;
     if("money" in reward) this.match.state.houses[actor.team].money+=reward.money;
     if("freeSpin" in reward && !this.state.freeSpins!.includes(actor.id)) this.state.freeSpins!.push(actor.id);
@@ -147,11 +160,19 @@ export class NeighborhoodShop {
     for(const [actor,team] of this.owners) {
       const pose=this.physics.actor(actor);
       if(team===target && pose && pose.position.y<.48 && Math.hypot(pose.position.x-point.x,pose.position.z-point.z)<(id==="bang"?6:id==="letter"?.65:1.5))
-        this.physics.stumble(actor,id==="cement"?65:32);
+        this.fall(actor,id);
     }
 
   }
   observe(actor:ActorState) {this.owners.set(actor.id,actor.team);this.names.set(actor.id,actor.name);}
+  /** Un vecino se cae por un sabotaje: cuenta para «Fiaca» y, si fue una cáscara, para «Resbalón histórico». */
+  private fall(id:string,cause:string) {
+    this.physics.stumble(id,cause==="cement"?65:32);
+    this.feat(id,{stat:"knockedOut"});
+    if(cause==="banana")this.feat(id,{stat:"slips"});
+  }
+  private readonly hits=new Map<string,number>();
+  private readonly defended=new Map<string,number>();
   private teamAt(p:Vec3) {
     return this.match.state.houses.find(h=>{
       const a=this.layout.site(h.team);
@@ -251,6 +272,11 @@ export class NeighborhoodShop {
       if(s && target!==actor.team) {
         used=this.sabotage.install(s.id,actor.team,target,true);
         const incident=this.sabotage.state.troubles.find(t=>t.id===s.id && t.target===target);
+        if(used){
+          this.feat(actor.id,{stat:"sabotages"});
+          if(s.id==="pizza")this.feat(actor.id,{stat:"pizzas"});
+          if(s.id==="theft")this.feat(actor.id,{stat:"thefts"});
+        }
         if(used && incident){
           this.placements.set(incident,{id:actor.id,name:actor.name,position:{...pose.position}});
           const witness=[...this.names].find(([id])=>{
@@ -262,6 +288,10 @@ export class NeighborhoodShop {
         }
       }
       if(d && target===actor.team) used=this.sabotage.addDefense(target,d.id,true);
+      if(d && used){
+        const placed=(this.defended.get(actor.id)??0)+1;this.defended.set(actor.id,placed);
+        if(placed===3)this.feat(actor.id,{stat:"fortress"});
+      }
       if(TOOLS.some(t=>t.id===cargo.sku) && target===actor.team){
         this.state.tools[target].push(cargo.sku);used=true;
       }
@@ -278,7 +308,7 @@ export class NeighborhoodShop {
       const box=this.layout.trouble("letter",target);
       if(trouble.id==="letter" && this.sabotage.isActive("letter",target)
         && pose.position.z>=box.z-.6 && !this.triggered.has(key)){
-        this.triggered.add(key);this.physics.stumble(actor.id,32);
+        this.triggered.add(key);this.fall(actor.id,"letter");
         this.say("¡Saltó el resorte! Trabalo por atrás del buzón.");return true;
       }
       this.sabotage.repair(trouble.id as SabotageId,target,actor.id);return true;
@@ -317,7 +347,7 @@ export class NeighborhoodShop {
         if(t.id==="sprinkler") this.physics.push(id,{x:1.2,y:.5,z:1});
         if(this.triggered.has(tag)) continue;
         if(["banana","cement","goose"].includes(t.id)) {
-          this.physics.stumble(id,t.id==="cement"?65:32);this.triggered.add(tag);
+          this.fall(id,t.id);this.triggered.add(tag);
         }
       }
     }

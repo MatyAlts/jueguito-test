@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta ODD-06 · Guardarropa, logros y emotes</title>
+<style>
+@import url("../../../design-system/tokens.css");
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;font:var(--text-md)/1.4 var(--font-body);color:var(--ink);background:#c0dfcf}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.1}
+button{font:700 var(--text-sm) var(--font-body);border:2px solid transparent;border-radius:var(--radius-md);padding:8px 12px;background:var(--primary);color:#fff;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-ui)}
+button:hover{background:var(--primary-hover)}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:var(--focus);outline-offset:3px}
+button.secondary{background:var(--paper-soft);color:var(--ink);border-color:var(--line)}
+button[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+.states{position:fixed;z-index:20;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:max-content;max-width:96vw;background:#111a;border-radius:99px;padding:5px 8px}
+.states a{color:#fff;font-size:12px;text-decoration:none;padding:3px 10px;border-radius:99px}
+.states a[aria-current=true]{background:#fff;color:#111}
+.coins{display:inline-flex;align-items:center;gap:6px;font:900 var(--text-lg) var(--font-display);background:var(--amber-bright);border:3px solid var(--line);border-radius:99px;padding:2px 14px 2px 6px;box-shadow:var(--shadow-chip);font-variant-numeric:tabular-nums}
+.coins i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c8,#e0a92a 60%,#a8741a);border:2px solid #7a5512}
+/* Guardarropa (pantalla de inicio) */
+.wardrobe{min-height:100dvh;padding:56px var(--space-4) var(--space-5);background:linear-gradient(#c0dfcf,#e9dcb6)}
+.wardrobe .bar{max-width:1280px;margin:0 auto var(--space-3);display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;justify-content:space-between}
+.wardrobe .bar h1{font-size:var(--text-xl)}
+.wardrobe .bar .right{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.grid2{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:360px minmax(0,1fr);gap:var(--space-4);align-items:start}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4)}
+.preview{display:grid;gap:var(--space-3)}
+.preview .stage{background:radial-gradient(circle at 50% 30%,#fffbed,#f1e2b4);border-radius:var(--radius-md);border:2px solid var(--line-soft);display:grid;place-items:center;min-height:330px}
+.preview label{font-size:var(--text-sm);font-weight:700}
+.preview select{width:100%;font:inherit;padding:7px;border:2px solid var(--line);border-radius:var(--radius-sm);background:var(--paper-soft)}
+.worn{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.worn li{font-size:var(--text-xs);font-weight:700;background:var(--paper-soft);border:1px solid var(--line-soft);border-radius:99px;padding:3px 9px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--space-3)}
+.tabs button{background:var(--paper-soft);color:var(--ink);border-color:var(--line-soft)}
+.tabs button[aria-selected=true]{background:var(--board);color:var(--on-board);border-color:var(--board)}
+.tabs small{font-weight:600;opacity:.75;margin-left:4px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--space-3)}
+.card{position:relative;display:grid;gap:6px;align-content:start;background:var(--paper-soft);border:3px solid var(--line-soft);border-radius:var(--radius-md);padding:10px;min-height:178px}
+.card .icon{height:70px;border-radius:var(--radius-sm);display:grid;place-items:center;font-size:38px;background:linear-gradient(135deg,var(--c) 0 34%,#0000 34%),#f6ecd0;border:2px solid #0001}
+.card b{font-size:var(--text-sm);line-height:1.2}
+.card .how{font-size:var(--text-xs);color:var(--ink-soft)}
+.card .bar{height:7px;border-radius:99px;background:#e2d6b3;overflow:hidden}
+.card .bar i{display:block;height:100%;background:var(--ok)}
+.card button{width:100%;padding:6px 8px}
+.card.on{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-bright)}
+.card.on::after{content:"Puesto";position:absolute;top:-10px;right:8px;font-size:11px;font-weight:900;background:var(--amber-bright);border:2px solid var(--line);border-radius:99px;padding:0 8px}
+.card.locked .icon{filter:grayscale(1);opacity:.45}
+.card.locked .icon::after{content:"🔒";position:absolute;font-size:22px;transform:translate(26px,-18px)}
+.card .tag{justify-self:start;font-size:11px;font-weight:800;border-radius:99px;padding:1px 8px;color:#fff;background:var(--primary)}
+.card .tag.ruleta{background:#6d3f6b}.card .tag.logro{background:var(--brick-deep)}.card .tag.compra{background:#8a5b1f}
+.hint{font-size:var(--text-xs);color:var(--ink-soft);margin:var(--space-3) 0 0}
+/* Menú de inicio */
+.home{min-height:100dvh;background:#9cc7a9 url("../ODD-01-mockups/assets/barrio.png") right 35% / auto 165% no-repeat;display:grid;align-items:center;padding:56px 16px 24px}
+.welcome{width:min(380px,100%);display:grid;gap:var(--space-3)}
+.welcome h1{font-size:44px;color:var(--board)}.welcome h1 em{color:var(--brick)}
+.welcome p{margin:0}
+.welcome label{display:grid;gap:4px;font-size:var(--text-sm);font-weight:700}
+.welcome select,.welcome input{font:inherit;padding:8px;border:2px solid var(--line);border-radius:var(--radius-sm);background:var(--paper-soft)}
+.welcome .enter{font-size:var(--text-lg);padding:12px}
+.dressing{display:grid;grid-template-columns:96px 1fr;gap:var(--space-3);align-items:center;background:var(--paper-soft);border:2px dashed var(--line-soft);border-radius:var(--radius-md);padding:8px}
+.dressing .mini svg{width:96px;height:auto}
+.dressing>div:last-child{display:grid;gap:6px}
+button.wide{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
+.coins.small{font-size:var(--text-sm);padding:0 10px 0 4px;border-width:2px}.coins.small i{width:16px;height:16px}
+/* Logros */
+.achievements{max-width:1280px;margin:0 auto}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:var(--space-4)}
+@media (max-width:420px){.groups{grid-template-columns:1fr}}
+.group h2{font-size:var(--text-lg);margin-bottom:var(--space-2)}
+.ach{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line-soft)}
+.ach:last-child{border-bottom:0}
+.ach .medal{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 16px var(--font-display);background:#e2d6b3;color:#8a7d5a;border:3px solid #cbbd94}
+.ach.done .medal{background:var(--amber-bright);color:var(--ink);border-color:var(--line)}
+.ach strong{display:block;font-size:var(--text-sm)}
+.ach small{display:block;font-size:var(--text-xs);color:var(--ink-soft)}
+.ach .bar{height:7px;border-radius:99px;background:#e2d6b3;overflow:hidden;margin-top:4px}
+.ach .bar i{display:block;height:100%;background:var(--ok)}
+.ach .prize{text-align:right;font-size:var(--text-xs);font-weight:800;white-space:nowrap}
+.ach .prize span{display:block;font-weight:600;color:var(--ink-soft);max-width:150px;white-space:normal}
+.summary{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:center;margin-bottom:var(--space-4)}
+.summary .big{font:900 var(--text-xl) var(--font-display)}
+/* Juego */
+.game{position:relative;min-height:100dvh;background:linear-gradient(#bfe0dc 0 42%,#d9c8a0 42% 47%,#9fbf78 47%);overflow:hidden}
+.game::before{content:"Fondo: la partida en 3D (esquema)";position:absolute;right:12px;bottom:10px;font-size:11px;color:#193b3499}
+.hud-top{position:absolute;left:16px;top:52px;background:var(--board-veil);color:var(--on-board);border-radius:var(--radius-md);padding:8px 12px;font-weight:800;font-size:var(--text-sm)}
+.hand{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(420px,94vw);display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;background:var(--board-veil);color:var(--on-board);border:2px dashed var(--line-soft);border-radius:var(--radius-md);padding:8px 12px}
+.hand .slot{width:52px;height:52px;border-radius:var(--radius-sm);border:2px dashed var(--line-soft);display:grid;place-items:center}
+.hand small{display:block;color:var(--on-board-soft);font-size:var(--text-xs)}
+.wheel{position:absolute;left:50%;top:48%;width:min(440px,88vw);aspect-ratio:1;transform:translate(-50%,-50%)}
+.wheel svg{width:100%;height:100%;overflow:visible}
+.wheel .center{position:absolute;inset:34%;border-radius:50%;background:var(--board);color:var(--on-board);display:grid;place-items:center;text-align:center;padding:8px;font-size:var(--text-xs);border:3px solid var(--amber)}
+.wheel .center b{display:block;font:900 var(--text-lg) var(--font-display);color:var(--amber-bright)}
+.wheel-hint{position:absolute;left:50%;top:calc(48% + min(220px,44vw) + 14px);transform:translateX(-50%);background:var(--board-veil);color:var(--on-board);border-radius:99px;padding:6px 14px;font-size:var(--text-sm);font-weight:700;white-space:nowrap}
+kbd{font:700 var(--text-xs) var(--font-body);background:var(--paper-soft);color:var(--ink);border:1px solid var(--line-soft);border-bottom-width:3px;border-radius:var(--radius-sm);padding:1px 6px}
+.toast{position:absolute;left:50%;top:56px;transform:translateX(-50%);width:min(460px,92vw);display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;background:var(--paper);border:3px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:12px 14px;animation:drop var(--dur-panel) var(--ease-pop)}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-14px) scale(.96)}}
+.toast .medal{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:var(--amber-bright);border:3px solid var(--line)}
+.toast small{display:block;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--brick-deep)}
+.toast strong{display:block;font:800 var(--text-lg) var(--font-display)}
+.toast p{margin:2px 0 0;font-size:var(--text-sm)}
+.payout{position:absolute;right:16px;bottom:16px;width:min(340px,92vw);background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-4)}
+.payout h2{font-size:var(--text-lg);margin-bottom:var(--space-2)}
+.payout table{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+.payout td{padding:4px 0;border-bottom:1px solid var(--line-soft)}
+.payout td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.payout tr.total td{border:0;font:900 var(--text-lg) var(--font-display)}
+.dancer{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px}
+.dancer .bubble{background:var(--board-veil);color:var(--on-board);border-radius:99px;padding:4px 12px;font-weight:800;font-size:var(--text-sm)}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (max-width:600px){.wardrobe{padding-top:100px}.home{padding-top:100px}}
+@media (max-width:600px){.payout{left:50%;right:auto;transform:translateX(-50%);bottom:110px}}
+</style>
+</head>
+<body>
+<nav class="states" aria-label="Estados de la maqueta">
+  <a href="#inicio">Menú de inicio</a><a href="#guardarropa">Guardarropa</a><a href="#emotes-elegir">Elegir emotes</a><a href="#logros">Logros</a>
+  <a href="#rueda">En juego · rueda (B)</a><a href="#emote">En juego · bailando</a><a href="#logro">Logro + fichas</a>
+</nav>
+
+<section id="v-home" class="home" hidden>
+  <div class="welcome panel">
+    <h1>Vecinos<br><em>en Obra</em></h1>
+    <p>Construí tu casa. Arruiná la del resto. Negá todo.</p>
+    <label>Elegí tu vecino<select><option>Walter · Maestro mayor de obras</option></select></label>
+    <div class="dressing"><div class="mini" id="mini"></div>
+      <div><button class="wide" onclick="location.hash='#guardarropa'">Guardarropa <span class="coins small"><i></i>85</span></button>
+      <button class="wide secondary" onclick="location.hash='#logros'">Logros <b id="home-ach"></b></button>
+      <p class="hint">Nuevo: Gorro con pompón · Paso de cumbia</p></div></div>
+    <label>Tu nombre<input value="Walter"></label>
+    <button class="enter">Entrá al barrio →</button>
+  </div>
+</section>
+
+<section id="v-wardrobe" class="wardrobe">
+  <div class="bar">
+    <h1>Guardarropa de <span id="who">Walter</span></h1>
+    <div class="right"><span class="coins" title="Fichas del barrio"><i></i><span id="coin-count">85</span></span>
+      <button class="secondary" onclick="location.hash='#logros'">Logros <b id="ach-count"></b></button>
+      <button onclick="location.hash=''">Volver al menú</button></div>
+  </div>
+  <div class="grid2">
+    <aside class="panel preview">
+      <div class="stage" id="stage"></div>
+      <label>Vecino<select><option>Walter · Maestro mayor de obras</option><option>Doña Porota · Presidenta del consorcio</option></select></label>
+      <p class="hint" style="margin:0">Cada vecino tiene su ropa de base. Lo que elegís acá se suma encima y te lo ven todos en la partida.</p>
+      <ul class="worn" id="worn"></ul>
+      <button class="secondary" id="clear">Sacarme todo</button>
+    </aside>
+    <div class="panel">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="items" id="items"></div>
+      <p class="hint" id="tab-hint"></p>
+    </div>
+  </div>
+</section>
+
+<section id="v-logros" class="wardrobe" hidden>
+  <div class="bar">
+    <h1>Logros del barrio</h1>
+    <div class="right"><span class="coins"><i></i><span class="coin-mirror">85</span></span><button onclick="location.hash='#guardarropa'">Ir al guardarropa</button></div>
+  </div>
+  <div class="achievements">
+    <div class="panel summary"><span class="big" id="ach-summary"></span><span>Cada logro da fichas y muchos desbloquean una prenda o un emote. Los cuenta el servidor durante la partida y quedan guardados en este navegador.</span></div>
+    <div class="groups" id="groups"></div>
+  </div>
+</section>
+
+<section id="v-game" class="game" hidden>
+  <div class="hud-top">Noche · 2:41 · ◆ Los Ladrillos · $31</div>
+  <div class="hand"><div class="slot">✋</div><div><b>Nada en la mano</b><small><kbd>B</kbd> emotes · <kbd>Q</kbd> caras y avisos</small></div></div>
+  <div id="wheel-wrap" hidden><div class="wheel"><svg id="wheel" viewBox="-220 -220 440 440"></svg><div class="center"><span><b id="wheel-name">Saludar</b>Soltá <kbd>B</kbd> para hacerlo</span></div></div>
+    <div class="wheel-hint">Mantené <kbd>B</kbd>, mové el mouse y soltá · <kbd>Esc</kbd> cancela</div></div>
+  <div id="dancer" class="dancer" hidden><div class="bubble">💃 Walter · Paso de cumbia</div><svg width="190" height="250" viewBox="-95 -10 190 250" id="dance-svg"></svg><div class="bubble" style="font-weight:600">Moverte o agarrar algo corta el emote</div></div>
+  <div id="toast" class="toast" hidden><div class="medal">⚡</div><div><small>¡Logro desbloqueado!</small><strong>Noqueador</strong><p>+25 fichas · Nuevo en el guardarropa: <b>Pistola de burbujas</b></p></div></div>
+  <div id="payout" class="payout" hidden><h2>Fichas de la partida</h2><table>
+    <tr><td>Por jugar</td><td>+10</td></tr><tr><td>2.º puesto en la tasación</td><td>+15</td></tr>
+    <tr><td>Logro · Noqueador</td><td>+25</td></tr><tr><td>Logro · Primera tirada</td><td>+5</td></tr>
+    <tr class="total"><td>Total</td><td>+55</td></tr></table>
+    <p class="hint">Tenés 140 fichas. Te alcanza para la Guitarra criolla.</p></div>
+</section>
+
+<script src="catalogo.js"></script>
+<script src="../../../design-system/brand.js"></script>
+<script>
+const { SLOTS, ITEMS, EMOTES, ACHIEVEMENTS, SAMPLE } = window.CATALOG;
+const state = structuredClone(SAMPLE);
+const ach = id => ACHIEVEMENTS.find(a => a.id === id);
+const done = a => (state.progress[a.id] ?? 0) >= a.goal;
+const rewardsOf = a => [...ITEMS, ...EMOTES].filter(x => x.unlock.achievement === a.id).map(x => x.name);
+let tab = "cabeza";
+
+// Vista previa esquemática del vecino (en el juego es el muñeco 3D con las mismas piezas).
+function avatarSVG(eq, pose = 0) {
+  const it = id => ITEMS.find(i => i.id === id);
+  const c = s => it(eq[s])?.color;
+  const arm = pose ? -40 : 8;
+  return `<svg viewBox="-95 -10 190 250" width="190" height="250" aria-label="Vista previa">
+  ${eq.espalda ? `<rect x="-42" y="92" width="84" height="74" rx="14" fill="${c("espalda")}" stroke="#0003" stroke-width="3"/>` : ""}
+  <ellipse cx="-22" cy="205" rx="17" ry="30" fill="#38556a"/><ellipse cx="22" cy="205" rx="17" ry="30" fill="#38556a"/>
+  <ellipse cx="-24" cy="234" rx="22" ry="10" fill="${c("pies") ?? "#644539"}"/><ellipse cx="24" cy="234" rx="22" ry="10" fill="${c("pies") ?? "#644539"}"/>
+  <g transform="rotate(${-arm} -48 108)"><ellipse cx="-56" cy="140" rx="14" ry="36" fill="#f2bc69"/><circle cx="-58" cy="176" r="12" fill="#d79a6b"/></g>
+  <g transform="rotate(${arm} 48 108)"><ellipse cx="56" cy="140" rx="14" ry="36" fill="#f2bc69"/><circle cx="58" cy="176" r="12" fill="#d79a6b"/>
+    ${eq.mano ? `<rect x="54" y="150" width="9" height="46" rx="4" fill="${c("mano")}" transform="rotate(-18 58 176)"/><text x="72" y="160" font-size="22">${it(eq.mano).glyph}</text>` : ""}</g>
+  <ellipse cx="0" cy="138" rx="46" ry="54" fill="#f2bc69" stroke="#0002" stroke-width="2"/>
+  <ellipse cx="0" cy="170" rx="40" ry="22" fill="#38556a"/>
+  ${eq.cuello ? `<rect x="-38" y="92" width="76" height="20" rx="10" fill="${c("cuello")}"/>${it(eq.cuello).id === "bufanda" ? `<rect x="14" y="100" width="16" height="44" rx="6" fill="${c("cuello")}"/>` : ""}` : ""}
+  <ellipse cx="0" cy="58" rx="45" ry="40" fill="#d79a6b"/>
+  <ellipse cx="0" cy="28" rx="48" ry="12" fill="#e5a637"/><ellipse cx="0" cy="18" rx="40" ry="22" fill="#f5b843"/>
+  ${eq.cabeza ? `<ellipse cx="0" cy="8" rx="42" ry="20" fill="${c("cabeza")}"/>${eq.cabeza === "pompon" ? `<circle cx="0" cy="-14" r="11" fill="#fff4e0"/>` : ""}` : ""}
+  <circle cx="-17" cy="58" r="11" fill="#fffae9"/><circle cx="17" cy="58" r="11" fill="#fffae9"/><circle cx="-17" cy="60" r="5" fill="#352d30"/><circle cx="17" cy="60" r="5" fill="#352d30"/>
+  ${eq.cara ? `<rect x="-32" y="50" width="26" height="16" rx="6" fill="${c("cara")}" opacity=".9"/><rect x="6" y="50" width="26" height="16" rx="6" fill="${c("cara")}" opacity=".9"/><rect x="-6" y="55" width="12" height="4" fill="${c("cara")}"/>` : ""}
+  <path d="M-12 80 q12 10 24 0" stroke="#762f36" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="-15" y="70" width="12" height="5" rx="2" fill="#352d30"/><rect x="3" y="70" width="12" height="5" rx="2" fill="#352d30"/>
+  </svg>`;
+}
+function howTo(x) {
+  const u = x.unlock;
+  if (u.free) return { tag: "De entrada", kind: "", text: "Viene con todos los vecinos." };
+  if (u.price) return { tag: u.price + " fichas", kind: "compra", text: "Se compra con fichas." };
+  if (u.roulette) return { tag: "Ruleta", kind: "ruleta", text: "Ganalo en la Ruleta del barrio (de noche). Queda tuyo para siempre." };
+  const a = ach(u.achievement);
+  return { tag: "Logro", kind: "logro", text: a.name + " · " + a.text, progress: [state.progress[a.id] ?? 0, a.goal] };
+}
+function renderWardrobe() {
+  document.getElementById("stage").innerHTML = avatarSVG(state.equipped);
+  document.getElementById("coin-count").textContent = state.coins;
+  for (const m of document.querySelectorAll(".coin-mirror")) m.textContent = state.coins;
+  const total = ACHIEVEMENTS.filter(done).length;
+  document.getElementById("ach-count").textContent = total + "/" + ACHIEVEMENTS.length;
+  document.getElementById("worn").innerHTML = Object.entries(state.equipped).filter(([, v]) => v)
+    .map(([s, v]) => `<li>${SLOTS.find(x => x.id === s).name}: ${ITEMS.find(i => i.id === v).name}</li>`).join("") || "<li>Sin accesorios</li>";
+  document.getElementById("tabs").innerHTML = SLOTS.map(s => {
+    const list = s.id === "emotes" ? EMOTES : ITEMS.filter(i => i.slot === s.id);
+    const mine = list.filter(i => state.owned.includes(i.id)).length;
+    return `<button role="tab" aria-selected="${s.id === tab}" data-tab="${s.id}">${s.name}<small>${mine}/${list.length}</small></button>`;
+  }).join("");
+  const list = tab === "emotes" ? EMOTES : ITEMS.filter(i => i.slot === tab);
+  document.getElementById("items").innerHTML = list.map(x => {
+    const owned = state.owned.includes(x.id), h = howTo(x);
+    const on = tab === "emotes" ? state.emoteSlots.includes(x.id) : state.equipped[tab] === x.id;
+    let action;
+    if (owned) action = tab === "emotes"
+      ? `<button class="${on ? "secondary" : ""}" data-emote="${x.id}">${on ? "Sacar de la rueda" : "Poner en la rueda"}</button>`
+      : `<button class="${on ? "secondary" : ""}" data-wear="${x.id}">${on ? "Sacármelo" : "Ponérmelo"}</button>`;
+    else if (x.unlock.price) action = state.coins >= x.unlock.price
+      ? `<button data-buy="${x.id}">Comprar · ${x.unlock.price}</button>` : `<button disabled>Te faltan ${x.unlock.price - state.coins} fichas</button>`;
+    else action = "";
+    const bar = !owned && h.progress ? `<div class="bar" title="${h.progress[0]}/${h.progress[1]}"><i style="width:${Math.min(100, 100 * h.progress[0] / h.progress[1])}%"></i></div><span class="how">${h.progress[0]} de ${h.progress[1]}</span>` : "";
+    return `<article class="card${on ? " on" : ""}${owned ? "" : " locked"}" style="--c:${x.color ?? "#f2bc69"}">
+      <div class="icon">${x.glyph}</div><b>${x.name}</b>${owned ? `<span class="tag">Tuyo</span>` : `<span class="tag ${h.kind}">${h.tag}</span><span class="how">${h.text}</span>${bar}`}${action}</article>`;
+  }).join("");
+  document.getElementById("tab-hint").textContent = tab === "emotes"
+    ? "Elegí 8 para la rueda de la tecla B (" + state.emoteSlots.length + "/8). Los emotes sin logro se compran con fichas."
+    : "Una prenda por lugar. Las de la Ruleta del barrio quedan tuyas para siempre.";
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; renderWardrobe(); }
+  if (t.dataset.wear) { state.equipped[tab] = state.equipped[tab] === t.dataset.wear ? null : t.dataset.wear; renderWardrobe(); }
+  if (t.dataset.buy) { const x = [...ITEMS, ...EMOTES].find(i => i.id === t.dataset.buy); state.coins -= x.unlock.price; state.owned.push(x.id); renderWardrobe(); }
+  if (t.dataset.emote) { const s = state.emoteSlots, i = s.indexOf(t.dataset.emote); if (i >= 0) s.splice(i, 1); else if (s.length < 8) s.push(t.dataset.emote); renderWardrobe(); }
+  if (t.id === "clear") { for (const k in state.equipped) state.equipped[k] = null; renderWardrobe(); }
+});
+function renderAchievements() {
+  const total = ACHIEVEMENTS.filter(done).length;
+  document.getElementById("ach-summary").textContent = total + " de " + ACHIEVEMENTS.length + " logros";
+  const groups = [...new Set(ACHIEVEMENTS.map(a => a.group))];
+  document.getElementById("groups").innerHTML = groups.map(g => `<section class="panel group"><h2>${g}</h2>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
+    const p = Math.min(state.progress[a.id] ?? 0, a.goal), ok = p >= a.goal, extra = rewardsOf(a);
+    return `<div class="ach${ok ? " done" : ""}"><div class="medal">${ok ? "★" : Math.round(100 * p / a.goal) + "%"}</div>
+      <div><strong>${a.name}</strong><small>${a.text}</small>${ok ? "" : `<div class="bar"><i style="width:${100 * p / a.goal}%"></i></div>`}</div>
+      <div class="prize">+${a.reward} fichas${extra.length ? `<span>${extra.join(" · ")}</span>` : ""}</div></div>`;
+  }).join("")}</section>`).join("");
+}
+function renderWheel() {
+  const svg = document.getElementById("wheel"), n = 8, r1 = 82, r2 = 210, chosen = 4;
+  let out = "";
+  state.emoteSlots.slice(0, n).forEach((id, i) => {
+    const e = EMOTES.find(x => x.id === id), a0 = (i - .5) / n * 2 * Math.PI - Math.PI / 2, a1 = (i + .5) / n * 2 * Math.PI - Math.PI / 2;
+    const p = (r, a) => (r * Math.cos(a)).toFixed(1) + " " + (r * Math.sin(a)).toFixed(1);
+    const mid = (a0 + a1) / 2, sel = i === chosen;
+    out += `<path d="M${p(r1, a0)} L${p(r2, a0)} A${r2} ${r2} 0 0 1 ${p(r2, a1)} L${p(r1, a1)} A${r1} ${r1} 0 0 0 ${p(r1, a0)}Z" fill="${sel ? "#ffd15a" : "#183f37ed"}" stroke="#f2bc69" stroke-width="3"/>`;
+    out += `<text x="${(146 * Math.cos(mid)).toFixed(1)}" y="${(146 * Math.sin(mid) - 4).toFixed(1)}" text-anchor="middle" font-size="30">${e.glyph}</text>`;
+    out += `<text x="${(146 * Math.cos(mid)).toFixed(1)}" y="${(146 * Math.sin(mid) + 24).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${sel ? "#193b34" : "#fff3ce"}">${e.name}</text>`;
+  });
+  svg.innerHTML = out;
+  document.getElementById("wheel-name").textContent = EMOTES.find(x => x.id === state.emoteSlots[chosen]).name;
+}
+function show() {
+  const id = (location.hash || "#guardarropa").slice(1);
+  const home = id === "inicio", wardrobe = id === "guardarropa" || id === "emotes-elegir", logros = id === "logros", game = !wardrobe && !logros && !home;
+  document.getElementById("v-home").hidden = !home;
+  document.getElementById("mini").innerHTML = avatarSVG(state.equipped);
+  document.getElementById("home-ach").textContent = ACHIEVEMENTS.filter(done).length + "/" + ACHIEVEMENTS.length;
+  if (id === "emotes-elegir") tab = "emotes"; else if (id === "guardarropa" && tab === "emotes") tab = "cabeza";
+  document.getElementById("v-wardrobe").hidden = !wardrobe;
+  document.getElementById("v-logros").hidden = !logros;
+  document.getElementById("v-game").hidden = !game;
+  document.getElementById("wheel-wrap").hidden = id !== "rueda";
+  document.getElementById("dancer").hidden = id !== "emote";
+  document.getElementById("toast").hidden = id !== "logro";
+  document.getElementById("payout").hidden = id !== "logro";
+  if (id === "emote") document.getElementById("dance-svg").outerHTML = avatarSVG(state.equipped, 1).replace("<svg", '<svg id="dance-svg"');
+  for (const a of document.querySelectorAll(".states a")) a.setAttribute("aria-current", String(a.hash === "#" + id));
+  renderWardrobe(); renderAchievements(); renderWheel();
+}
+addEventListener("hashchange", show); show();
+</script>
+</body>
+</html>
