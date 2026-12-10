@@ -3,6 +3,7 @@ import {keyText,type GameSettings} from "./settings";
 export function applyViewSettings(settings:GameSettings,renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,scene:T.Scene){
   settings.subscribe(()=>{
     const pref=settings.value;camera.fov=pref.fov;camera.updateProjectionMatrix();
+    // En Automática arranca como Media y después la ajusta el bucle de cuadros (main.ts) según cómo rinda la PC.
     const ratio=pref.quality==="low"?.72:pref.quality==="high"?Math.min(2,window.devicePixelRatio*1.2):Math.min(window.devicePixelRatio,1.5);
     renderer.setPixelRatio(ratio);renderer.shadowMap.enabled=pref.quality==="high";
     const sun=scene.children.find((n):n is T.DirectionalLight=>n instanceof T.DirectionalLight);

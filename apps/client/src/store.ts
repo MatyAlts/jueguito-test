@@ -145,6 +145,10 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
     placeLayer(interior,layout().shop);
     const pos=layout().localShop(local.position);
     const inside=Math.abs(pos.x)<5.55 && pos.z<2.6 && pos.z> -8.1;
+    // Lejos del súper no se dibuja el interior (productos, carteles, muebles): eran ~75 llamadas de dibujo
+    // que no se veían a través de las paredes. Cerca de la puerta sí, porque se ve adentro.
+    const near=inside || Math.hypot(pos.x,pos.z-2.5)<16;
+    if(near!==shown){shown=near;for(const detail of details)detail.visible=near;}
     const mat=roof.material;
     mat.opacity=T.MathUtils.lerp(mat.opacity,inside?.10:1,1-Math.exp(-dt*8));
     mat.depthWrite=!inside;
@@ -269,6 +273,9 @@ export function createStore(scene:T.Scene,layout=defaultLayout,calm:()=>boolean=
     }
     return "";
   }
+  // Todo lo de adentro menos el techo (es parte del edificio) y el halo (se prende y apaga solo).
+  const details=interior.children.filter(child=>child!==roof && child!==halo);
+  let shown=true;
   return frame;
 }
 

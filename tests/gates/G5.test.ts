@@ -1,4 +1,5 @@
 ﻿import { expect, it } from "vitest";
+import { PROTOCOL_VERSION } from "../../packages/shared/src/protocol";
 import { Client, type Room } from "@colyseus/sdk";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Page } from "@playwright/test";
@@ -30,10 +31,10 @@ it("reconciles two real clients over an impaired link and resumes the same seat 
     await enter(host,game.origin+"?debug=red","Anfitrión");
     await enter(observer,host.url(),"Testigo");
     const code=new URL(host.url()).searchParams.get("sala")!;
-    oracle=await new Client(game.ws).joinById(code,{protocol:1,name:"Municipio"});
+    oracle=await new Client(game.ws).joinById(code,{protocol:PROTOCOL_VERSION,name:"Municipio"});
     oracle.onMessage<Snapshot>("snapshot",data=>{truth=data;});
     for(let i=0;i<5;i++) {
-      const participant=await new Client(game.ws).joinById(code,{protocol:1,name:"Vecino "+(i+4)});
+      const participant=await new Client(game.ws).joinById(code,{protocol:PROTOCOL_VERSION,name:"Vecino "+(i+4)});
       participant.onMessage("snapshot",()=>{});
       occupants.push(participant);
     }

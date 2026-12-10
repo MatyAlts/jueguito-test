@@ -1,5 +1,6 @@
 // 2: guardarropa (equipment), emotes y avisos de logros (ODD-06).
-export const PROTOCOL_VERSION = 2;
+// 3: fotos parciales entre una completa por segundo (patch, ODD-07).
+export const PROTOCOL_VERSION = 3;
 export type Phase = "lobby" | "morning" | "afternoon" | "night" | "appraisal";
 export interface Vec3 { x: number; y: number; z: number }
 export interface Face { cross?:number; brow?:number; gazeX: number; gazeY: number; mouth: number; emotion: number }
@@ -65,6 +66,8 @@ export interface ShopState {
 /** Disparo de taser para dibujar el rayo. */
 export interface ZapEvent { from:Vec3; to:Vec3; shooter:string; target:string }
 export interface Snapshot {
+  /** Foto parcial: ver snapshot-delta.ts. */
+  patch?:import("./snapshot-delta").SnapshotPatch;
   district?:import("./district").DistrictState;
   shop?:ShopState;
   hostId?:string;
