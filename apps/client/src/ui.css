@@ -126,6 +126,29 @@ kbd { font:700 var(--text-xs) var(--font-body); background:var(--paper-soft); co
 /* En ventanas angostas la mano se achica o pasa por encima de la voz y el celular. */
 @media (max-width:1100px) { #walk { width:clamp(300px,calc(100vw - 610px),430px); } }
 @media (max-width:900px) { #walk { bottom:118px; width:min(430px,94vw); } #directional-caption { bottom:268px; } }
+/* Ruedita de colocar (ODD-08) */
+#placing { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+#placing [hidden] { display:none !important; }
+.place-center { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:grid; justify-items:center; gap:8px; }
+.place-ring { --p:0; --fill:var(--amber-bright); position:relative; width:92px; height:92px; border-radius:50%; display:grid; place-items:center;
+  background:conic-gradient(var(--fill) calc(var(--p) * 360deg), #ffffff40 0); filter:drop-shadow(0 3px 0 #0005); }
+.place-ring::before { content:""; position:absolute; inset:9px; border-radius:50%; background:var(--board-veil); }
+.place-icon { position:relative; width:46px; height:46px; border-radius:var(--radius-sm); display:grid; place-items:center; color:#fff; font:800 var(--text-lg) var(--font-display); text-shadow:0 1px 0 #0006; }
+.place-secs { position:absolute; right:-8px; bottom:-6px; font:800 var(--text-sm) var(--font-display); background:var(--paper); color:var(--ink); border:2px solid var(--line); border-radius:99px; padding:0 8px; font-variant-numeric:tabular-nums; }
+.place-secs:empty { display:none; }
+.place-label { font:800 var(--text-md) var(--font-display); color:var(--on-board); background:var(--board-veil); border-radius:99px; padding:3px 14px; text-align:center; }
+.place-label b, .place-label small { display:block; }
+.place-label small { font:600 var(--text-xs) var(--font-body); color:var(--on-board-soft); }
+.place-center[data-state=done] .place-ring { --fill:var(--ok); animation:place-pop .4s var(--ease-pop); }
+.place-center[data-state=cut] .place-ring { --fill:var(--brick); animation:place-shake .35s var(--ease-out) 2; }
+@keyframes place-pop { 50% { transform:scale(1.12); } }
+@keyframes place-shake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+.place-other { position:absolute; left:0; top:0; display:grid; justify-items:center; gap:3px; }
+.place-other .place-ring { width:40px; height:40px; }
+.place-other .place-ring::before { inset:5px; }
+.place-other .place-icon { width:20px; height:20px; font-size:11px; border-radius:5px; }
+.place-name { font:800 11px var(--font-display); background:#312b2a; color:#fff3d6; border-radius:99px; padding:1px 9px; }
+@media (prefers-reduced-motion:reduce) { .place-center .place-ring { animation:none !important; } }
 @media (pointer:coarse) and (max-width:850px) { #walk, #markers, #item-card { display:none; } }
 @media (prefers-reduced-motion:reduce) { .marker.wanted .plate { animation:none; } }
 

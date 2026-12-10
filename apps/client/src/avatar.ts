@@ -54,11 +54,24 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
   const dark = "#352d30";
   const brass = "#f5b843";
   const uniform = teamColors[team % teamColors.length] ?? teamColors[0];
+  const uniformDark = "#" + new T.Color(uniform).multiplyScalar(0.75).getHexString();
+  const denimDark = "#2e4757", glove = "#a9653e";
   const hip = joint(skeleton, 0, 0.55, 0);
   shape(hip, denim, 0, 0, 0, 0.27, 0.19, 0.19);
-  shape(hip, uniform, 0, 0.29, 0, 0.32, 0.35, 0.22);
-  shape(hip, denim, 0, 0.17, -0.14, 0.25, 0.22, 0.085);
-  const head = joint(hip, 0, 0.84, -0.012);
+  shape(hip, denimDark, 0, -0.02, -0.17, 0.2, 0.05, 0.03);
+  // ODD-08: el torso gira aparte de la cadera y la cabeza va sobre un cuello.
+  const spine = joint(hip, 0, 0.12, 0);
+  const chest = joint(spine, 0, 0, 0);
+  // Ancla con las medidas de la cadera que sigue al torso: adornos de cada vecino y prendas del pecho.
+  const torso = joint(chest, 0, -0.12, 0);
+  shape(chest, uniform, 0, 0.17, 0, 0.32, 0.35, 0.22);
+  shape(chest, uniformDark, 0, 0.33, -0.02, 0.2, 0.05, 0.17);
+  shape(chest, denim, 0, 0.05, -0.14, 0.25, 0.22, 0.085);
+  shape(chest, denimDark, 0.02, 0.09, -0.222, 0.1, 0.065, 0.014);
+  shape(chest, "#d9d2bf", 0.055, 0.13, -0.225, 0.012, 0.05, 0.012);
+  const neck = joint(spine, 0, 0.40, 0);
+  shape(neck, skin, 0, 0.02, -0.005, 0.1, 0.09, 0.1);
+  const head = joint(neck, 0, 0.32, -0.012);
   shape(head, skin, 0, 0, 0, 0.39, 0.35, 0.30);
   shape(head, "#eeaa77", 0, -0.016, -0.32, 0.105, 0.083, 0.10);
   if(character===0){
@@ -70,33 +83,33 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
     if(character===1) {
       shape(head,person.hair,0,.43,.17,.17,.19,.15);
       shape(head,"#a965a6",0,.25,-.02,.39,.042,.29);
-      shape(hip,"#a8be90",-.29,.25,.15,.11,.36,.11);
+      shape(torso,"#a8be90",-.29,.25,.15,.11,.36,.11);
     }else if(character===2){
       shape(head,"#81356f",0,.32,.02,.37,.15,.28);
       shape(head,"#c28c46",.02,.26,.28,.31,.036,.24);
-      shape(hip,"#252a35",.4,.4,-.15,.085,.15,.04);
+      shape(torso,"#252a35",.4,.4,-.15,.085,.15,.04);
     }else if(character===3){
       for(let i=0;i<7;i++) {
         const a=i*Math.PI/3.5;
         shape(head,i%2?"#b98dbb":"#e3a6b7",.29*Math.cos(a),.28,.22*Math.sin(a),.12,.13,.1);
       }
-      shape(hip,"#a079ab",0,.14,.02,.36,.23,.24);
+      shape(torso,"#a079ab",0,.14,.02,.36,.23,.24);
     }else if(character===4){
       for(const side of [-1,1]) {
         shape(head,"#292e42",side*.16,.176,-.303,.15,.023,.021);
         shape(head,"#292e42",side*.3,.08,-.30,.018,.095,.021);
         shape(head,"#394b62",side*.36,.04,.01,.065,.13,.1);
       }
-      shape(hip,"#526c81",0,.51,.12,.3,.1,.15);
+      shape(torso,"#526c81",0,.51,.12,.3,.1,.15);
     }else if(character===5){
       shape(head,"#e4c6a3",0,.27,-.01,.39,.075,.29);
       shape(head,"#ba6745",-.37,.13,.09,.065,.16,.07);
-      shape(hip,"#eadbb5",0,.25,-.16,.25,.28,.09);
+      shape(torso,"#eadbb5",0,.25,-.16,.25,.28,.09);
     }else if(character===6){
       shape(head,person.hair,-.29,.07,.18,.12,.25,.13);
-      shape(hip,"#70a566",.32,.56,.02,.1,.17,.1);
-      shape(hip,"#a8c76e",.34,.7,-.005,.086,.085,.084);
-      shape(hip,"#e7ac46",.34,.68,-.09,.046,.045,.065);
+      shape(torso,"#70a566",.32,.56,.02,.1,.17,.1);
+      shape(torso,"#a8c76e",.34,.7,-.005,.086,.085,.084);
+      shape(torso,"#e7ac46",.34,.68,-.09,.046,.045,.065);
     }else{
       shape(head,"#404f5a",0,.26,.04,.41,.18,.31);
       shape(head,"#da8053",0,.31,-.06,.065,.16,.28);
@@ -123,19 +136,41 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
     const moustache = shape(head, dark, side * 0.065, -0.09, -0.285, 0.086, 0.033, 0.05);
     moustache.rotation.z = side * -0.16;
     }
-    shape(hip, denim, side * 0.17, 0.34, -0.147, 0.048, 0.20, 0.04);
-    shape(hip, brass, side * 0.17, 0.255, -0.196, 0.026, 0.027, 0.011);
-    const arm = joint(hip, side * 0.28, 0.40, 0);
-    shape(arm, uniform, side * 0.036, -0.085, 0, 0.114, 0.145, 0.115);
-    shape(arm, skin, side * 0.069, -0.243, -0.009, 0.083, 0.142, 0.088);
-    shape(arm, "#a9653e", side * 0.078, -0.359, -0.018, 0.098, 0.10, 0.096);
+    shape(chest, denim, side * 0.17, 0.22, -0.147, 0.048, 0.20, 0.04);
+    shape(chest, brass, side * 0.17, 0.135, -0.196, 0.026, 0.027, 0.011);
+    // Brazo con codo, muñeca, dedos y pulgar; pierna con rodilla y tobillo (ODD-08).
+    const arm = joint(chest, side * 0.28, 0.28, 0);
+    shape(arm, uniform, side * 0.036, -0.075, 0, 0.115, 0.13, 0.115);
+    shape(arm, skin, side * 0.05, -0.16, -0.004, 0.075, 0.09, 0.078);
+    const elbow = joint(arm, side * 0.055, -0.2, 0);
+    shape(elbow, uniformDark, side * 0.004, 0.015, 0, 0.082, 0.03, 0.085);
+    shape(elbow, skin, side * 0.012, -0.075, -0.004, 0.074, 0.11, 0.078);
+    const wrist = joint(elbow, side * 0.02, -0.165, -0.01);
+    shape(wrist, "#8c5232", 0, 0.025, 0, 0.08, 0.03, 0.082);
+    shape(wrist, glove, 0, -0.03, -0.005, 0.078, 0.07, 0.062);
+    const fingers = joint(wrist, 0, -0.075, -0.01);
+    shape(fingers, glove, 0, -0.035, -0.005, 0.068, 0.06, 0.056);
+    const thumb = joint(wrist, -side * 0.045, -0.03, -0.04);
+    shape(thumb, glove, 0, -0.03, 0, 0.026, 0.045, 0.028);
+    // Las prendas de mano se escribieron con medidas del brazo entero: esta ancla las lleva en la muñeca.
+    const grip = joint(wrist, -side * 0.075, 0.365, 0.01);
     const leg = joint(hip, side * 0.146, -0.037, 0);
-    shape(leg, denim, 0, -0.159, 0, 0.118, 0.22, 0.133);
-    shape(leg, "#644539", 0, -0.385, -0.044, 0.14, 0.116, 0.191);
-    return { side, eye, pupil, glint, brow, arm, leg };
+    shape(leg, denim, 0, -0.115, 0, 0.12, 0.15, 0.134);
+    const knee = joint(leg, 0, -0.23, 0);
+    shape(knee, denimDark, 0, 0, -0.06, 0.085, 0.07, 0.04);
+    shape(knee, denim, 0, -0.1, 0, 0.108, 0.14, 0.118);
+    const ankle = joint(knee, 0, -0.2, 0);
+    shape(ankle, denim, 0, 0.02, 0, 0.112, 0.03, 0.122);
+    shape(ankle, "#644539", 0, -0.035, -0.035, 0.13, 0.07, 0.165);
+    shape(ankle, "#7a5444", 0, -0.04, -0.17, 0.1, 0.05, 0.06);
+    shape(ankle, "#e8d9b0", 0, 0, -0.12, 0.05, 0.012, 0.04);
+    shape(ankle, "#2b211d", 0, -0.083, -0.045, 0.14, 0.022, 0.19);
+    // Igual para el calzado del guardarropa, escrito con medidas de la pierna entera.
+    const foot = joint(ankle, 0, 0.43, 0);
+    return { side, eye, pupil, glint, brow, arm, elbow, wrist, fingers, thumb, grip, leg, knee, ankle, foot };
   });
 
-  dress({ shape, head, hip, hand: limbs[1].arm, legs: limbs.map(limb => limb.leg) }, worn);
+  dress({ shape, head, hip: torso, hand: limbs[1].grip, legs: limbs.map(limb => limb.foot) }, worn);
   const geometry = new T.SphereGeometry(1, 12, 9);
   const material = new T.MeshStandardMaterial({ roughness: 0.86 });
   const body = new T.InstancedMesh(geometry, material, parts.length);
@@ -163,27 +198,69 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
   let gazeY = 0;
   let mouth = 0;
   let blinkStart=-1, nextBlink=0;
+  // Paso que avanza con la distancia y estado del salto (ODD-08).
+  let phase = 0, airborne = false, groundTime = 0, landing = 0, lastVy = 0;
   /** Poses de cada emote (t: segundos desde que empezó; f: entrada y salida suaves, 0 a 1). */
   function perform(id:string,t:number,f:number){
     const right=limbs[1];
     const mix=(node:T.Object3D,axis:"x"|"y"|"z",value:number)=>{node.rotation[axis]+=(value-node.rotation[axis])*f;};
-    if(id==="saludar"){mix(right.arm,"x",2.7);mix(right.arm,"z",.35+.45*Math.sin(t*11));head.rotation.z+=.1*f;}
-    else if(id==="aplaudir"){for(const l of limbs){mix(l.arm,"x",1.35);mix(l.arm,"z",-l.side*(.25+.28*Math.abs(Math.sin(t*9))));}}
-    else if(id==="festejar"){for(const l of limbs){mix(l.arm,"x",2.8);mix(l.arm,"z",l.side*(.3+.2*Math.sin(t*10)));}hip.position.y+=Math.abs(Math.sin(t*8))*.14*f;}
-    else if(id==="pulgar"){mix(right.arm,"x",1.55);mix(right.arm,"z",-.25);head.rotation.x-=.12*f;}
-    else if(id==="cumbia"){
-      hip.rotation.z+=Math.sin(t*6)*.16*f;hip.rotation.y+=Math.sin(t*3)*.45*f;
-      for(const l of limbs){mix(l.arm,"x",1.05+.35*Math.sin(t*6+l.side));mix(l.arm,"z",l.side*.5);mix(l.leg,"x",.35*Math.sin(t*6+l.side*1.6));}
+    if(id==="saludar"){
+      mix(right.arm,"x",2.4);mix(right.arm,"z",.35);mix(right.elbow,"x",.55);mix(right.elbow,"z",.5*Math.sin(t*9));
+      mix(right.fingers,"x",0);mix(right.thumb,"z",.4);neck.rotation.z+=.08*f;spine.rotation.z-=.05*f;
     }
-    else if(id==="brindis"){mix(right.arm,"x",t<.6?1.2:2.5);mix(right.arm,"z",-.15);head.rotation.x-=(t>.6?.25:0)*f;}
-    else if(id==="ganador"){hip.rotation.y+=t*5*f;for(const l of limbs)mix(l.arm,"x",2.6+.5*Math.sin(t*12+l.side));hip.position.y+=Math.abs(Math.sin(t*10))*.1*f;}
-    else if(id==="siesta"){hip.rotation.z+=1.48*f;hip.position.y-=.32*f;for(const l of limbs)l.eye.scale.y*=1-.9*f;jaw.scale.y+=.05*f*Math.abs(Math.sin(t*1.5));}
+    else if(id==="aplaudir"){
+      const clap=Math.abs(Math.sin(t*9));
+      for(const l of limbs){mix(l.arm,"x",1.0);mix(l.arm,"z",-l.side*.18);mix(l.elbow,"x",1.0);mix(l.elbow,"y",l.side*(.55+.5*clap));mix(l.fingers,"x",0);}
+    }
+    else if(id==="festejar"){
+      const hop=Math.abs(Math.sin(t*8));hip.position.y+=hop*.14*f;neck.rotation.x-=.25*f;
+      for(const l of limbs){
+        mix(l.arm,"x",2.7);mix(l.arm,"z",l.side*(.35+.15*Math.sin(t*10)));mix(l.elbow,"x",.3+.4*Math.abs(Math.sin(t*10)));mix(l.fingers,"x",1.5);
+        mix(l.leg,"x",.25*(1-hop));mix(l.knee,"x",-.5*(1-hop));
+      }
+    }
+    else if(id==="pulgar"){
+      mix(right.arm,"x",1.2);mix(right.arm,"z",-.2);mix(right.elbow,"x",1.1);mix(right.wrist,"z",-.3);
+      mix(right.fingers,"x",1.6);mix(right.thumb,"x",1.5);neck.rotation.x-=.12*f;neck.rotation.z-=.08*f;
+    }
+    else if(id==="cumbia"){
+      const b=t*6;
+      hip.rotation.z+=Math.sin(b)*.14*f;hip.rotation.y+=Math.sin(t*3)*.4*f;spine.rotation.y-=Math.sin(t*3)*.2*f;spine.rotation.z-=Math.sin(b)*.1*f;
+      hip.position.y-=(.02+Math.abs(Math.sin(b))*.04)*f;
+      for(const l of limbs){
+        const s=Math.sin(b+l.side*1.6);
+        mix(l.arm,"x",.75+.3*Math.sin(b+l.side));mix(l.arm,"z",l.side*.35);mix(l.elbow,"x",1.5);mix(l.elbow,"y",l.side*.25*Math.sin(b));mix(l.fingers,"x",1.4);
+        mix(l.leg,"x",.3*s+.15);mix(l.knee,"x",-.35-.3*Math.max(0,s));mix(l.ankle,"x",.15);
+      }
+    }
+    else if(id==="brindis"){
+      const up=t>.6;
+      mix(right.arm,"x",up?2.2:1.0);mix(right.arm,"z",-.15);mix(right.elbow,"x",up?.6:1.2);mix(right.fingers,"x",1.2);
+      neck.rotation.x-=(up?.25:0)*f;
+    }
+    else if(id==="ganador"){
+      hip.rotation.y+=t*5*f;hip.position.y+=Math.abs(Math.sin(t*10))*.1*f;
+      for(const l of limbs){mix(l.arm,"x",2.6+.5*Math.sin(t*12+l.side));mix(l.elbow,"x",.3);mix(l.fingers,"x",1.5);}
+    }
+    else if(id==="siesta"){
+      hip.rotation.z+=1.48*f;hip.position.y-=.32*f;jaw.scale.y+=.05*f*Math.abs(Math.sin(t*1.5));
+      for(const l of limbs){l.eye.scale.y*=1-.9*f;mix(l.knee,"x",-.5);mix(l.leg,"x",.35);mix(l.elbow,"x",.9);mix(l.fingers,"x",.6);}
+    }
     else if(id==="robot"){
       const beat=Math.floor(t*4);
-      for(const l of limbs){mix(l.arm,"x",1.57*((beat+(l.side>0?0:1))%2));mix(l.arm,"z",l.side*.08);}
-      head.rotation.y+=(beat%2?.4:-.4)*f;hip.rotation.y+=(beat%4<2?.2:-.2)*f;
+      for(const l of limbs){
+        const up=(beat+(l.side>0?0:1))%2;
+        mix(l.arm,"x",up?1.57:.2);mix(l.arm,"z",l.side*.12);mix(l.elbow,"x",up?0:1.57);mix(l.wrist,"y",up?0:l.side*.6);mix(l.fingers,"x",0);
+      }
+      neck.rotation.y+=(beat%2?.45:-.45)*f;spine.rotation.y+=(beat%4<2?.18:-.18)*f;
     }
-    else if(id==="mareo"){head.rotation.z+=Math.sin(t*5)*.35*f;hip.rotation.z+=Math.sin(t*3.2)*.12*f;for(const l of limbs){l.pupil.position.x+=Math.sin(t*9)*.04*f;l.pupil.position.y+=Math.cos(t*9)*.035*f;}}
+    else if(id==="mareo"){
+      head.rotation.z+=Math.sin(t*5)*.35*f;hip.rotation.z+=Math.sin(t*3.2)*.12*f;
+      for(const l of limbs){
+        l.pupil.position.x+=Math.sin(t*9)*.04*f;l.pupil.position.y+=Math.cos(t*9)*.035*f;
+        mix(l.knee,"x",-.3-.2*Math.sin(t*3+l.side));mix(l.arm,"z",l.side*(.4+.3*Math.sin(t*4)));mix(l.elbow,"x",.4);
+      }
+    }
   }
   return {
     root,
@@ -197,12 +274,28 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
       gazeX += (actor.face.gazeX - gazeX) * smooth;
       gazeY += (actor.face.gazeY - gazeY) * smooth;
       mouth += (actor.face.mouth - mouth) * smooth;
-      const stride = Math.min(1, Math.hypot(actor.velocity.x, actor.velocity.z) / 4);
-      const step = Math.sin(seconds * 13 + offset) * stride;
-      const sway = Math.sin(seconds * 2.4 + offset);
-      hip.position.y = 0.55 + Math.abs(step) * 0.048 - tumble * 0.32;
-      hip.rotation.set(step * 0.045, step * 0.08, tumble * 1.48 + step * 0.045);
-      head.rotation.set(-stride * 0.055 + sway * 0.022, gazeX * 0.12, -step * 0.072);
+      // ODD-08: el paso avanza con la distancia (no patina) y el salto tiene pose.
+      const speed = down ? 0 : Math.hypot(actor.velocity.x, actor.velocity.z);
+      const stride = Math.min(1, speed / 6.3), run = T.MathUtils.clamp((speed - 6.3) / 3.7, 0, 1);
+      phase += dt * (7 + speed);
+      const vy = down ? 0 : actor.velocity.y;
+      if (Math.abs(vy) > 1.2) { airborne = true; groundTime = 0; }
+      else if (airborne) {
+        groundTime += dt;
+        // Aterriza cuando venía cayendo y la vertical se cortó; en la cima del salto vy pasa por cero muy rápido.
+        if ((lastVy < -2 && Math.abs(vy) < .5) || groundTime > .12) { airborne = false; if (lastVy < -2 || groundTime > .12) landing = 1; }
+      }
+      lastVy = vy;
+      landing = Math.max(0, landing - dt / .22);
+      const squash = Math.sin(landing * Math.PI / 2) * (1 - tumble);
+      const breath = Math.sin(seconds * 2.2 + offset), sway = Math.sin(seconds * 1.3 + offset);
+      const bob = Math.cos(phase);
+      hip.position.y = 0.55 + Math.abs(bob) * 0.045 * stride - 0.02 * stride - squash * 0.13 - tumble * 0.32;
+      hip.rotation.set(0, -Math.sin(phase) * 0.12 * stride, tumble * 1.48 + Math.sin(phase) * 0.035 * stride);
+      spine.rotation.set(-0.06 * stride - 0.1 * run - squash * 0.28 + breath * 0.01, Math.sin(phase) * 0.2 * stride, 0);
+      chest.scale.set(1, 1 + breath * 0.012 * (1 - stride), 1);
+      neck.rotation.set(0.04 * stride + 0.08 * run + squash * 0.2, -Math.sin(phase) * 0.08 * stride, 0);
+      head.rotation.set(-0.02 + sway * 0.02, gazeX * 0.12, bob * 0.03 * stride);
       if(seconds>=nextBlink){
         blinkStart=seconds;
         const jitter=(Math.sin(seconds*2.37+offset)*43758.5)%1;
@@ -221,7 +314,7 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
       head.scale.set(1+shout*.10,1+shout*.13,1-shout*.05);
       jaw.scale.y = 0.025 + mouth * 0.122 + surprise * 0.038;
       jaw.position.y = -0.157 - mouth * 0.025;
-      for (const { side, eye, pupil, glint, brow, arm, leg } of limbs) {
+      for (const { side, eye, pupil, glint, brow } of limbs) {
         eye.scale.y = (1 - blink * 0.91) * (1 + surprise * 0.12 + Math.abs(shiver) * .12 - disgust * (side > 0 ? .42 : .1) - proud * .23);
         pupil.position.x = gazeX * .069 * (1-(actor.face.cross??0)) - side * (.009+.073*(actor.face.cross??0)) + dizzy * Math.sin(seconds * 8) * .036;
         pupil.position.y = gazeY * 0.045 + dizzy * Math.cos(seconds * 8) * .032;
@@ -229,9 +322,33 @@ export function createAvatar(name: string, team: number, character = 0, outfit=0
         glint.position.y = pupil.position.y + 0.026;
         brow.position.y = 0.213 + surprise * 0.047 + (actor.face.brow??0)*.075;
         brow.rotation.z = side * (actor.face.emotion === 4 ? 0.31 : -0.115 - surprise * 0.12);
-        arm.rotation.set(-side * step * 0.59 + Math.max(0, -side * gazeX) * 0.47,
-          tumble * side * 0.58, side * (0.08 + tumble * 0.9 + sway * 0.034));
-        leg.rotation.set(side * step * 0.66 + side * tumble * 0.43, 0, side * tumble * 0.25);
+      }
+      const up = T.MathUtils.clamp(vy / 7, -1, 1), rise = airborne ? Math.max(0, up) : 0, fall = airborne ? Math.max(0, -up) : 0;
+      for (const { side, arm, elbow, wrist, fingers, thumb, leg, knee, ankle } of limbs) {
+        const lp = phase + (side > 0 ? 0 : Math.PI), swing = Math.sin(lp), lift = Math.max(0, Math.cos(lp));
+        leg.rotation.set(swing * (0.55 + 0.25 * run) * stride, 0, side * 0.02);
+        knee.rotation.set(-(0.08 + lift * (0.9 + 0.5 * run)) * stride, 0, 0);
+        arm.rotation.set(-swing * (0.5 + 0.4 * run) * stride + Math.max(0, -side * gazeX) * 0.47, 0, side * (0.1 + 0.02 * breath * (1 - stride)));
+        elbow.rotation.set(0.18 + (0.35 + 0.6 * run) * stride + Math.max(0, -swing) * 0.3 * stride, 0, 0);
+        wrist.rotation.set(0, 0, 0); thumb.rotation.set(0, 0, 0);
+        fingers.rotation.set(0.35 + 0.5 * run, 0, 0);
+        if (airborne) {
+          // Subiendo: rodillas y brazos arriba. Cayendo: piernas abajo y brazos abiertos.
+          leg.rotation.x = 0.25 + 0.75 * rise + 0.15 * fall + (side > 0 ? 0.25 : -0.05) * rise;
+          knee.rotation.x = -(0.35 + rise + 0.1 * fall);
+          arm.rotation.set(0.6 + 1.6 * rise - 0.2 * fall, 0, side * (0.25 + 0.9 * fall));
+          elbow.rotation.x = 0.5 - 0.2 * fall;
+          fingers.rotation.x = 0.1;
+        }
+        if (squash > 0) {
+          leg.rotation.x += 0.75 * squash; knee.rotation.x -= 1.3 * squash;
+          arm.rotation.z += side * 0.35 * squash;
+        }
+        ankle.rotation.set(airborne ? 0.2 + 0.25 * fall : -(leg.rotation.x + knee.rotation.x) * 0.55 + 0.5 * squash, 0, 0);
+        // Inconsciente: brazos y piernas abiertos, como hasta ahora.
+        arm.rotation.y += tumble * side * 0.58; arm.rotation.z += side * tumble * 0.9;
+        leg.rotation.x += side * tumble * 0.43; leg.rotation.z += side * tumble * 0.25;
+        elbow.rotation.x *= 1 - tumble * 0.7; knee.rotation.x *= 1 - tumble * 0.5;
       }
       const age=seconds-actionAt;
       if(action && age>=0 && age<1.25){

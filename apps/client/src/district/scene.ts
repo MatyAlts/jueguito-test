@@ -10,6 +10,7 @@ const verbs:Record<ResidentId,string>={porota:"charlar con Doña Porota",inspect
 export function createDistrictScene(scene:T.Scene,volume=()=>1,caption?:(name:string,pos:T.Vector3)=>void){
   const group=new T.Group();scene.add(group);
   const nodes=new Map<string,T.Object3D>(),avatars=new Map<string,ReturnType<typeof createAvatar>>();
+  const walked=new Map<string,{x:number;z:number;speed:number}>();
   const event=createDistrictEvents(scene,volume,caption),listener=new T.Vector3();
   const lamp=new T.PointLight(0xffcd68,0,4,1.5);group.add(lamp);
   function resident(id:ResidentId){
@@ -33,9 +34,19 @@ export function createDistrictScene(scene:T.Scene,volume=()=>1,caption?:(name:st
     }
     for(const r of district.residents){
       const n=place(r.id,r.position,()=>resident(r.id));
-      n.rotation.y=r.yaw;
+      // ODD-08: giro suave, paso según la velocidad real y mirada al vecino que tiene cerca.
+      const before=walked.get(r.id)??{x:n.position.x,z:n.position.z,speed:0};
+      const measured=dt>0?Math.hypot(n.position.x-before.x,n.position.z-before.z)/dt:0;
+      before.speed+=(Math.min(5,measured)-before.speed)*(1-Math.exp(-dt*8));before.x=n.position.x;before.z=n.position.z;
+      walked.set(r.id,before);
+      const turn=Math.atan2(Math.sin(r.yaw-n.rotation.y),Math.cos(r.yaw-n.rotation.y));
+      n.rotation.y+=turn*(1-Math.exp(-dt*10));
+      const dx=own.position.x-n.position.x,dz=own.position.z-n.position.z,near=Math.hypot(dx,dz)<6;
+      const side=Math.atan2(Math.sin(Math.atan2(-dx,-dz)-n.rotation.y),Math.cos(Math.atan2(-dx,-dz)-n.rotation.y));
+      const gaze=near&&Math.abs(side)<1.6?Math.max(-1,Math.min(1,-side/1.2)):Math.sin(now*.001)*.47;
       if(r.id==="chorizo"){n.rotation.z=.045*Math.sin(now*.012);n.position.y+=Math.abs(Math.sin(now*.009))*.025;}
-      avatars.get(r.id)?.update({...own,yaw:r.yaw,position:r.position,velocity:{x:.7,y:0,z:.4},downUntil:0,face:{gazeX:Math.sin(now*.001)*.47,gazeY:0,mouth:.12,brow:.2,emotion:0}},snapshot.tick,now/1000);
+      const yaw=n.rotation.y,velocity={x:-Math.sin(yaw)*before.speed,y:0,z:-Math.cos(yaw)*before.speed};
+      avatars.get(r.id)?.update({...own,yaw,position:r.position,velocity,downUntil:0,emote:undefined,placing:undefined,face:{gazeX:gaze,gazeY:0,mouth:.12,brow:.2,emotion:0}},snapshot.tick,now/1000);
     }
     for(const clue of district.clues){
       place(clue.id,clue.position,()=>clueModel(clue.id));

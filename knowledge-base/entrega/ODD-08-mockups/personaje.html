@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta ODD-08 · Vecino con más detalle</title>
+<style>
+@import url("../../../design-system/tokens.css");
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;font:var(--text-md)/1.4 var(--font-body);color:var(--ink);background:linear-gradient(#c0dfcf,#e9dcb6)}
+h1,h2{font-family:var(--font-display);margin:0;line-height:1.1}
+main{max-width:1280px;margin:0 auto;padding:var(--space-4) var(--space-3) var(--space-5);display:grid;gap:var(--space-3)}
+header p{margin:var(--space-1) 0 0;color:var(--ink-soft);font-size:var(--text-sm)}
+.stage{position:relative;background:radial-gradient(circle at 50% 35%,#fffbed,#f1e2b4);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:min(62vh,560px);cursor:grab}
+.labels{position:absolute;inset:auto 0 10px;display:grid;grid-template-columns:1fr 1fr;pointer-events:none}
+.labels span{justify-self:center;font:800 var(--text-sm) var(--font-display);background:var(--paper);border:2px solid var(--line);border-radius:99px;padding:3px 12px;box-shadow:var(--shadow-chip)}
+.labels span b{color:var(--primary)}
+.poses{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.poses button{font:700 var(--text-sm) var(--font-body);border:2px solid var(--line-soft);border-radius:var(--radius-md);padding:7px 12px;background:var(--paper-soft);color:var(--ink);cursor:pointer;transition:transform var(--dur-press) var(--ease-out)}
+.poses button:active{transform:scale(.97)}
+.poses button:focus-visible{outline:var(--focus);outline-offset:3px}
+.poses button[aria-pressed=true]{background:var(--board);color:var(--on-board);border-color:var(--board)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-3)}
+.panel{background:var(--paper);border:var(--border-sign);border-radius:var(--radius-lg);box-shadow:var(--shadow-sign);padding:var(--space-3) var(--space-4)}
+.panel h2{font-size:var(--text-lg);margin-bottom:var(--space-1)}
+.panel ul{margin:0;padding-left:18px;font-size:var(--text-sm)}
+.hint{font-size:var(--text-xs);color:var(--ink-soft);text-align:center;margin:0}
+</style>
+<script type="importmap">{"imports":{"three":"../../../node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Vecino con más detalle</h1>
+    <p>Izquierda: el muñeco de hoy. Derecha: el propuesto, con las mismas medidas y la misma cara. Arrastrá para girarlos.</p>
+  </header>
+  <div class="poses" role="group" aria-label="Pose">
+    <button data-pose="quieto">Quieto</button>
+    <button data-pose="caminar">Caminar</button>
+    <button data-pose="correr">Correr</button>
+    <button data-pose="salto">Salto</button>
+    <button data-pose="saludar">Saludar</button>
+    <button data-pose="aplaudir">Aplaudir</button>
+    <button data-pose="pulgar">Pulgar arriba</button>
+    <button data-pose="cumbia">Cumbia</button>
+    <button data-pose="festejar">Festejar</button>
+    <button data-pose="robot">Robot</button>
+  </div>
+  <div class="stage">
+    <canvas id="view" aria-label="Los dos vecinos animados"></canvas>
+    <div class="labels"><span id="label-today">Hoy</span><span id="label-new"><b>Propuesta</b></span></div>
+  </div>
+  <p class="hint">En el juego sigue siendo un solo dibujo por vecino: las piezas nuevas no suman llamadas de dibujo.</p>
+  <section class="notes">
+    <div class="panel">
+      <h2>Más detalle en el cuerpo</h2>
+      <ul>
+        <li>Cuello y torso que gira aparte de la cadera.</li>
+        <li>Codos y rodillas: el brazo y la pierna se doblan.</li>
+        <li>Manos con dedos y pulgar: puño, saludo, pulgar arriba.</li>
+        <li>Botines con suela, puntera y cordones; rodilleras, bolsillo con lápiz y manga arremangada.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Movimiento más fluido</h2>
+      <ul>
+        <li>El paso va con la velocidad: no patina al caminar ni al correr.</li>
+        <li>El cuerpo se inclina al correr y los hombros contrarrestan la cadera.</li>
+        <li>Salto con pose: sube con las rodillas arriba, cae con los brazos abiertos y amortigua al aterrizar.</li>
+        <li>Quieto respira y se acomoda.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Emotes</h2>
+      <ul>
+        <li>Saludar mueve el antebrazo, no el brazo entero.</li>
+        <li>Aplaudir junta las manos de verdad.</li>
+        <li>Cumbia con rodillas y codos; robot en ángulos rectos.</li>
+        <li>Las prendas de mano y calzado siguen al antebrazo y al pie.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script type="module">
+import * as T from "three";
+import { createToday, createProposal, jumpAt } from "./rig.js";
+
+const canvas = document.getElementById("view");
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(30, 1, .1, 50);
+scene.add(new T.HemisphereLight("#fff4dc", "#7d8f6a", 1.6));
+const sun = new T.DirectionalLight("#fff1d0", 2.2);
+sun.position.set(-3, 6, -4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -3; sun.shadow.camera.right = 3; sun.shadow.camera.top = 3; sun.shadow.camera.bottom = -3;
+scene.add(sun);
+const floor = new T.Mesh(new T.CircleGeometry(3.2, 48), new T.MeshStandardMaterial({ color: "#cdbb8c", roughness: 1 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const today = createToday(), proposal = createProposal();
+const turn = new T.Group(); scene.add(turn);
+const left = new T.Group(), right = new T.Group();
+left.position.x = -.75; right.position.x = .75;
+left.add(today.root); right.add(proposal.root); turn.add(left, right);
+
+let pose = new URLSearchParams(location.search).get("pose") || "caminar";
+const params = new URLSearchParams(location.search);
+let spin = Math.PI + Number(params.get("angle") ?? .5), dragging = false, lastX = 0, autoSpin = !params.has("angle");
+const buttons = [...document.querySelectorAll(".poses button")];
+const select = name => { pose = name; if (typeof frame === "function") frame(); buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pose === name))); };
+buttons.forEach(b => b.addEventListener("click", () => select(b.dataset.pose)));
+select(pose);
+canvas.addEventListener("pointerdown", e => { dragging = true; autoSpin = false; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => { if (dragging) { spin += (e.clientX - lastX) * .01; lastX = e.clientX; } });
+canvas.addEventListener("pointerup", () => { dragging = false; });
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  const narrow = w < 600;
+  frame(narrow);
+}
+function frame(narrow = canvas.clientWidth < 600) {
+  const high = pose === "salto";
+  camera.position.set(0, high ? 1.9 : 1.25, (narrow ? 7.2 : 5.2) + (high ? 2.2 : 0)); camera.lookAt(0, high ? 1.45 : .85, 0); camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+let phase = 0, last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const t = now / 1000;
+  const speed = pose === "caminar" ? 6.3 : pose === "correr" ? 10 : 0;
+  phase += dt * (7 + speed);
+  const jump = pose === "salto" ? jumpAt(t) : { y: 0, vy: 0, air: false };
+  const motion = { speed, phase, ...jump };
+  today.pose(pose, t, motion, dt);
+  proposal.pose(pose, t, motion, dt);
+  if (autoSpin) spin += dt * .25;
+  left.rotation.y = right.rotation.y = spin;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

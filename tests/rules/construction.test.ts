@@ -1,5 +1,5 @@
 ﻿import { afterEach, beforeEach, expect, it } from "vitest";
-import { ConstructionBots, applyAction, requestedMaterial, site } from "../../apps/server/src/construction";
+import { ConstructionBots, applyAction, requestedMaterial, site, stepPlacements } from "../../apps/server/src/construction";
 import { MatchEngine } from "../../packages/shared/src/match";
 import { NeighborhoodPhysics } from "../../packages/shared/src/physics";
 import type { ActorState, InputIntent } from "../../packages/shared/src/protocol";
@@ -37,9 +37,10 @@ it("requires physical pickups and deliveries by visible bots in every quadrant",
   const actors=[0,1,2,3].map(team=>actor("bot-"+team,team));
   for(const bot of actors) physics.addActor(bot.id,bot.position);
   let carrying=false;
-  for(let i=0;i<2250;i++) {
+  for(let i=0;i<3000;i++) { // ODD-08: cada entrega suma 3 s de ruedita
     for(const house of match.state.houses) physics.supply(house.team,requestedMaterial(house.built));
     bots.update(actors,physics,match);
+    stepPlacements(actors,physics,match);
     physics.step();
     match.advance(1/30);
     carrying ||= physics.props().some(p=>p.holder?.startsWith("bot-"));

@@ -13,6 +13,12 @@ export function inDeliveryZone(layout: NeighborhoodLayout, team: number, positio
   });
 }
 
+/** Colocar tarda (ODD-08): 3 s con la base en 0 %, sube parejo hasta 5 s con la base completa y las mejoras. */
+export function placeSeconds(built: number) {
+  return 3 + 2 * Math.min(1, Math.max(0, built) / BASE_COMPLETE);
+}
+export const placeTicks = (built: number) => Math.round(placeSeconds(built) * 30);
+
 export const requestedMaterial = (built: number) => nextBaseStage(built)?.material ?? "pintura";
 
 /** Aviso tras colocar un paquete; `built` ya incluye ese paquete. */
