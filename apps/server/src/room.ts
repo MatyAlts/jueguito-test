@@ -18,6 +18,7 @@ import { advanceNeighborhood } from "./simulation.js";
 import { applyAction, ConstructionBots } from "./construction.js";
 import { BASE_COMPLETE } from "../../../packages/shared/src/content/building.js";
 import { cleanEquipment, emoteById, type Feat } from "../../../packages/shared/src/content/wardrobe.js";
+import { SnapshotEncoder } from "../../../packages/shared/src/snapshot-delta.js";
 
 interface Admission { protocol?: unknown; name?: unknown; character?:unknown; outfit?:unknown; equipment?:unknown }
 const botNames=characters.map(c=>c.name);
@@ -58,6 +59,7 @@ export class NeighborhoodRoom extends Room {
   /** Logros: obras terminadas esta ronda y si ya se pagaron las fichas de la tasación. */
   private readonly finished=new Set<number>();
   private paid=false;
+  private readonly encoder=new SnapshotEncoder();
 
   async onCreate(options:{map?:unknown;mapCode?:unknown}={}): Promise<void> {
     if(options.map!==undefined && options.mapCode!==undefined)throw new ServerError(4002,"Elegí un solo origen para el barrio.");
@@ -183,7 +185,8 @@ export class NeighborhoodRoom extends Room {
         accrued -= 1000/30;
       }
     }, 1000/30);
-    this.clock.setInterval(() => this.broadcast("snapshot", this.snapshot()), 50);
+    // Una foto completa por segundo y, entre medio, solo lo que cambió (ODD-07).
+    this.clock.setInterval(() => this.broadcast("snapshot", this.encoder.encode(this.snapshot())), 50);
   }
 
   private startRound() {

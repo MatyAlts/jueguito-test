@@ -11,14 +11,15 @@ const weather = {
   appraisal:[0xbdd7d7,0xffe5b8,2,1.85,.011],
 } as const;
 
-export function createLighting(scene:T.Scene,layout=defaultLayout) {
+/** lite: calidad Baja, sin linterna ni lamparitas (cada luz extra se calcula en cada píxel de la pantalla). */
+export function createLighting(scene:T.Scene,layout=defaultLayout,lite=false) {
   const sun=scene.children.find((light):light is T.DirectionalLight=>light instanceof T.DirectionalLight)!;
   const sky=scene.children.find((light):light is T.HemisphereLight=>light instanceof T.HemisphereLight)!;
   const fog=scene.fog as T.FogExp2, background=scene.background as T.Color;
   const flashlight=new T.SpotLight(0xffedbd,0,19,.52,.5,1.25);
-  scene.add(flashlight,flashlight.target);
+  if(!lite)scene.add(flashlight,flashlight.target);
   const bulbs:T.PointLight[]=[];
-  for(let i=0;i<5;i++) {
+  for(let i=0;i<(lite?0:5);i++) {
     const bulb=new T.PointLight(0xffdba0,0,11,1.15);
     const pt=i===4?{x:0,z:-1}:plotPosition(i);
     bulb.position.set(pt.x,i===4?3.8:2,pt.z+3.15);

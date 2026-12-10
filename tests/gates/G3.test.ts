@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from "../../packages/shared/src/protocol";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Client } from "@colyseus/sdk";
 import { setTimeout as delay } from "node:timers/promises";
@@ -42,7 +43,7 @@ it("renders readable names on both sides and actor-relative gaze",async()=>{
   finally { await browser.close(); }
 },45000);
 it("server ignores positional fields while continuing to honor valid input",async()=>{
-  const room=await new Client(game.ws).create("barrio",{name:"Prueba",protocol:1});
+  const room=await new Client(game.ws).create("barrio",{name:"Prueba",protocol:PROTOCOL_VERSION});
   let snapshot:Snapshot|undefined;
   room.onMessage<Snapshot>("snapshot", data=>{snapshot=data;});
   try {

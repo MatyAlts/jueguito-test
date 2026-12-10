@@ -4,11 +4,11 @@
 };
 export type Canonical=keyof typeof bindings;
 export interface Preferences{
-  sensitivity:number;invert:boolean;fov:number;quality:"low"|"medium"|"high";
+  sensitivity:number;invert:boolean;fov:number;quality:"auto"|"low"|"medium"|"high";
   master:number;music:number;effects:number;voice:number;text:number;calm:boolean;captions:boolean;colors:boolean;
   keys:Record<Canonical,string>;
 }
-const defaults:Preferences={sensitivity:1,invert:false,fov:54,quality:"medium",master:1,music:.35,effects:.70,voice:1,text:1,calm:false,captions:true,colors:false,
+const defaults:Preferences={sensitivity:1,invert:false,fov:54,quality:"auto",master:1,music:.35,effects:.70,voice:1,text:1,calm:false,captions:true,colors:false,
   keys:Object.fromEntries(Object.keys(bindings).map(k=>[k,k])) as Record<Canonical,string>};
 const path="vecinos.opciones.v1";
 const ranges={sensitivity:[.35,2.5,.05],fov:[45,95,1],master:[0,1,.05],music:[0,1,.05],effects:[0,1,.05],voice:[0,1,.05],text:[.85,1.35,.05]} as const;
@@ -18,7 +18,7 @@ function initial():Preferences{
   try{const data=JSON.parse(localStorage.getItem(path)??"null");if(!data)return value;
     for(const key of Object.keys(ranges) as Array<keyof typeof ranges>){const n=data[key];if(typeof n==="number"&&Number.isFinite(n))value[key]=Math.min(ranges[key][1],Math.max(ranges[key][0],n));}
     for(const key of ["invert","captions","calm","colors"] as const)if(typeof data[key]==="boolean")value[key]=data[key];
-    if(["low","medium","high"].includes(data.quality))value.quality=data.quality;
+    if(["auto","low","medium","high"].includes(data.quality))value.quality=data.quality;
     // Una acción nueva (como el taser) toma su tecla de fábrica sin borrar las que el jugador ya cambió.
     const saved=Object.keys(bindings).map(k=>(data.keys?.[k]??k) as unknown);
     // Se leen solo las teclas vigentes: una configuración vieja puede traer «Correr».
@@ -57,7 +57,8 @@ export function createSettings(){
     const host=document.getElementById("panel-"+tab)!;
     const row=document.createElement("label"),caption=document.createElement("span");caption.textContent=titles[key];row.append(caption);
     const f=key==="quality"?document.createElement("select"):document.createElement("input");f.id="pref-"+key;row.htmlFor=f.id;
-    if(f instanceof HTMLSelectElement){f.add(new Option("Baja","low"));f.add(new Option("Media","medium"));f.add(new Option("Alta con sombras","high"));
+    // Automática baja la resolución sola si la PC no llega; Baja además saca el suavizado (al recargar) y las luces extra de la noche.
+    if(f instanceof HTMLSelectElement){f.add(new Option("Automática","auto"));f.add(new Option("Baja (más liviana; el suavizado cambia al recargar)","low"));f.add(new Option("Media","medium"));f.add(new Option("Alta con sombras","high"));
       f.onchange=()=>{value.quality=f.value as Preferences["quality"];changed();};
     }else if(key in ranges){
       const r=key as keyof typeof ranges;f.type="range";[f.min,f.max,f.step]=ranges[r].map(String);

@@ -49,6 +49,8 @@ import { SnapshotBuffer } from "./snapshots";
 import { createNeighborhood } from "./world";
 import { createRenderProbe } from "./performance";
 import { createWarmup } from "./warmup";
+import { createAutoQuality } from "./feel/auto-quality";
+import { SnapshotAssembler } from "../../../packages/shared/src/snapshot-delta";
 import "../../../design-system/tokens.css";
 import "./style.css";
 import "./ui.css";
@@ -63,7 +65,9 @@ const status=element("status"), welcome=element("welcome"), hud=element("walk");
 const context=element("context"), info=element("room-info"), pauseMenu=element("pause");
 
 function boot() {
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
+  const settings=createSettings();
+  // El suavizado de bordes solo se elige al crear el renderizador: en calidad Baja va apagado.
+  const renderer=new T.WebGLRenderer({canvas,antialias:settings.value.quality!=="low",powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
   // Revisar el log de cada shader frena el cuadro hasta que termina de compilar: solo en desarrollo.
   renderer.debug.checkShaderErrors=import.meta.env.DEV;
@@ -71,7 +75,7 @@ function boot() {
   const scene=createNeighborhood(activeLayout);
   let staticMeshes=scene.children.filter(n=>n instanceof T.Mesh),mapKey=JSON.stringify(builtinMaps[0]);
   const layout=()=>activeLayout;
-  const settings=createSettings(),tutorial=createTutorial(settings),sounds=createSoundscape(settings);
+  const tutorial=createTutorial(settings),sounds=createSoundscape(settings);
   const calm=()=>settings.value.calm;
   const population=createPopulation(scene,calm);
   const drawHand=createHand(settings),markers=createMaterialMarkers();
@@ -80,7 +84,7 @@ function boot() {
   let selfieUntil=0;
   const drawPlots=createPlots(scene,layout,calm);
   const shop=createStore(scene,layout,calm), extras=createExtras(scene,layout,calm);
-  const weather=createLighting(scene,layout), inspect=createInspection(scene,layout);
+  const weather=createLighting(scene,layout,settings.value.quality==="low"), inspect=createInspection(scene,layout);
   const drawGuest=createGuest(scene);
   const drawChoices=createSiteChoices(scene,layout),deliveryZone=createDeliveryZone(scene);
   drawPlots([],BASE_COMPLETE,-1); drawChoices([],-1);
@@ -109,7 +113,8 @@ function boot() {
   let roomPanel:ReturnType<typeof createRoomPanel>|undefined;
   let voice:VoicePanel|undefined, nextFaceAt=0, facePayload=quantizeFace({gazeX:0,gazeY:0,brow:0,mouth:0,emotion:0});
   let connected=false;
-  let previous=performance.now(), budget=0, feedbackEnd=0;
+  let previous=performance.now(), budget=0, feedbackEnd=0, lastFrame=0;
+  const autoQuality=createAutoQuality(renderer,settings);
   const matchView=createMatchView((kind,data)=>room?.send(kind,data),layout);
   function feedback(message:string,milliseconds=650) {
     context.textContent=message; feedbackEnd=performance.now()+milliseconds;
@@ -286,7 +291,9 @@ function boot() {
       room.onMessage<BarrioMap>("map",data=>{void applyMap(validateMap(data)).catch(()=>feedback("No pudimos abrir el plano de esta sala."));});
       room.send("map-request",{});
       roomPanel=createRoomPanel(room,debugNetwork);
-      room.onMessage<Snapshot>("snapshot",s=>roomPanel?.schedule(()=>receive(s),true));
+      // Las fotos parciales se completan al llegar, en orden; hasta la primera completa no hay base.
+      const assembler=new SnapshotAssembler();
+      room.onMessage<Snapshot>("snapshot",s=>{const whole=assembler.accept(s);if(whole)roomPanel?.schedule(()=>receive(whole),true);});
       room.onMessage<Clue>("clue-note",clue=>phone.note(clue));
       room.onMessage<SocialEvent>("social",event=>{
         social.receive(event);population.signal(event);if(["cry","laugh","gesture"].includes(event.kind))sounds.announce(event.text,event.position);
@@ -327,6 +334,13 @@ function boot() {
   window.addEventListener("resize",resize); resize();
   window.addEventListener("pagehide",()=>{ highlights.dispose();social.dispose();district.dispose();sounds.dispose();voice?.dispose();faceCamera.dispose(); if(room) void room.leave(); });
   renderer.setAnimationLoop(now=>{
+    // Tope de cuadros: 60 en la partida y 30 en el menú. Las pantallas de 120/144 Hz dibujaban el doble
+    // o el triple sin que se note, y el menú redibujaba el barrio entero detrás de una pantalla quieta.
+    const step=1000/(room?60:30), elapsed=now-lastFrame;
+    if(elapsed<step-1)return;
+    if(room && lastFrame)autoQuality.frame(elapsed,step);
+    // Lo que sobra pasa al cuadro siguiente: en 144 Hz alterna cuadros y el promedio queda en 60.
+    lastFrame=elapsed>step*3?now:now-elapsed%step;
     const dt=Math.min(.1,(now-previous)/1000); previous=now;
     const actor=latest?.actors.find(item=>item.id===room?.sessionId);
     if (room && latest && actor && predicted && prediction) {

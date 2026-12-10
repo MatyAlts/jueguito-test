@@ -1,4 +1,5 @@
 ﻿import "../m4/camera.test";
+import { PROTOCOL_VERSION } from "../../packages/shared/src/protocol";
 import {Client,type Room} from "@colyseus/sdk";
 import { expect,it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -93,7 +94,7 @@ it("carries microphone samples and a synchronized mouth over WebRTC, spatializes
     await join(listener,speaker.url(),"Escucha Tito");
     const speakerId=(await net(speaker)).selfId;
     const code=new URL(speaker.url()).searchParams.get("sala")!;
-    witness=await new Client(game.ws).joinById(code,{name:"Testigo del cable",protocol:1});
+    witness=await new Client(game.ws).joinById(code,{name:"Testigo del cable",protocol:PROTOCOL_VERSION});
     const mouthOnWire:number[]=[];
     witness.onMessage<Snapshot>("snapshot",snap=>{
       const mouth=snap.actors.find(a=>a.id===speakerId)?.face.mouth;
