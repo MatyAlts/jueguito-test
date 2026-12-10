@@ -50,10 +50,13 @@
   - Una anfitriona eligió 7 min, sin bots y siempre de noche, y un invitado a 390 px vio el resumen.
   - La partida arrancó con 2 jugadores y sin bots, con el barrio de noche a la mañana. Sin errores en consola.
   - El vecino suave se vio en 8 poses.
+- Suites del navegador, de a una con Edge, después del push:
+  - Aprobadas: G3 (4), G4 (7), G5, G9 (2), G11 (3), `m7` (8) y `m1`.
+  - G10 (2): la escena más cargada a 1080p dio 290 llamadas de dibujo (límite 300) y 457 296 triángulos (límite 500 000). Pasa, pero con poco margen.
+  - G8 y `m5/roof-browser` fallaron una vez en la corrida larga. Solas, `m5/roof-browser` y la prueba de voz de G8 pasaron. La prueba del lector de caras de G8 no carga el modelo en 60 s; es el mismo problema de `m4/camera` desde ODD-08 y no depende de esta entrega.
 - Corregido durante la verificación: el cartel de la sala se veía aun oculto (tapaba «Entrá al barrio» en pantallas angostas), el anfitrión veía el resumen del invitado y el cartel quedaba debajo de los botones de voz en pantallas angostas.
 
 ## Pendiente
-- Las suites del navegador (G3, G4, G5, G8, G9, G11, G10, m1, m5, m7) estaban corriendo de a una cuando el usuario pidió subir: resultado sin anotar al momento del push.
 - Prueba manual: los bots tranquilos y picantes, el anochecer temprano y los vecinos de cerca.
 - El protocolo pasó a 6: hay que recargar después de desplegar.
 - PR.
