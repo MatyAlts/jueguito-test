@@ -106,7 +106,9 @@ function checkAccess(map:BarrioMap){
     for(const n of [k-size,k+size,x>0?k-1:-1,x<size-1?k+1:-1])
       if(n>=0 && n<cells.length && cells[n]===0){cells[n]=2;queue.push(n);}
   }
-  for(const p of points)if(cells[cell(p)]!==2)reject("La pieza "+p.id+" quedó fuera de alcance.");
+  // El centro del súper queda dentro de la caja (ODD-09): se pide llegar al frente del mostrador.
+  const spot=(p:MapPiece)=>p.kind==="shop"?layout.shopPoint({x:0,y:0,z:1.2}):p;
+  for(const p of points)if(cells[cell(spot(p))]!==2)reject("La pieza "+p.id+" quedó fuera de alcance.");
   for(let team=0;team<4;team++){
     for(const target of [layout.site(team),layout.spawn(team,1),layout.dock(team,1)])
       if(cells[cell(target)]!==2)reject("La pareja no puede usar su entrada, dep?sito u obra.");

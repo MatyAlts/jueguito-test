@@ -1,11 +1,12 @@
 ﻿import { DEFENSES, SABOTAGES } from "../../../packages/shared/src/content/sabotages.js";
-import { shopPrice, stations } from "../../../packages/shared/src/content/shop.js";
+import { shopPrice, stationFront, stations } from "../../../packages/shared/src/content/shop.js";
 import type { ActorState, Vec3 } from "../../../packages/shared/src/protocol.js";
 import type { MatchEngine } from "../../../packages/shared/src/match.js";
 import type { NeighborhoodShop } from "./shop.js";
 
 interface Trip { sku:string; target:number; expires:number }
-export interface ErrandGoal { key:string; destination:Vec3; inside:boolean; interact:boolean }
+/** approach: dónde pararse frente a la góndola, del lado del pasillo (ODD-09: los muebles ya frenan). */
+export interface ErrandGoal { key:string; destination:Vec3; inside:boolean; interact:boolean; approach?:Vec3 }
 
 export class BotErrands {
   private readonly trips = new Map<string,Trip>();
@@ -48,7 +49,9 @@ export class BotErrands {
       return {key:"install-"+trip.target,destination:plot(trip.target),inside:false,interact:true};
     }
     const station=stations.find(s=>cargo?s.kind==="cash":s.sku===trip.sku)!;
-    return {key:station.id,destination:shop.layout.shopPoint({x:station.x,y:0,z:station.z}),inside:true,interact:true};
+    const front=stationFront(station);
+    return {key:station.id,destination:shop.layout.shopPoint({x:station.x,y:0,z:station.z}),inside:true,interact:true,
+      approach:shop.layout.shopPoint({x:front.x,y:0,z:front.z})};
   }
 
   use(actor:ActorState,shop:NeighborhoodShop) {
@@ -61,14 +64,26 @@ export class BotErrands {
   }
 }
 
-export function errandRoute(from:Vec3,end:Vec3,inside:boolean):Vec3[] {
+/**
+ * Adentro del súper (ODD-09) se rodea la caja por un costado y, para lo que está detrás de la isla,
+ * se baja por el pasillo lateral: los muebles ya no se atraviesan.
+ */
+function aisles(front:Vec3):Vec3[] {
+  const side=front.x<0?-1:1, via:Vec3[]=[];
+  if(front.z<-.6) via.push({x:side*1.7,y:0,z:.9},{x:side*1.7,y:0,z:-1.3});
+  if(front.z<-2.4) via.push({x:side*3.9,y:0,z:-1.6},{x:side*3.9,y:0,z:front.z});
+  return via;
+}
+export function errandRoute(from:Vec3,end:Vec3,inside:boolean,approach?:Vec3):Vec3[] {
   const inShop=Math.abs(from.x)<5.3 && from.z<2.7 && from.z>-8;
-  if(inside && inShop) return [end];
+  const front=approach??end, walk=[...aisles(front),...(approach?[approach]:[]),end];
+  // Ya adentro: si pasó la caja, no vuelve a rodearla.
+  if(inside && inShop) return [...aisles(front).slice(from.z<-.6 && front.z<-.6?2:0),...(approach?[approach]:[]),end];
   const side=Math.sign(from.x)||1;
   const entrance={x:-.7,y:0,z:3.8};
   const threshold={x:-.7,y:0,z:1.8};
-  const approach={x:side*7,y:0,z:3.8};
-  if(inside) return [{x:side*7,y:0,z:from.z},approach,entrance,threshold,end];
+  const outsideDoor={x:side*7,y:0,z:3.8};
+  if(inside) return [{x:side*7,y:0,z:from.z},outsideDoor,entrance,threshold,...walk];
   const alley=Math.sign(end.x)*7;
   const outside=[{x:alley,y:0,z:inShop?3.8:from.z},{x:alley,y:0,z:end.z},end];
   return inShop?[threshold,entrance,...outside]:outside;

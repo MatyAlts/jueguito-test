@@ -55,6 +55,31 @@ export const stations:Station[]=[
   })),
   {id:"cash",sku:"cash",label:"Caja de Don Tito",kind:"cash",...checkout},
 ];
+/**
+ * Muebles del súper que frenan a los vecinos (ODD-09), en coordenadas del súper. Salen de las mismas
+ * posiciones que dibuja apps/client/src/store.ts: antes se los podía atravesar.
+ */
+export const shopFixtureSolids=[
+  ...stations.map(s=>{
+    if(s.kind==="cash")return {x:s.x,y:.53,z:s.z,width:1.08,height:1.06,depth:.68};
+    if(s.kind==="bet")return {x:s.x,y:.465,z:s.z,width:.63,height:.93,depth:.55};
+    const across=s.facing==="+x"||s.facing==="-x";
+    return {x:s.x,y:.36,z:s.z,width:across?.48:.6,height:.72,depth:across?.6:.48};
+  }),
+  // Respaldos contra las paredes, la isla baja del medio y el pizarrón de la vereda.
+  {x:-5.3,y:.85,z:-2.4,width:.12,height:1.7,depth:7.8},
+  {x:0,y:.85,z:-7.9,width:8.6,height:1.7,depth:.12},
+  {x:5.3,y:.85,z:.6,width:.12,height:1.7,depth:3},
+  {x:0,y:.3,z:-3.4,width:6.2,height:.6,depth:1.1},
+  {x:3.35,y:.95,z:3.02,width:1.74,height:1.9,depth:.14},
+  // Don Tito, parado detrás de la caja.
+  {x:checkout.x,y:.85,z:checkout.z-.8,width:.7,height:1.7,depth:.5},
+];
+/** Dónde pararse para agarrar de una góndola: del lado del pasillo al que mira (lo usan los bots). */
+export function stationFront(station:Station,gap=.75):{x:number;z:number} {
+  const [nx,nz]=({"+x":[1,0],"-x":[-1,0],"+z":[0,1],"-z":[0,-1]} as const)[station.facing??"+z"];
+  return station.kind==="cash"?{x:station.x,z:station.z+.75}:{x:station.x+nx*gap,z:station.z+nz*gap};
+}
 export function skuPrice(sku:string) {return goods.find(item=>item.id===sku)?.cost??0;}
 export function shopPrice(sku:string,team:number,houses:HouseState[]) {
   const h=houses[team];

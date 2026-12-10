@@ -19,11 +19,18 @@ beforeEach(async () => {
 afterEach(() => world.dispose());
 
 describe("authoritative neighborhood physics", () => {
-  it("walks into Tito through the open door and stops at the back wall", () => {
-    // ODD-05: ya no hay poste en la puerta. ODD-06: la pared del fondo pasó a z = −8 y sigue frenando.
-    for (let i = 0; i < 220; i++) command("A", {forward: 1, sprint: true});
-    expect(world.actor("A")!.position.z).toBeGreaterThan(-7.9);
-    expect(world.actor("A")!.position.z).toBeLessThan(-7.3);
+  it("walks into Tito through the open door and stops at the counter instead of crossing it", () => {
+    // ODD-09: la caja, la isla y las góndolas frenan; antes se las atravesaba hasta la pared del fondo.
+    // Empuja hasta la caja el ladrillo suelto de la entrada: queda entre los dos.
+    for (let i = 0; i < 220; i++) command("A", {forward: 1});
+    expect(world.actor("A")!.position.z).toBeGreaterThan(.4);
+    expect(world.actor("A")!.position.z).toBeLessThan(1);
+  });
+  it("walks the side aisle to the back and stops at the joke shelves, short of the back wall", () => {
+    world.correctActor("A", {x: -3.9, y: 0, z: 1}, {x: 0, y: 0, z: 0}, 0);
+    for (let i = 0; i < 220; i++) command("A", {forward: 1});
+    expect(world.actor("A")!.position.z).toBeLessThan(-6.8);
+    expect(world.actor("A")!.position.z).toBeGreaterThan(-7.3);
   });
   it("jumps from the ground and lands under gravity", () => {
     command("A", {jump: true});

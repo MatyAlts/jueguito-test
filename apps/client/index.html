@@ -40,6 +40,7 @@
     <aside id="tutorial" hidden><h3>Tu primera pared</h3><small>Don Tito te acompaña</small><p id="tutorial-line"></p><progress id="tutorial-progress" max="90" aria-label="Tiempo de la guía de Don Tito"></progress><button id="tutorial-skip">Saltear guía</button></aside>
     <aside id="directional-caption" hidden aria-live="polite"></aside>
     <aside id="walk" hidden>
+      <div id="stamina" hidden><span id="stamina-label">Correr</span><span class="stamina-track"><span id="stamina-fill"></span></span><kbd id="stamina-key">Shift</kbd></div>
       <strong id="context">La rotonda</strong>
       <div id="taser" hidden role="status" aria-label="Pistola taser" data-ready="true">
         <span class="taser-icon" aria-hidden="true">⚡</span>
@@ -94,8 +95,10 @@
       <div id="pause-main">
         <div class="pause-column">
           <button id="resume" type="button">Volver al barrio <kbd>Esc</kbd></button>
+          <button id="fullscreen" type="button">Pantalla completa <span>Ctrl también corre</span></button>
           <button id="pause-settings" type="button">Configuración <span>Sonido · Mouse · Teclas</span></button>
         </div>
+        <p class="pause-note" id="fullscreen-note">En pantalla completa el juego toma todas las teclas: Ctrl+W ya no cierra la pestaña. Para salir, mantené Esc.</p>
         <p class="pause-group">Más cosas</p>
         <div id="pause-extras"><button id="tutorial-again" type="button">Cómo se juega</button><button id="return-editor" type="button" hidden>Volver al Municipio</button></div>
         <div class="pause-exit"><button id="leave" type="button">Salir del barrio</button></div>

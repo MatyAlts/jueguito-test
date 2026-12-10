@@ -1,6 +1,6 @@
 ﻿const bindings={
   KeyW:"Avanzar",KeyS:"Retroceder",KeyA:"Izquierda",KeyD:"Derecha",Space:"Saltar",
-  KeyQ:"Gestos",KeyE:"Mirada",KeyV:"Voz",KeyF:"Taser",KeyB:"Emotes",Escape:"Pausa",
+  KeyQ:"Gestos",KeyE:"Mirada",KeyV:"Voz",KeyF:"Taser",KeyB:"Emotes",ShiftLeft:"Correr (Ctrl en pantalla completa)",Escape:"Pausa",
 };
 export type Canonical=keyof typeof bindings;
 export interface Preferences{
@@ -21,7 +21,7 @@ function initial():Preferences{
     if(["auto","low","medium","high"].includes(data.quality))value.quality=data.quality;
     // Una acción nueva (como el taser) toma su tecla de fábrica sin borrar las que el jugador ya cambió.
     const saved=Object.keys(bindings).map(k=>(data.keys?.[k]??k) as unknown);
-    // Se leen solo las teclas vigentes: una configuración vieja puede traer «Correr».
+    // Se leen solo las teclas vigentes; «Correr» volvió en ODD-09 con Shift.
     if(saved.every(code=>typeof code==="string"&&code.length<24)&&new Set(saved).size===saved.length)value.keys=Object.fromEntries(Object.keys(bindings).map((k,i)=>[k,saved[i]])) as Preferences["keys"];
   }catch{/* A browser without storage still applies the options during play. */}return value;
 }

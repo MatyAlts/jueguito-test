@@ -1,3 +1,4 @@
+import { furnitureSpot, hasBackrest, roomSpot } from "../../../packages/shared/src/content/house-extras";
 import {defaultLayout,placeLayer} from "./mapped-layer";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -61,15 +62,15 @@ export function createSiteChoices(scene:T.Scene,layout=defaultLayout) {
       if(!h) continue;
       const parts:Instance[]=[];
       for(const [i,room] of h.rooms.entries()) {
-        const x=(i%3-1)*2.5, z=-4.2-Math.floor(i/3)*2;
+        const {x,z}=roomSpot(i);
         piece(parts,x,.48,z,2.2,.9,1.8,(i+h.style)%4);
         if(room==="jardín") piece(parts,x,1.18,z,.75,.8,.75,1);
         else piece(parts,x,1.05,z,2.35,.22,1.95,2);
       }
       for(const [i,f] of h.furniture.entries()) {
-        const x=-5.4+Math.floor(i/6)*.95, z=-2.4+(i%6)*.95;
+        const {x,z}=furnitureSpot(i);
         piece(parts,x,.35,z,.82,.55,.72,f.style%4);
-        if(f.id==="sillón" || f.id==="reposera") piece(parts,x,.75,z-.29,.82,.53,.18,3);
+        if(hasBackrest(f.id)) piece(parts,x,.75,z-.29,.82,.53,.18,3);
       }
       for(const addition of h.expansions) {
         if(addition==="segundo piso") piece(parts,0,4.7,0,5,2.1,4,1);
