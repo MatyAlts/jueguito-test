@@ -336,9 +336,10 @@ function boot() {
       room.onMessage<Feat>("feat",feat=>{
         const result=profile.apply(feat);
         toasts.show(feat,result.awards,profile.coins);
+        if(result.awards.length)sounds.play("achievement");
         wardrobe.unlocked(result.awards.flatMap(award=>award.unlocked));
       });
-      room.onMessage<ZapEvent>("zap",event=>{extras.zap(event);if(event.target===room?.sessionId)flash();});
+      room.onMessage<ZapEvent>("zap",event=>{extras.zap(event);sounds.play("zap",event.to);if(event.target===room?.sessionId)flash();});
       connected=true;
       room.onDrop(()=>{roomPanel?.suspend();voice?.suspend();connected=false;budget=0;pending.length=0;controls.clear();feedback("Se cortó la conexión. Volviendo al barrio…");});
       room.onReconnect(()=>{roomPanel?.resume();voice?.reconnect();connected=true;budget=0;feedback("¡Volviste!");});
