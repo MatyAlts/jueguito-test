@@ -27,7 +27,7 @@ it("serves the production menu, gallery and live room from a single origin",asyn
     const res=await page.request.get(origin+"/gallery");
     expect(res.ok()).toBe(true);expect(await res.json()).toEqual([]);
     await page.locator("#enter").click();
-    await page.locator("#short").click();
+    await page.locator("#start").click();
     await page.locator("#match-hud").waitFor({state:"visible"});
     expect(sockets.some(url=>new URL(url).host===new URL(origin).host)).toBe(true);
   }finally{

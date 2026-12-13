@@ -14,7 +14,7 @@ const weather = {
 /** lite: calidad Baja, sin linterna ni lamparitas (cada luz extra se calcula en cada píxel de la pantalla). */
 export function createLighting(scene:T.Scene,layout=defaultLayout,lite=false) {
   const sun=scene.children.find((light):light is T.DirectionalLight=>light instanceof T.DirectionalLight)!;
-  const sky=scene.children.find((light):light is T.HemisphereLight=>light instanceof T.HemisphereLight)!;
+  const fillLight=scene.children.find((light):light is T.HemisphereLight=>light instanceof T.HemisphereLight)!;
   const fog=scene.fog as T.FogExp2, background=scene.background as T.Color;
   const flashlight=new T.SpotLight(0xffedbd,0,19,.52,.5,1.25);
   if(!lite)scene.add(flashlight,flashlight.target);
@@ -26,16 +26,19 @@ export function createLighting(scene:T.Scene,layout=defaultLayout,lite=false) {
     bulbs.push(bulb);scene.add(bulb);
   }
   const tone=new T.Color(), direction=new T.Vector3();
-  return (phase:Phase, houses:HouseState[],camera:T.PerspectiveCamera,dt:number,event?:string,calm=false)=>{
+  /** sky (ODD-10): «day» o «night» fijan la luz; el reloj de la partida sigue igual. */
+  return (phase:Phase, houses:HouseState[],camera:T.PerspectiveCamera,dt:number,event?:string,calm=false,sky:"cycle"|"day"|"night"="cycle")=>{
     const blackout=event==="blackout",rain=event==="rain";
-    const [horizon,light,key,fill,density]=weather[blackout?"night":phase];
+    const playing=phase==="morning"||phase==="afternoon"||phase==="night";
+    const look:Phase=playing&&sky==="day"?"morning":playing&&sky==="night"?"night":phase;
+    const [horizon,light,key,fill,density]=weather[blackout?"night":look];
     const t=1-Math.exp(-dt*(calm?.65:2));
     background.lerp(tone.setHex(rain?0x8facae:horizon),t);fog.color.copy(background);
     fog.density=T.MathUtils.lerp(fog.density,rain?.025:density,t);
     sun.color.lerp(tone.setHex(light),t);
     sun.intensity=T.MathUtils.lerp(sun.intensity,key,t);
-    sky.intensity=T.MathUtils.lerp(sky.intensity,rain?fill*.7:fill,t);
-    const night=phase==="night"||blackout;
+    fillLight.intensity=T.MathUtils.lerp(fillLight.intensity,rain?fill*.7:fill,t);
+    const night=look==="night"||blackout;
     bulbs.forEach((bulb,i)=>{
       bulb.position.copy(i===4?layout().shopPoint({x:0,y:3.8,z:2.15}):layout().piecePoint(layout().plot(i),{x:0,y:2,z:3.15}));
       const powered=i===4||houses.find(h=>h.team===i)?.power;

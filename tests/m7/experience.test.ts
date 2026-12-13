@@ -17,7 +17,7 @@ it("applies and remembers input, graphics and audio options during normal play",
   await page.locator("#pref-calm").check();await page.locator("#pref-colors").check();await page.selectOption("#pref-quality","low");
   await page.locator("#tab-mouse").click();await slider(page,"sensitivity","End");await page.locator("#pref-invert").check();
   await page.locator("#tab-keys").click();await page.locator("#bind-KeyW").click();await page.keyboard.press("i");
-  await page.locator("#options-close").click();await page.locator("#enter").click();await page.locator("#short").click();
+  await page.locator("#options-close").click();await page.locator("#enter").click();await page.locator("#start").click();
   await page.waitForFunction(()=>(window as unknown as {vecinosNetwork?:Reading}).vecinosNetwork?.audio.phase==="morning");
   expect((await measurement(page)).fov).toBe(95);expect((await measurement(page)).pixelRatio).toBeCloseTo(.72);
   expect(await page.locator("html").getAttribute("class")).toContain("distinct-colors");
@@ -48,7 +48,7 @@ it("applies and remembers input, graphics and audio options during normal play",
 it("guides the first wall for 60–90 match seconds and lets a neighbor skip or restart",async()=>{
  const game=await startGame(7),browser=await launchBrowser();
  try{
-  const page=await browser.newPage();await page.goto(game.origin);await page.locator("#enter").click();await page.locator("#short").click();
+  const page=await browser.newPage();await page.goto(game.origin);await page.locator("#enter").click();await page.locator("#start").click();
   await page.locator("#tutorial").waitFor({state:"visible"});expect(await page.locator("#tutorial-line").textContent()).toMatch(/Movete|Buscá/);
   await page.locator("#tutorial-skip").click();await page.locator("#tutorial").waitFor({state:"hidden"});
   await page.keyboard.press("Escape");await page.locator("#tutorial-again").click();

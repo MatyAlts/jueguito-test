@@ -1,5 +1,5 @@
 import {plotFront} from "../../../packages/shared/src/content/plots.js";
-import { BotErrands, errandRoute } from "./bot-errands.js";
+import { BotErrands, errandRoute, type Difficulty } from "./bot-errands.js";
 import type { NeighborhoodShop } from "./shop.js";
 import { building, BASE_COMPLETE } from "../../../packages/shared/src/content/building.js";
 
@@ -123,9 +123,13 @@ interface Personality {
 
 export class ConstructionBots {
   private readonly people = new Map<string, Personality>();
-  private readonly errands = new BotErrands(()=>this.random());
+  private readonly errands: BotErrands;
   private sequence: number;
-  constructor(seed = 42) { this.sequence = seed >>> 0; }
+  /** difficulty (ODD-10): tranquilos, normales o picantes. */
+  constructor(seed = 42, private readonly difficulty: Difficulty = "normal") {
+    this.sequence = seed >>> 0;
+    this.errands = new BotErrands(()=>this.random(), difficulty);
+  }
 
   private random() {
     this.sequence = (this.sequence + 0x6d2b79f5) >>> 0;
@@ -136,7 +140,7 @@ export class ConstructionBots {
   private personality(id: string) {
     let p = this.people.get(id);
     if (!p) {
-      p = { pace: .84 + .16*this.random(), stop:.72 + .28*this.random(),
+      p = { pace: (.84 + .16*this.random())*(this.difficulty==="calm"?.88:1), stop:.72 + .28*this.random(),
         considersBell: this.random()*110, style:Math.floor(this.random()*3),
         distractedUntil:0, nextDistraction:35 + this.random()*30 };
       this.people.set(id,p);
@@ -179,7 +183,8 @@ export class ConstructionBots {
       }
       if (elapsed >= person.nextDistraction) {
         person.distractedUntil = elapsed + .6 + this.random()*2;
-        person.nextDistraction = elapsed + 18 + this.random()*36;
+        // Los tranquilos se distraen más seguido; los picantes casi nunca.
+        person.nextDistraction = elapsed + ({calm:10,normal:18,spicy:40}[this.difficulty]) + this.random()*36;
       }
       if (elapsed < person.distractedUntil) {
         physics.setIntent(actor.id,{sequence:physics.tick,forward:0,strafe:0,yaw:actor.yaw,sprint:false,jump:false,action:"none",face:actor.face});
@@ -189,7 +194,8 @@ export class ConstructionBots {
       const requested = requestedMaterial(match.state.houses[actor.team].built);
       const wrong = owns && (owns.material ?? (owns.kind === "brick" ? "ladrillos" : "")) !== requested;
       const bellTime = !match.state.party && match.state.houses[actor.team].built >= BASE_COMPLETE
-        && elapsed >= (building.nightAt + person.considersBell) * match.state.duration / building.standardSeconds;
+        && elapsed >= (match.state.clock?.night ?? building.nightAt * match.state.duration / building.standardSeconds)
+          + person.considersBell * match.state.duration / building.standardSeconds;
       const errand = shop && this.errands.plan(actor,match,shop,!!owns);
       const ring = bellTime && !errand;
       if (ring && owns) {
@@ -255,7 +261,8 @@ export class ConstructionBots {
         sequence:physics.tick, forward:close ? 0 : person.pace*arrive*(facing < 0 ? .4 : .75+.25*facing), strafe,
         // Corre como cualquier vecino (ODD-09): en tramos largos, derecho y con las manos libres; el aguante lo cuenta la física.
         yaw:close ? Math.atan2(-dx,-dz) : mind.yaw, jump, action:close ? "grab" : "none",
-        sprint:!owns && facing > .8 && Math.hypot(destination.x-pose.position.x,destination.z-pose.position.z) > 12,
+        sprint:this.difficulty!=="calm" && !owns && facing > .8
+          && Math.hypot(destination.x-pose.position.x,destination.z-pose.position.z) > (this.difficulty==="spicy" ? 7 : 12),
         face:{gazeX:0,gazeY:owns ? 0 : -.25,mouth:0,emotion:owns ? 2 : 0},
       };
       if (close) mind.yaw = intent.yaw;

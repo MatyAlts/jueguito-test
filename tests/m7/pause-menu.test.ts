@@ -5,7 +5,7 @@ it("shows the empty hand, steps back with Escape and leaves the room only after 
  const game=await startGame(),browser=await launchBrowser();
  try{
   const page=await browser.newPage({viewport:{width:1366,height:768}}),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.goto(game.origin);await page.locator("#enter").click();await page.locator("#short").click();
+  await page.goto(game.origin);await page.locator("#enter").click();await page.locator("#start").click();
   await page.locator("#hand").waitFor({state:"visible"});
   await expect.poll(async()=>await page.locator("#hand-name").textContent()).toBe("Nada");
   await page.keyboard.press("Escape");await page.locator("#pause").waitFor({state:"visible"});

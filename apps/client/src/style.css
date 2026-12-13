@@ -30,7 +30,26 @@ button span { margin-left: 18px; }
 #lobby label { display:block; font-weight:bold; font-size:14px; }
 #lobby select { background:#fff1ce; border:0; border-radius:4px; padding:4px; margin:5px 0; color:#183e36; width:100%; }
 #lobby button, #appraisal button { background:#f2bc69; color:#253e34; padding:7px 11px; font-size:14px; }
-#host-start { margin-top:4px; } #lobby small { display:block; }
+#host-start { margin-top:4px; display:grid; gap:10px; } #lobby small { display:block; }
+/* Opciones de la partida (ODD-10) */
+#lobby { display:grid; gap:10px; width:min(390px,calc(100vw - 32px)); max-width:none; }
+#lobby[hidden], #lobby #lobby-summary[hidden], #lobby #host-start[hidden] { display:none; }
+#lobby h2 { margin:0; font:800 var(--text-lg) var(--font-display); }
+#lobby .seg-field { border:0; margin:0; padding:0; display:grid; gap:5px; }
+#lobby legend { font-weight:700; font-size:14px; padding:0; margin-bottom:4px; display:flex; justify-content:space-between; gap:8px; width:100%; }
+#lobby legend small { display:inline; font-weight:600; color:#cfe3d3; font-size:12px; text-align:right; }
+#lobby .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; background:#0f2a24; border-radius:8px; padding:3px; gap:3px; }
+#lobby .seg label { display:block; text-align:center; font:700 13px var(--font-body); border-radius:6px; cursor:pointer; color:#fff2ca; }
+#lobby .seg input { position:absolute; opacity:0; pointer-events:none; }
+#lobby .seg span { display:block; padding:6px 4px; border-radius:6px; }
+#lobby .seg input:checked+span { background:#f2bc69; color:#253e34; }
+#lobby .seg input:focus-visible+span { outline:var(--focus); outline-offset:2px; }
+#lobby .seg[aria-disabled=true] { opacity:.45; }
+#lobby .hint { font-size:12px; color:#cfe3d3; margin:0; }
+#lobby #start { padding:10px 12px; font-size:15px; font-weight:800; border-radius:8px; }
+#lobby .summary { background:#0f2a24; border-radius:8px; padding:8px 10px; font-size:13px; display:grid; gap:3px; }
+#lobby .summary b { color:#f2bc69; }
+@media (max-width:640px) { #lobby { top:60px; right:12px; left:12px; width:auto; max-height:calc(100dvh - 140px); overflow:auto; } }
 #host-start[hidden], #waiting[hidden] { display:none; }
 #match-hud span { display:block; font-size:14px; margin-top:4px; }
 #party:empty { display:none; }

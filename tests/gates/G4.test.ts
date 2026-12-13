@@ -25,7 +25,7 @@ it("eight browser players move, finish the short match and request a rematch",as
     }
     const host=clients[0];
     await expect.poll(()=>host.locator("#room-info").innerText()).toMatch(/8\s*\/\s*8/);
-    await host.locator("#short").click();
+    await host.locator("#start").click();
     await Promise.all(clients.map(async page=>{
       await page.locator("#match-hud").waitFor({state:"visible"});
       const before=await page.evaluate(()=> {

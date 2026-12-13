@@ -17,6 +17,7 @@ import { NeighborhoodShop } from "./shop.js";
 import { advanceNeighborhood } from "./simulation.js";
 import { applyAction, ConstructionBots } from "./construction.js";
 import { BASE_COMPLETE } from "../../../packages/shared/src/content/building.js";
+import { cleanMatchOptions, defaultMatchOptions, type MatchOptions } from "../../../packages/shared/src/content/match-options.js";
 import { cleanEquipment, emoteById, type Feat } from "../../../packages/shared/src/content/wardrobe.js";
 import { SnapshotEncoder } from "../../../packages/shared/src/snapshot-delta.js";
 
@@ -50,7 +51,8 @@ export class NeighborhoodRoom extends Room {
   private readonly lastFace=new Map<string,number>();
   private shop?: NeighborhoodShop;
   private district?: NeighborhoodDistrict;
-  private short = false;
+  /** Lo que elige el anfitrión en la sala previa (ODD-10). */
+  private options: MatchOptions = { ...defaultMatchOptions };
   private readonly removal=new RemovalVotes();
   private votingDeadline = 0;
   private readonly rematchVotes = new Set<string>();
@@ -131,9 +133,17 @@ export class NeighborhoodRoom extends Room {
       if(shot.notice) client.send("notice",shot.notice);
       if(shot.zap) this.broadcast("zap",shot.zap);
     });
+    // El anfitrión va eligiendo: todos lo ven en la sala previa.
+    this.onMessage("options", (client,value:unknown) => {
+      if (this.match || client.sessionId!==this.hostId) return;
+      this.options=cleanMatchOptions(value,this.options);
+    });
     this.onMessage("start", (client,value:unknown) => {
-      if (this.match || client.sessionId!==this.hostId || !fields(value,["short"]) || typeof value.short!=="boolean") return;
-      this.short=value.short;
+      if (this.match || client.sessionId!==this.hostId || !value || typeof value!=="object") return;
+      const start=value as {short?:unknown;options?:unknown};
+      // Compatibilidad: {short} de antes elige 10 o 15 minutos.
+      if (typeof start.short==="boolean") this.options={...this.options,minutes:start.short?10:15};
+      if (start.options!==undefined) this.options=cleanMatchOptions(start.options,this.options);
       this.startRound();
     });
     this.onMessage("rematch", (client,value:unknown) => {
@@ -188,10 +198,10 @@ export class NeighborhoodRoom extends Room {
 
   private startRound() {
     const seed=randomInt(0x7fffffff);
-    this.match=new MatchEngine(seed,this.short,(this.match?.state.round??0)+1,this.physics.layout);
+    this.match=new MatchEngine(seed,this.options,(this.match?.state.round??0)+1,this.physics.layout);
     this.rematchVotes.clear();
     this.votingDeadline = 0;
-    this.bots=new ConstructionBots(seed);
+    this.bots=new ConstructionBots(seed,this.options.difficulty);
     this.shop=new NeighborhoodShop(this.match,this.physics,seed,process.env.VECINOS_TIMBA!=="off",
       (id,text)=>this.clients.find(c=>c.sessionId===id)?.send("notice",text),(id,feat)=>this.feat(id,feat));
     this.finished.clear();this.paid=false;
@@ -260,9 +270,12 @@ export class NeighborhoodRoom extends Room {
     this.actors.set(id,{id,name,team,bot,character,outfit,equipment,position,velocity:{x:0,y:0,z:0},yaw:0,
       face:{gazeX:0,gazeY:0,mouth:0,emotion:0},acknowledged:-1,downUntil:0});
   }
+  /** Completa cada pareja hasta los bots elegidos; sobra un bot si entra un humano. */
   private fillBots() {
     for(let team=0;team<4;team++) {
-      while(this.members(team).length<2) {
+      for(const extra of this.members(team).filter(a=>a.bot && !this.reserved.has(a.id)).slice(Math.max(0,this.options.bots-this.members(team).filter(a=>!a.bot||this.reserved.has(a.id)).length)))
+        this.remove(extra.id);
+      while(this.members(team).length<this.options.bots) {
         const slot=this.actors.has("bot-"+team+"-0") ? 1 : 0;
         this.add("bot-"+team+"-"+slot,botNames[team*2+slot],team,true,team*2+slot);
       }
@@ -281,9 +294,13 @@ export class NeighborhoodRoom extends Room {
     let team:number;
     if(this.match) {
       const bot=[...this.actors.values()].find(actor=>actor.bot && !this.reserved.has(actor.id));
-      if(!bot) throw new ServerError(4003,"La cuadra está llena.");
-      team=bot.team;
-      this.remove(bot.id);
+      if(bot) {team=bot.team;this.remove(bot.id);}
+      else {
+        // Con menos bots (ODD-10) puede haber lugar libre: entra a la pareja con menos vecinos.
+        const counts=[0,1,2,3].map(n=>this.members(n).length);
+        if(Math.min(...counts)>=2) throw new ServerError(4003,"La cuadra está llena.");
+        team=counts.indexOf(Math.min(...counts));
+      }
     } else {
       const counts=[0,1,2,3].map(n=>this.members(n).length);
       team=counts.indexOf(Math.min(...counts));
@@ -327,7 +344,7 @@ export class NeighborhoodRoom extends Room {
 
   private snapshot():Snapshot {
     const actors=Array.from(this.actors.values(),actor=>({...actor,...this.physics.actor(actor.id)}));
-    return {tick:this.physics.tick,hostId:this.hostId,phase:this.match?.state.phase??"lobby",
+    return {tick:this.physics.tick,hostId:this.hostId,phase:this.match?.state.phase??"lobby",lobby:this.match?undefined:this.options,
       match:this.match?.state,shop:this.shop?.state,district:this.district?.state,actors,props:this.physics.props()};
   }
 }

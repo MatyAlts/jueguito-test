@@ -40,7 +40,7 @@ it("reconciles two real clients over an impaired link and resumes the same seat 
     }
     const id=(await read(host)).selfId;
     const authority=()=>truth?.actors.find(a=>a.id===id);
-    await host.locator("#short").click();
+    await host.locator("#start").click();
     await expect.poll(()=>truth?.actors.length).toBe(8);
     const start={...authority()!.position};
     await host.keyboard.down("KeyD");

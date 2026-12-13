@@ -62,8 +62,22 @@
     <div id="wheel" aria-label="Rueda de expresiones" hidden><b>Mové el mouse</b></div>
     <div id="room-info" hidden></div>
     <section id="lobby" hidden aria-label="Organizar la partida">
+      <h2>Armá la partida</h2>
       <label for="team">Tu pareja</label><select id="team"></select>
-      <div id="host-start"><button id="start">Jugar 16 min</button><button id="short">Corta · 10 min</button></div>
+      <div id="host-start">
+        <fieldset class="seg-field"><legend>Duración</legend>
+          <div class="seg" role="radiogroup"><label><input type="radio" name="opt-minutes" value="7"><span>7 min</span></label><label><input type="radio" name="opt-minutes" value="10"><span>10 min</span></label><label><input type="radio" name="opt-minutes" value="15"><span>15 min</span></label></div></fieldset>
+        <fieldset class="seg-field"><legend>Bots por pareja <small>completan los lugares libres</small></legend>
+          <div class="seg" role="radiogroup"><label><input type="radio" name="opt-bots" value="0"><span>Ninguno</span></label><label><input type="radio" name="opt-bots" value="1"><span>1</span></label><label><input type="radio" name="opt-bots" value="2"><span>2</span></label></div></fieldset>
+        <fieldset class="seg-field"><legend>Cómo juegan los bots</legend>
+          <div class="seg" role="radiogroup"><label><input type="radio" name="opt-difficulty" value="calm"><span>Tranquilos</span></label><label><input type="radio" name="opt-difficulty" value="normal"><span>Normales</span></label><label><input type="radio" name="opt-difficulty" value="spicy"><span>Picantes</span></label></div><p class="hint" id="bot-hint"></p></fieldset>
+        <fieldset class="seg-field"><legend>Cielo</legend>
+          <div class="seg" role="radiogroup"><label><input type="radio" name="opt-sky" value="cycle"><span>Día y noche</span></label><label><input type="radio" name="opt-sky" value="day"><span>Siempre de día</span></label><label><input type="radio" name="opt-sky" value="night"><span>Siempre de noche</span></label></div></fieldset>
+        <fieldset class="seg-field"><legend>Anochece <small>la noche abre la Timba y la campana</small></legend>
+          <div class="seg" role="radiogroup"><label><input type="radio" name="opt-dusk" value="normal"><span>Normal · último tercio</span></label><label><input type="radio" name="opt-dusk" value="early"><span>Temprano · a la mitad</span></label></div></fieldset>
+        <button id="start">Arrancar partida</button>
+      </div>
+      <div id="lobby-summary" class="summary" hidden></div>
       <small id="waiting">Esperando que arranque el anfitrión.</small>
     </section>
     <section id="voice" hidden aria-label="Chat de voz"><div id="voice-bar">
